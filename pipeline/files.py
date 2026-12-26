@@ -11,11 +11,12 @@ import io
 import logging
 from collections import Counter
 from dataclasses import dataclass, field
-from datetime import date
+from datetime import MAXYEAR, MINYEAR, date
 from pathlib import Path
 
 import openpyxl
 from psycopg import sql
+from psycopg.pq import TransactionStatus
 from psycopg.types.json import Jsonb
 
 from pipeline.contracts import Contract, load_contracts
@@ -104,6 +105,8 @@ def load_files(connection, landing, as_of, run_id):
     """Load every file received up to ``as_of``, in the order of delivery. Later ones are not opened."""
     if not connection.autocommit:
         raise ValueError("load_files needs an autocommit connection: each file is a transaction of its own")
+    if connection.info.transaction_status != TransactionStatus.IDLE:
+        raise ValueError("load_files needs a connection with no open transaction, whose rollback would undo the files")
     contracts = [contract for contract in load_contracts().values() if contract.file_pattern]
     results = [load_file(connection, delivery, run_id) for delivery in find_deliveries(landing, contracts, as_of)]
     return LoadResult(results, is_blocked(connection, contracts, results, as_of))
@@ -145,7 +148,7 @@ def match_contract(path, contracts, received_on):
     for contract in contracts:
         match = contract.file_pattern.fullmatch(path.name)
         # A version that the database cannot hold is not a version.
-        if match and path.is_file() and len(match[2]) < len(str(MAX_INTEGER)):
+        if match and path.is_file() and int(match[2]) <= MAX_INTEGER:
             return Delivery(contract, match[1], int(match[2]), received_on, path)
     return None
 
@@ -169,6 +172,7 @@ def load_file(connection, delivery, run_id):
             result.status = "known"
             return result
         try:
+            check_year(delivery)
             columns = delivery.contract.columns_for(delivery.period)
             table = read_table(delivery.contract, content)
             table.warnings += check_header(table.header, columns)
@@ -263,6 +267,12 @@ def insert_rows(connection, schema, table, rows):
 
 
 # Reading and checking the content
+
+
+def check_year(delivery):
+    """A file with month columns needs a year that has months: the calendar has no year 0000."""
+    if delivery.contract.month_columns and not MINYEAR <= int(delivery.period) <= MAXYEAR:
+        raise RejectedFile(UNREADABLE_FILE, f"{delivery.period} is not a year of the calendar")
 
 
 def read_table(contract, content):

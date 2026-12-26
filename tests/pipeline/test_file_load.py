@@ -240,6 +240,21 @@ def test_rejected_file_blocks_again(warehouse, tmp_path):
     assert second_run > first_run
 
 
+@pytest.mark.parametrize("first_seen", ["2026-03-30", "2026-04-06"])
+def test_rejected_bytes_delivered_twice_keep_the_first_date(warehouse, tmp_path, first_seen):
+    name, content = "cancellations_2026-W13_v1.csv", text_of("invoice_number;when")
+    deliver(tmp_path, first_seen, name, content)
+    load(warehouse, tmp_path)
+
+    # The other copy appears later, whichever of the two dates it has.
+    for received_on in ("2026-03-30", "2026-04-06"):
+        deliver(tmp_path, received_on, name, content)
+    result = load(warehouse, tmp_path)
+
+    assert [file.status for file in result.files] == ["rejected", "rejected"]
+    assert warehouse.execute("select received_on from ops.load_batch").fetchall() == [(date(2026, 3, 30),)]
+
+
 def test_a_rejected_file_that_left_the_folder_still_blocks(warehouse, tmp_path):
     name = "cancellations_2026-W13_v1.csv"
     deliver(tmp_path, "2026-03-30", name, text_of("invoice_number;when"))
@@ -298,6 +313,44 @@ def test_a_rejected_correction_blocks_although_the_first_version_loaded(warehous
     assert load(warehouse, tmp_path).blocked
 
 
+@pytest.mark.parametrize("version", ["0000000010", "1000000000", "2147483647"])
+def test_a_rejected_version_of_ten_digits_blocks(warehouse, tmp_path, version):
+    good = text_of(CANCELLATION_HEADER, "001003;2026-03-29")
+    deliver(tmp_path, "2026-03-30", "cancellations_2026-W13_v9.csv", good)
+    deliver(tmp_path, "2026-04-06", f"cancellations_2026-W13_v{version}.csv", text_of("invoice_number", "001003"))
+
+    result = load(warehouse, tmp_path)
+
+    assert [file.status for file in result.files] == ["loaded", "rejected"]
+    assert result.blocked
+
+
+@pytest.mark.parametrize(
+    ("written", "version"),
+    [("2147483647", 2147483647), ("1000000000", 1000000000), ("0000000002", 2), ("00000000000002", 2)],
+)
+def test_a_version_is_read_by_its_value(warehouse, tmp_path, written, version):
+    good = text_of(CANCELLATION_HEADER, "001003;2026-03-29")
+    deliver(tmp_path, "2026-03-30", f"cancellations_2026-W13_v{written}.csv", good)
+
+    result = load(warehouse, tmp_path)
+
+    assert [file.version for file in result.files] == [version]
+    assert warehouse.execute("select file_version from raw.erp_cancellation").fetchall() == [(version,)]
+
+
+@pytest.mark.parametrize("written", ["2147483648", "02147483648", "9999999999", "10000000000"])
+def test_a_version_too_big_for_the_database_is_ignored_and_logged(warehouse, tmp_path, caplog, written):
+    name = f"cancellations_2026-W13_v{written}.csv"
+    deliver(tmp_path, "2026-03-30", name, text_of(CANCELLATION_HEADER, "001003;2026-03-29"))
+
+    result = load(warehouse, tmp_path)
+
+    assert result.files == []
+    assert batches(warehouse) == []
+    assert name in caplog.text
+
+
 def test_the_later_delivery_of_one_version_decides(warehouse, tmp_path):
     name = "cancellations_2026-W13_v1.csv"
     deliver(tmp_path, "2026-03-30", name, text_of("invoice_number"))
@@ -350,6 +403,39 @@ def test_a_rejected_file_does_not_stop_the_others(warehouse, tmp_path):
 
     assert [file.status for file in result.files] == ["rejected", "loaded"]
     assert result.blocked
+
+
+def targets_of(year, *lines):
+    header = ["sales_rep_code", "product_line_code", *(f"{year}-{month:02d}" for month in range(1, 13))]
+    return workbook(header, *lines)
+
+
+@pytest.mark.parametrize(
+    "lines",
+    [[["R16", "MEDICAL_DEVICES", *[100] * 12]], [["R16", "MEDICAL_DEVICES", *[None] * 12]], []],
+    ids=["good-line", "no-amounts", "no-lines"],
+)
+def test_a_year_outside_the_calendar_rejects_only_its_file(warehouse, tmp_path, lines):
+    deliver(tmp_path, "2025-12-22", "targets_0000_v1.xlsx", targets_of("0000", *lines))
+    deliver(tmp_path, "2025-12-29", "targets_2026_v1.xlsx", GOOD_TARGETS)
+
+    result = load(warehouse, tmp_path)
+
+    assert batches(warehouse) == [
+        ("0000", 1, "rejected", "UNREADABLE_FILE", 0, 0, 0),
+        ("2026", 1, "loaded", None, 1, 1, 0),
+    ]
+    assert warehouse.execute("select distinct target_year from raw.target_cell").fetchall() == [(2026,)]
+    assert result.blocked
+
+
+@pytest.mark.parametrize("year", ["0001", "9999"])
+def test_the_first_and_last_year_of_the_calendar_load(warehouse, tmp_path, year):
+    line = ["R16", "MEDICAL_DEVICES", *[100] * 12]
+    deliver(tmp_path, "2025-12-29", f"targets_{year}_v1.xlsx", targets_of(year, line))
+
+    assert load(warehouse, tmp_path).files[0].status == "loaded"
+    assert count(warehouse, "raw.target_cell") == 12
 
 
 # Warnings
@@ -709,3 +795,25 @@ def test_two_runs_at_once_store_one_copy(warehouse, tmp_path):
 def test_the_loader_refuses_a_connection_that_would_hold_every_file_in_one_transaction(warehouse, tmp_path):
     with db.connect() as connection, pytest.raises(ValueError, match="autocommit"):
         load_files(connection, tmp_path, LATE, 1)
+
+
+@pytest.mark.parametrize("state", ["transaction-block", "begin", "failed-transaction"])
+def test_the_loader_refuses_a_connection_with_an_open_transaction(warehouse, tmp_path, state):
+    deliver(tmp_path, "2026-03-30", "cancellations_2026-W13_v1.csv", text_of(CANCELLATION_HEADER, "001003;2026-03-29"))
+    run_id = start_run(warehouse, LATE)
+
+    with db.connect(autocommit=True) as connection:
+        if state == "transaction-block":
+            with connection.transaction(), pytest.raises(ValueError, match="transaction"):
+                load_files(connection, tmp_path, LATE, run_id)
+        else:
+            connection.execute("begin")
+            if state == "failed-transaction":
+                with pytest.raises(psycopg.errors.DivisionByZero):
+                    connection.execute("select 1 / 0")
+            with pytest.raises(ValueError, match="transaction"):
+                load_files(connection, tmp_path, LATE, run_id)
+            connection.execute("rollback")
+        # The same connection is good again once the transaction is over.
+        assert batches(warehouse) == []
+        assert load_files(connection, tmp_path, LATE, run_id).files[0].status == "loaded"
