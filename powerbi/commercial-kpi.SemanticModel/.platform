@@ -1,0 +1,11 @@
+{
+  "$schema": "https://developer.microsoft.com/json-schemas/fabric/gitIntegration/platformProperties/2.0.0/schema.json",
+  "metadata": {
+    "type": "SemanticModel",
+    "displayName": "commercial-kpi"
+  },
+  "config": {
+    "version": "2.0",
+    "logicalId": "6132b931-64d3-46c3-b5cf-10e02a9b0286"
+  }
+}

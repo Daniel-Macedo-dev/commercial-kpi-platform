@@ -1,0 +1,35 @@
+table dim_product
+	lineageTag: da6df010-61c8-4f12-9c2b-a428db961b8c
+
+	measure Products = COUNTROWS(dim_product)
+		lineageTag: 11ddd0d8-5d16-4153-829e-583510bf13ce
+
+	column product_code
+		dataType: string
+		lineageTag: 3df3e1ef-c5a0-4b36-8815-9d48ba3a6b40
+		summarizeBy: none
+		sourceColumn: product_code
+
+	column name
+		dataType: string
+		lineageTag: 23baaa62-db22-4e87-b226-cf01ed07592d
+		summarizeBy: none
+		sourceColumn: name
+
+	column product_line_code
+		dataType: string
+		lineageTag: 57ca5b5a-0a86-439f-8f99-1ded01c64b64
+		summarizeBy: none
+		sourceColumn: product_line_code
+
+	partition dim_product = m
+		mode: import
+		source =
+				let
+					Source = PostgreSQL.Database(Server, Database),
+					DimProduct = Source{[Schema = "marts", Item = "dim_product"]}[Data]
+				in
+					DimProduct
+
+	annotation PBI_ResultType = Table
+
