@@ -1,0 +1,35 @@
+{
+  "note": "Worked out by hand from inputs.json. Amounts in R$. Ratios rounded half up to 4 decimals.",
+  "cases": {
+    "march_total": {
+      "gross_sales": "3700.00", "discounts": "170.00", "taxes": "635.40", "returns": "237.80", "net_sales": "2656.80",
+      "invoiced_amount": "3530.00", "valid_invoices": 4, "units": 22,
+      "average_order_value": "882.50", "average_price_per_unit": "160.45", "discount_rate": "0.0459",
+      "target": "2100.00", "net_sales_with_target": "1918.80", "net_sales_without_target": "738.00",
+      "achievement": "0.9137", "gap_to_target": "-181.20",
+      "net_sales_at_close": "2673.20", "change_after_close": "-16.40", "closes_on": "2026-04-10",
+      "deals_won": 6, "deals_lost": 2, "win_rate": "0.7500",
+      "crm_won_amount": "4575.00", "crm_minus_erp": "1045.00", "explained_difference": "1025.00", "unexplained_difference": "20.00"
+    },
+    "march_southeast": {
+      "net_sales": "1918.80", "target": "2100.00", "achievement": "0.9137",
+      "crm_won_amount": "3450.00", "invoiced_amount": "2630.00", "crm_minus_erp": "820.00"
+    },
+    "march_medical_devices": {"net_sales": "951.20", "target": "1500.00", "achievement": "0.6341"},
+    "march_rep_without_target": {"sales_rep_code": "R23", "net_sales": "738.00", "target": null, "achievement": null},
+    "april_total": {
+      "gross_sales": "600.00", "discounts": "0.00", "taxes": "108.00", "returns": "77.90", "net_sales": "414.10",
+      "invoiced_amount": "600.00", "crm_won_amount": "0.00", "crm_minus_erp": "-600.00", "win_rate": null
+    }
+  },
+  "comparison_rows": [
+    {"month": "2026-03", "opportunity_id": "D1", "invoice_number": "001001", "reason_code": "MATCHED", "difference_amount": "0.00"},
+    {"month": "2026-03", "opportunity_id": "D2", "invoice_number": "001005", "reason_code": "TIMING", "difference_amount": "600.00"},
+    {"month": "2026-04", "opportunity_id": "D2", "invoice_number": "001005", "reason_code": "TIMING", "difference_amount": "-600.00"},
+    {"month": "2026-03", "opportunity_id": "D3", "invoice_number": null, "reason_code": "INVOICE_CANCELLED", "difference_amount": "300.00"},
+    {"month": "2026-03", "opportunity_id": "D4", "invoice_number": null, "reason_code": "PARTIAL_INVOICE", "difference_amount": "225.00"},
+    {"month": "2026-03", "opportunity_id": "D5", "invoice_number": null, "reason_code": "NOT_INVOICED", "difference_amount": "400.00"},
+    {"month": "2026-03", "opportunity_id": "D9", "invoice_number": null, "reason_code": "AMOUNT_DIFFERS", "difference_amount": "20.00"},
+    {"month": "2026-03", "opportunity_id": null, "invoice_number": "001002", "reason_code": "NO_DEAL", "difference_amount": "-500.00"}
+  ]
+}
