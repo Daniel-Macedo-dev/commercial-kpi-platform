@@ -37,7 +37,7 @@ REP_NAMES = (
 
 # Invented words. With 16 words and 5 kinds, the 80 account names are all different.
 COMPANY_WORDS = (
-    "Zorvaline", "Quembrik", "Travunda", "Plimsora", "Voxandel", "Krethmoor", "Brumvaleo", "Ysolquin",
+    "Drazumel", "Quembrik", "Travunda", "Plimsora", "Voxandel", "Krethmoor", "Brumvaleo", "Ysolquin",
     "Drastelle", "Fennaquor", "Glimmorax", "Hovendrel", "Jaskorvi", "Myrtovane", "Obrelisk", "Snevatia",
 )
 COMPANY_KINDS = ("Clinic", "Hospital", "Pharmacy", "Medical Supplies", "Care Group")
