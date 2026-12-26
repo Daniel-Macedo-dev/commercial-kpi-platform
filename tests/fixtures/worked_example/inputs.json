@@ -1,0 +1,39 @@
+{
+  "note": "Fictitious data. March 2026 worked by hand. Tax IDs have invalid check digits on purpose.",
+  "as_of": "2026-04-27",
+  "invoice_lines": [
+    {"file_week": "2026-W10", "version": 1, "received_on": "2026-03-09", "invoice_number": "001001", "line_number": 1, "invoice_date": "2026-03-05", "sales_rep_code": "R16", "customer_tax_id": "11.222.333/0001-00", "product_code": "P01", "units": 10, "unit_price": "100.00", "gross_amount": "1000.00", "discount_amount": "50.00", "tax_amount": "171.00", "deal_ref": "D1"},
+    {"file_week": "2026-W10", "version": 1, "received_on": "2026-03-09", "invoice_number": "001001", "line_number": 2, "invoice_date": "2026-03-05", "sales_rep_code": "R16", "customer_tax_id": "11.222.333/0001-00", "product_code": "P07", "units": 2, "unit_price": "400.00", "gross_amount": "800.00", "discount_amount": "0.00", "tax_amount": "144.00", "deal_ref": "D1"},
+    {"file_week": "2026-W11", "version": 1, "received_on": "2026-03-16", "invoice_number": "001006", "line_number": 1, "invoice_date": "2026-03-12", "sales_rep_code": "R16", "customer_tax_id": "11.222.333/0001-00", "product_code": "P07", "units": 1, "unit_price": "400.00", "gross_amount": "400.00", "discount_amount": "0.00", "tax_amount": "72.00", "deal_ref": "D9"},
+    {"file_week": "2026-W11", "version": 2, "received_on": "2026-04-20", "invoice_number": "001006", "line_number": 1, "invoice_date": "2026-03-12", "sales_rep_code": "R16", "customer_tax_id": "11.222.333/0001-00", "product_code": "P07", "units": 1, "unit_price": "400.00", "gross_amount": "400.00", "discount_amount": "20.00", "tax_amount": "68.40", "deal_ref": "D9"},
+    {"file_week": "2026-W12", "version": 1, "received_on": "2026-03-23", "invoice_number": "001002", "line_number": 1, "invoice_date": "2026-03-20", "sales_rep_code": "R16", "customer_tax_id": "11.222.333/0001-00", "product_code": "P01", "units": 5, "unit_price": "100.00", "gross_amount": "500.00", "discount_amount": "0.00", "tax_amount": "90.00", "deal_ref": null},
+    {"file_week": "2026-W13", "version": 1, "received_on": "2026-03-30", "invoice_number": "001003", "line_number": 1, "invoice_date": "2026-03-28", "sales_rep_code": "R16", "customer_tax_id": "11.222.333/0001-00", "product_code": "P01", "units": 3, "unit_price": "100.00", "gross_amount": "300.00", "discount_amount": "0.00", "tax_amount": "54.00", "deal_ref": "D3"},
+    {"file_week": "2026-W14", "version": 1, "received_on": "2026-04-06", "invoice_number": "001004", "line_number": 1, "invoice_date": "2026-03-30", "sales_rep_code": "R23", "customer_tax_id": "12.ABC.345/01DE-00", "product_code": "P13", "units": 4, "unit_price": "250.00", "gross_amount": "1000.00", "discount_amount": "100.00", "tax_amount": "162.00", "deal_ref": "D4"},
+    {"file_week": "2026-W14", "version": 1, "received_on": "2026-04-06", "invoice_number": "001005", "line_number": 1, "invoice_date": "2026-04-02", "sales_rep_code": "R16", "customer_tax_id": "11.222.333/0001-00", "product_code": "P01", "units": 6, "unit_price": "100.00", "gross_amount": "600.00", "discount_amount": "0.00", "tax_amount": "108.00", "deal_ref": "D2"}
+  ],
+  "cancellations": [
+    {"invoice_number": "001003", "cancelled_on": "2026-03-29", "received_on": "2026-03-30"}
+  ],
+  "returns": [
+    {"return_number": "D0001", "line_number": 1, "posted_on": "2026-03-25", "received_on": "2026-03-30", "invoice_number": "001001", "invoice_line_number": 1, "sales_rep_code": "R16", "product_code": "P01", "units": 2, "gross_amount": "200.00", "discount_amount": "10.00", "tax_amount": "34.20"},
+    {"return_number": "D0002", "line_number": 1, "posted_on": "2026-03-27", "received_on": "2026-03-30", "invoice_number": "000999", "invoice_line_number": 1, "sales_rep_code": "R16", "product_code": "P01", "units": 1, "gross_amount": "100.00", "discount_amount": "0.00", "tax_amount": "18.00"},
+    {"return_number": "D0003", "line_number": 1, "posted_on": "2026-04-03", "received_on": "2026-04-06", "invoice_number": "001001", "invoice_line_number": 1, "sales_rep_code": "R16", "product_code": "P01", "units": 1, "gross_amount": "100.00", "discount_amount": "5.00", "tax_amount": "17.10"}
+  ],
+  "deals": [
+    {"opportunity_id": "D1", "sales_rep_code": "R16", "stage": "won", "closed_at": "2026-03-04T15:00:00Z", "items": [{"product_code": "P01", "units": 10, "amount": "950.00"}, {"product_code": "P07", "units": 2, "amount": "800.00"}]},
+    {"opportunity_id": "D2", "sales_rep_code": "R16", "stage": "won", "closed_at": "2026-04-01T01:30:00Z", "items": [{"product_code": "P01", "units": 6, "amount": "600.00"}]},
+    {"opportunity_id": "D3", "sales_rep_code": "R16", "stage": "won", "closed_at": "2026-03-27T13:00:00Z", "items": [{"product_code": "P01", "units": 3, "amount": "300.00"}]},
+    {"opportunity_id": "D4", "sales_rep_code": "R23", "stage": "won", "closed_at": "2026-03-29T18:00:00Z", "items": [{"product_code": "P13", "units": 5, "amount": "1125.00"}]},
+    {"opportunity_id": "D5", "sales_rep_code": "R16", "stage": "won", "closed_at": "2026-03-10T14:00:00Z", "items": [{"product_code": "P07", "units": 1, "amount": "400.00"}]},
+    {"opportunity_id": "D6", "sales_rep_code": "R16", "stage": "lost", "closed_at": "2026-03-12T14:00:00Z", "items": [{"product_code": "P01", "units": 4, "amount": "400.00"}]},
+    {"opportunity_id": "D7", "sales_rep_code": "R16", "stage": "lost", "closed_at": "2026-03-18T14:00:00Z", "items": [{"product_code": "P07", "units": 1, "amount": "400.00"}]},
+    {"opportunity_id": "D8", "sales_rep_code": "R16", "stage": "open", "closed_at": null, "items": [{"product_code": "P01", "units": 2, "amount": "200.00"}]},
+    {"opportunity_id": "D9", "sales_rep_code": "R16", "stage": "won", "closed_at": "2026-03-11T14:00:00Z", "items": [{"product_code": "P07", "units": 1, "amount": "400.00"}]}
+  ],
+  "targets": [
+    {"month": "2026-03", "sales_rep_code": "R16", "product_line_code": "MEDICAL_DEVICES", "target_amount": "1500.00"},
+    {"month": "2026-03", "sales_rep_code": "R16", "product_line_code": "HOSPITAL_SOLUTIONS", "target_amount": "600.00"}
+  ],
+  "product_lines": {"P01": "MEDICAL_DEVICES", "P07": "HOSPITAL_SOLUTIONS", "P13": "CLINICAL_PRODUCTS"},
+  "sales_reps": {"R16": {"region": "Southeast", "channel": "Hospital"}, "R23": {"region": "South", "channel": "Retail"}}
+}

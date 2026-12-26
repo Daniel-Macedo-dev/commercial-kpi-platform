@@ -1,0 +1,39 @@
+{
+  "name": "targets",
+  "source": "targets",
+  "format": "xlsx",
+  "sheet": "Targets",
+  "file_pattern": "^targets_(\\d{4})_v(\\d+)\\.xlsx$",
+  "key": [
+    "sales_rep_code",
+    "product_line_code"
+  ],
+  "columns": [
+    {
+      "name": "sales_rep_code",
+      "type": "text",
+      "nullable": false,
+      "pattern": "^R(0[1-9]|1[0-9]|2[0-5])$"
+    },
+    {
+      "name": "product_line_code",
+      "type": "text",
+      "nullable": false,
+      "allowed": [
+        "MEDICAL_DEVICES",
+        "HOSPITAL_SOLUTIONS",
+        "CONSUMER_HEALTH",
+        "CLINICAL_PRODUCTS",
+        "PATIENT_CARE"
+      ]
+    }
+  ],
+  "month_columns": {
+    "pattern": "^{year}-(0[1-9]|1[0-2])$",
+    "count": 12,
+    "type": "money",
+    "nullable": true,
+    "minimum": "0.01"
+  },
+  "row_rules": []
+}

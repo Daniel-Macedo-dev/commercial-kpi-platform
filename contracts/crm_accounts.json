@@ -1,0 +1,32 @@
+{
+  "name": "crm_accounts",
+  "source": "crm",
+  "format": "api",
+  "endpoint": "/v1/accounts",
+  "key": [
+    "account_id"
+  ],
+  "columns": [
+    {
+      "name": "account_id",
+      "type": "text",
+      "nullable": false
+    },
+    {
+      "name": "name",
+      "type": "text",
+      "nullable": false
+    },
+    {
+      "name": "tax_id",
+      "type": "tax_id",
+      "nullable": true
+    },
+    {
+      "name": "updated_at",
+      "type": "timestamp",
+      "nullable": false
+    }
+  ],
+  "row_rules": []
+}

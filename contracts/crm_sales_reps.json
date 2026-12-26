@@ -1,0 +1,52 @@
+{
+  "name": "crm_sales_reps",
+  "source": "crm",
+  "format": "api",
+  "endpoint": "/v1/sales_reps",
+  "key": [
+    "sales_rep_code"
+  ],
+  "columns": [
+    {
+      "name": "sales_rep_code",
+      "type": "text",
+      "nullable": false,
+      "pattern": "^R(0[1-9]|1[0-9]|2[0-5])$"
+    },
+    {
+      "name": "name",
+      "type": "text",
+      "nullable": false
+    },
+    {
+      "name": "region_code",
+      "type": "text",
+      "nullable": false,
+      "allowed": [
+        "NORTH",
+        "NORTHEAST",
+        "MIDWEST",
+        "SOUTHEAST",
+        "SOUTH"
+      ]
+    },
+    {
+      "name": "channel_code",
+      "type": "text",
+      "nullable": false,
+      "allowed": [
+        "HOSPITAL",
+        "DISTRIBUTOR",
+        "RETAIL",
+        "ONLINE",
+        "CLINIC"
+      ]
+    },
+    {
+      "name": "updated_at",
+      "type": "timestamp",
+      "nullable": false
+    }
+  ],
+  "row_rules": []
+}

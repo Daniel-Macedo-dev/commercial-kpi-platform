@@ -1,0 +1,40 @@
+{
+  "name": "crm_territory_assignments",
+  "source": "crm",
+  "format": "api",
+  "endpoint": "/v1/territory_assignments",
+  "key": [
+    "account_id",
+    "valid_from"
+  ],
+  "columns": [
+    {
+      "name": "account_id",
+      "type": "text",
+      "nullable": false
+    },
+    {
+      "name": "region_code",
+      "type": "text",
+      "nullable": false,
+      "allowed": [
+        "NORTH",
+        "NORTHEAST",
+        "MIDWEST",
+        "SOUTHEAST",
+        "SOUTH"
+      ]
+    },
+    {
+      "name": "valid_from",
+      "type": "date",
+      "nullable": false
+    },
+    {
+      "name": "updated_at",
+      "type": "timestamp",
+      "nullable": false
+    }
+  ],
+  "row_rules": []
+}
