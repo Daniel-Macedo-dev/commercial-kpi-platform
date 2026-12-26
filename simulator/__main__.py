@@ -12,11 +12,21 @@ from simulator.targets_file import plan_target_files, write_target_files
 from simulator.truth import build_truth, write_truth
 
 
+def _is_link(path: Path) -> bool:
+    return path.is_symlink() or path.is_junction()
+
+
 def _may_write(out: Path) -> bool:
     """A missing folder, an empty one or a previous output of this command."""
     if not out.exists():
         return True
-    return out.is_dir() and (not any(out.iterdir()) or (out / "truth" / "truth.json").is_file())
+    if not out.is_dir():
+        return False
+    if not any(out.iterdir()):
+        return True
+    # A link to the truth file of another folder says nothing about what this folder holds.
+    truth = out / "truth" / "truth.json"
+    return truth.is_file() and not _is_link(truth.parent) and not _is_link(truth)
 
 
 def _clear(folder: Path) -> None:
@@ -40,6 +50,8 @@ def main(argv: list[str] | None = None) -> int:
     out: Path = arguments.out
 
     try:
+        # Resolved once: `missing/..` must be checked and written as the same folder on every system.
+        out = out.resolve()
         if not _may_write(out):
             print(f"{out} is not an empty folder or a previous output. Nothing was changed.", file=sys.stderr)
             return 1

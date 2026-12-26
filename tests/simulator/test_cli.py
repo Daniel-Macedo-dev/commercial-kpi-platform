@@ -1,6 +1,8 @@
 """The command replaces only a folder that is empty or that it wrote before."""
 
 import shutil
+import sys
+from pathlib import Path
 
 import pytest
 
@@ -10,6 +12,62 @@ from tests.simulator.helpers import hashes
 
 def run(out):
     return main(["--out", str(out), "--as-of", "2025-01-20"])
+
+
+def link_folder(link, target):
+    """A junction on Windows, which needs no special right, and a symlink elsewhere."""
+    if sys.platform == "win32":
+        import _winapi
+
+        _winapi.CreateJunction(str(target), str(link))
+    else:
+        link.symlink_to(target, target_is_directory=True)
+
+
+def test_linked_truth_folder_does_not_mark_a_previous_output(tmp_path):
+    assert run(tmp_path / "other") == 0
+    other = hashes(tmp_path / "other")
+    budget = tmp_path / "budget"
+    budget.mkdir()
+    (budget / "budget.csv").write_text("keep me", encoding="utf-8")
+    link_folder(budget / "truth", tmp_path / "other" / "truth")
+
+    assert run(budget) == 1
+    assert sorted(path.name for path in budget.iterdir()) == ["budget.csv", "truth"]
+    assert (budget / "budget.csv").read_text(encoding="utf-8") == "keep me"
+    assert hashes(tmp_path / "other") == other
+
+
+def test_linked_truth_file_does_not_mark_a_previous_output(tmp_path, monkeypatch):
+    assert run(tmp_path / "other") == 0
+    target = tmp_path / "other" / "truth" / "truth.json"
+    budget = tmp_path / "budget"
+    (budget / "truth").mkdir(parents=True)
+    (budget / "budget.csv").write_text("keep me", encoding="utf-8")
+    link = budget / "truth" / "truth.json"
+    try:
+        link.symlink_to(target)
+    except OSError:
+        # Some Windows accounts may not create links to files: let a copy answer as one.
+        link.write_bytes(target.read_bytes())
+        is_symlink = Path.is_symlink
+        monkeypatch.setattr(Path, "is_symlink", lambda path: path == link.resolve() or is_symlink(path))
+
+    assert run(budget) == 1
+    assert (budget / "budget.csv").read_text(encoding="utf-8") == "keep me"
+    assert not (budget / "landing").exists()
+
+
+def test_path_through_a_missing_folder_is_judged_where_it_leads(tmp_path, capsys):
+    reports = tmp_path / "reports"
+    reports.mkdir()
+    (reports / "notes.txt").write_text("keep me", encoding="utf-8")
+    before = hashes(reports)
+
+    assert run(reports / "missing" / "..") == 1
+    assert hashes(reports) == before
+    assert not (reports / "missing").exists()
+    assert f"{reports} is not" in capsys.readouterr().err
 
 
 def test_folder_with_other_content_is_left_alone(tmp_path):
