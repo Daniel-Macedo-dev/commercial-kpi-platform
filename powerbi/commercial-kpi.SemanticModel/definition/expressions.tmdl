@@ -1,3 +1,10 @@
 expression Server = "127.0.0.1:36432" meta [IsParameterQuery=true, Type="Text", IsParameterQueryRequired=true]
+	lineageTag: b90147cf-77d7-4ddc-be61-8b7b6d957c6d
+
+	annotation PBI_ResultType = Text
 
 expression Database = "kpi" meta [IsParameterQuery=true, Type="Text", IsParameterQueryRequired=true]
+	lineageTag: 3c67ad31-739e-4ca4-9e6e-c0d16c2e9564
+
+	annotation PBI_ResultType = Text
+
