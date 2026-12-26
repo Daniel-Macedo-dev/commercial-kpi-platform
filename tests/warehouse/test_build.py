@@ -1,6 +1,7 @@
 """``python -m pipeline.build``: dbt builds and tests the tables, and only a green build is published."""
 
 import json
+import os
 import shutil
 import subprocess
 import sys
@@ -14,10 +15,11 @@ ROOT = Path(__file__).resolve().parents[2]
 WAREHOUSE = ROOT / "warehouse"
 
 
-def build(*arguments):
+def build(*arguments, cwd=ROOT, env=None):
     return subprocess.run(
         [sys.executable, "-m", "pipeline.build", *arguments],
-        cwd=ROOT,
+        cwd=cwd,
+        env=env,
         capture_output=True,
         text=True,
         encoding="utf-8",
@@ -29,6 +31,11 @@ def copy_warehouse(destination):
     """A private copy of the dbt project, so a test can change its seeds and read its run results."""
     ignored = shutil.ignore_patterns("target", "logs", "dbt_packages", ".user.yml")
     return Path(shutil.copytree(WAREHOUSE, destination / "warehouse", ignore=ignored))
+
+
+def repeat_a_product_code(project):
+    with (project / "seeds" / "products.csv").open("a", encoding="utf-8", newline="") as seed:
+        seed.write("P01,Repeated Code,PATIENT_CARE\n")
 
 
 def dbt_test_statuses(project):
@@ -126,8 +133,7 @@ def test_repeated_product_code_fails_the_build_and_keeps_the_published_rows(ware
     assert build().returncode == 0
     before = published(warehouse_db)
     project = copy_warehouse(tmp_path)
-    with (project / "seeds" / "products.csv").open("a", encoding="utf-8", newline="") as seed:
-        seed.write("P01,Repeated Code,PATIENT_CARE\n")
+    repeat_a_product_code(project)
 
     result = build("--project-dir", str(project))
 
@@ -135,3 +141,17 @@ def test_repeated_product_code_fails_the_build_and_keeps_the_published_rows(ware
     assert dbt_test_statuses(project)[("unique", "dim_product", "product_code")] == "fail"
     assert published(warehouse_db) == before
     assert warehouse_db.execute("select to_regclass('marts_old.dim_product')").fetchone()[0] is None
+
+
+def test_neither_the_shell_nor_a_dot_env_file_can_leave_the_tests_out(warehouse_db, tmp_path):
+    project = copy_warehouse(tmp_path)
+    repeat_a_product_code(project)
+    # dbt reads .env from the working directory, so the build runs from the temporary folder.
+    (tmp_path / ".env").write_text("DBT_EXCLUDE_RESOURCE_TYPES=test\n", encoding="utf-8")
+    env = dict(os.environ, PYTHONPATH=str(ROOT), DBT_ENGINE_EXCLUDE_RESOURCE_TYPES="test")
+
+    result = build("--project-dir", str(project), cwd=tmp_path, env=env)
+
+    assert result.returncode == 1, result.stdout + result.stderr
+    assert dbt_test_statuses(project)[("unique", "dim_product", "product_code")] == "fail"
+    assert warehouse_db.execute("select to_regclass('marts.dim_product')").fetchone()[0] is None

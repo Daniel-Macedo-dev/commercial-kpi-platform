@@ -16,8 +16,13 @@ DEFAULTS = {
 }
 
 
+def environment():
+    """The ``KPI_DB_*`` values in use: from the process environment, else the defaults. No ``.env`` file is read."""
+    return {name: os.environ.get(name, default) for name, default in DEFAULTS.items()}
+
+
 def parameters():
-    values = {name: os.environ.get(name, default) for name, default in DEFAULTS.items()}
+    values = environment()
     return {
         "host": values["KPI_DB_HOST"],
         "port": values["KPI_DB_PORT"],

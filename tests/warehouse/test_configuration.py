@@ -3,9 +3,10 @@
 import re
 from pathlib import Path
 
+import pytest
 import yaml
 
-from pipeline import db
+from pipeline import build, db
 
 ROOT = Path(__file__).resolve().parents[2]
 
@@ -56,6 +57,44 @@ def test_connection_parameters_come_from_the_environment(monkeypatch):
         "password": "other KPI_DB_PASSWORD",
         "dbname": "other KPI_DB_NAME",
     }
+
+
+@pytest.mark.parametrize("configured", [False, True], ids=["defaults", "configured"])
+def test_dbt_gets_the_connection_publish_uses_and_no_setting_that_weakens_the_build(monkeypatch, tmp_path, configured):
+    weakening = (
+        "DBT_EXCLUDE_RESOURCE_TYPES",
+        "DBT_ENGINE_EXCLUDE_RESOURCE_TYPES",
+        "DBT_RESOURCE_TYPES",
+        "DBT_ENGINE_RESOURCE_TYPES",
+        "DBT_EMPTY",
+        "DBT_ENGINE_EMPTY",
+    )
+    for name in (*db.DEFAULTS, *weakening):
+        monkeypatch.delenv(name, raising=False)
+    expected = dict(db.DEFAULTS)
+    if configured:
+        expected = {name: f"other {name}" for name in db.DEFAULTS}
+        for name, value in expected.items():
+            monkeypatch.setenv(name, value)
+        for name in weakening:
+            monkeypatch.setenv(name, "set in the shell")
+    monkeypatch.setenv("UNRELATED_SETTING", "kept")
+    environments = []
+
+    def record(command, **options):
+        environments.append(options.get("env"))
+        return 0
+
+    monkeypatch.setattr(build.subprocess, "call", record)
+
+    build.run_dbt_build(tmp_path)
+
+    [environment] = environments
+    assert environment is not None, "dbt must be given its environment explicitly"
+    assert {name: environment[name] for name in db.DEFAULTS} == expected
+    # Present and empty: dbt reads it as unset, and its own .env loading cannot fill it in.
+    assert {name: environment.get(name) for name in weakening} == dict.fromkeys(weakening, "")
+    assert environment["UNRELATED_SETTING"] == "kept"
 
 
 def test_ci_runs_the_database_tests_of_every_folder_and_fails_on_a_skip():

@@ -4,20 +4,38 @@ A build or test that fails publishes nothing.
 """
 
 import argparse
+import os
 import subprocess
 import sys
 from pathlib import Path
 
-from pipeline import publish
+from pipeline import db, publish
 
 WAREHOUSE = Path(__file__).resolve().parents[1] / "warehouse"
+
+# Settings that would weaken the build: excluding or restricting resource types can leave every test out, and an empty
+# run builds tables without rows. dbt treats an empty value as unset, and because the variable is present, the .env file
+# that dbt loads by itself cannot fill it in.
+NEUTRALISED_SETTINGS = (
+    "DBT_EXCLUDE_RESOURCE_TYPES",
+    "DBT_ENGINE_EXCLUDE_RESOURCE_TYPES",
+    "DBT_RESOURCE_TYPES",
+    "DBT_ENGINE_RESOURCE_TYPES",
+    "DBT_EMPTY",
+    "DBT_ENGINE_EMPTY",
+)
+
+
+def dbt_environment():
+    """The environment of dbt: the database that publication uses, and none of the settings above."""
+    return {**os.environ, **db.environment(), **dict.fromkeys(NEUTRALISED_SETTINGS, "")}
 
 
 def run_dbt_build(project_dir):
     """Run ``dbt build`` on the project, which holds its own ``profiles.yml``; return dbt's exit code."""
     command = [sys.executable, "-m", "dbt.cli.main", "build"]
     command += ["--project-dir", str(project_dir), "--profiles-dir", str(project_dir)]
-    return subprocess.call(command)
+    return subprocess.call(command, env=dbt_environment())
 
 
 def main(argv=None):
