@@ -1,6 +1,4 @@
-import pytest
-
-from src.i18n import t, SUPPORTED_LANGS
+from src.i18n import SUPPORTED_LANGS, t
 
 
 def test_supported_langs_contains_en_and_pt() -> None:

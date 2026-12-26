@@ -1,17 +1,17 @@
 import pandas as pd
 import streamlit as st
 
-from src.data_loader import load_default, load_from_upload
-from src.data_cleaning import clean
-from src import kpi_calculator as kpi
 from src import charts
 from src import display_map as dm
-from src.i18n import t, SUPPORTED_LANGS
+from src import kpi_calculator as kpi
+from src.data_cleaning import clean
+from src.data_loader import load_default, load_from_upload
+from src.i18n import SUPPORTED_LANGS, t
 from src.insights import (
-    generate as generate_insights,
-    generate_executive_summary,
     build_dimension_diagnostics,
+    generate_executive_summary,
 )
+from src.insights import generate as generate_insights
 
 st.set_page_config(
     page_title="Commercial KPI Dashboard",
@@ -108,7 +108,7 @@ def _checkbox_filter(
     with st.sidebar.expander(label):
         all_sel = st.checkbox(select_all_label, key=f"_all_{key}")
         if not all_sel:
-            for disp, raw in zip(display_options, raw_options):
+            for disp, raw in zip(display_options, raw_options, strict=False):
                 safe = raw.replace(" ", "_")
                 if st.checkbox(disp, key=f"_cb_{key}_{safe}"):
                     selected_raw.append(raw)
@@ -285,22 +285,22 @@ def render_charts(display_df: pd.DataFrame, lang: str) -> None:
     """Render all Plotly charts. Receives a display df with translated values."""
     st.subheader(t(lang, "revenue_trends"))
     col1, col2 = st.columns(2)
-    col1.plotly_chart(charts.monthly_revenue_trend(display_df, lang), use_container_width=True)
-    col2.plotly_chart(charts.monthly_target_vs_revenue(display_df, lang), use_container_width=True)
+    col1.plotly_chart(charts.monthly_revenue_trend(display_df, lang), width="stretch")
+    col2.plotly_chart(charts.monthly_target_vs_revenue(display_df, lang), width="stretch")
 
     st.subheader(t(lang, "revenue_breakdown"))
     col3, col4 = st.columns(2)
-    col3.plotly_chart(charts.revenue_by_region(display_df, lang), use_container_width=True)
-    col4.plotly_chart(charts.revenue_by_channel(display_df, lang), use_container_width=True)
+    col3.plotly_chart(charts.revenue_by_region(display_df, lang), width="stretch")
+    col4.plotly_chart(charts.revenue_by_channel(display_df, lang), width="stretch")
 
-    st.plotly_chart(charts.revenue_vs_achievement_by_region(display_df, lang), use_container_width=True)
+    st.plotly_chart(charts.revenue_vs_achievement_by_region(display_df, lang), width="stretch")
 
     col5, col6 = st.columns(2)
-    col5.plotly_chart(charts.revenue_by_product_line(display_df, lang), use_container_width=True)
-    col6.plotly_chart(charts.top_products(display_df, lang=lang), use_container_width=True)
+    col5.plotly_chart(charts.revenue_by_product_line(display_df, lang), width="stretch")
+    col6.plotly_chart(charts.top_products(display_df, lang=lang), width="stretch")
 
     st.subheader(t(lang, "sales_efficiency"))
-    st.plotly_chart(charts.conversion_rate_by_channel(display_df, lang), use_container_width=True)
+    st.plotly_chart(charts.conversion_rate_by_channel(display_df, lang), width="stretch")
 
 
 # ── Performance diagnostics ───────────────────────────────────────────────────
@@ -337,7 +337,7 @@ def render_diagnostics(df: pd.DataFrame, lang: str) -> None:
     tabs = st.tabs(tab_labels)
     headers = dm.col_headers(lang)
 
-    for tab, (dim, diag_df) in zip(tabs, diagnostics.items()):
+    for tab, (dim, diag_df) in zip(tabs, diagnostics.items(), strict=False):
         with tab:
             display = diag_df.copy()
             display["Achievement %"] = display["Achievement %"] * 100
@@ -358,7 +358,7 @@ def render_diagnostics(df: pd.DataFrame, lang: str) -> None:
                 new_labels = [headers.get(c, c) for c in display.columns]
                 styler = styler.relabel_index(new_labels, axis="columns")
 
-            st.dataframe(styler, use_container_width=True, hide_index=True)
+            st.dataframe(styler, width="stretch", hide_index=True)
 
 
 # ── Insights ──────────────────────────────────────────────────────────────────
@@ -420,7 +420,7 @@ def render_data_table(df: pd.DataFrame, lang: str) -> None:
         new_labels = [headers.get(c, c) for c in display_df.columns]
         styler = styler.relabel_index(new_labels, axis="columns")
 
-    st.dataframe(styler, use_container_width=True, hide_index=True)
+    st.dataframe(styler, width="stretch", hide_index=True)
     st.caption(t(lang, "rows_shown", n=len(df)))
 
 
@@ -451,7 +451,7 @@ def _diagnostics_csv(df: pd.DataFrame) -> bytes:
     for dim, diag_df in diagnostics.items():
         copy = diag_df.copy()
         copy.insert(0, "Dimension", dim)
-        copy.rename(columns={dim: "Category"}, inplace=True)
+        copy = copy.rename(columns={dim: "Category"})
         copy["Achievement %"] = (copy["Achievement %"] * 100).round(2)
         copy["Revenue"] = copy["Revenue"].round(2)
         copy["Target"] = copy["Target"].round(2)

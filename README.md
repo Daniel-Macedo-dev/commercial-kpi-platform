@@ -1,15 +1,15 @@
-# Commercial-KPI-Dashboard
+# Commercial KPI Platform
 
 > Dashboard interativo de análise comercial desenvolvido com Python e Streamlit.
 > Todos os dados são **fictícios e gerados aleatoriamente** — projeto de portfólio, sem dados reais de nenhuma empresa.
 
-[![Python](https://img.shields.io/badge/python-3.10%2B-3776AB?logo=python&logoColor=white)](https://python.org)
+[![Python](https://img.shields.io/badge/python-3.12%2B-3776AB?logo=python&logoColor=white)](https://python.org)
 [![Streamlit](https://img.shields.io/badge/streamlit-1.x-FF4B4B?logo=streamlit&logoColor=white)](https://streamlit.io)
 [![Plotly](https://img.shields.io/badge/plotly-charts-3F4F75?logo=plotly&logoColor=white)](https://plotly.com)
 [![pytest](https://img.shields.io/badge/testes-pytest-brightgreen?logo=pytest&logoColor=white)](tests/)
 [![dados](https://img.shields.io/badge/dados-apenas%20fictícios-orange)](data/)
 
-> **Aviso importante:** todos os dados, nomes de produtos, regiões, representantes e resultados presentes neste projeto são **completamente fictícios e gerados aleatoriamente**. Este projeto **não é afiliado, patrocinado nem representativo** de nenhuma empresa real, incluindo Johnson & Johnson ou qualquer outra organização.
+> **Aviso importante:** todos os dados, nomes de produtos, regiões, representantes e resultados presentes neste projeto são **completamente fictícios e gerados aleatoriamente**. Este projeto **não é afiliado, patrocinado nem representativo** de nenhuma empresa real.
 
 ---
 
@@ -54,7 +54,7 @@ Diagnóstico comparando receita, meta, atingimento e gap por dimensão, acompanh
 Para recrutadores e entrevistadores — coloque o dashboard em funcionamento em menos de dois minutos:
 
 ```powershell
-pip install -r requirements.txt           # 1. instalar dependências
+pip install -r requirements-dev.txt       # 1. instalar dependências
 python src/sample_data_generator.py       # 2. gerar dataset fictício
 streamlit run app.py                      # 3. abrir http://localhost:8501
 python -m pytest -v                       # 4. rodar os testes
@@ -117,7 +117,7 @@ Este dashboard transforma uma planilha Excel em uma ferramenta de análise inter
 |----------------|-----------|
 | Cards de KPI | 8 métricas principais com moeda formatada (R$), percentuais e delta colorido no Atingimento de Meta |
 | Resumo Executivo | Diagnósticos narrativos com cores (receita, motores, conversão, desconto) |
-| 7 gráficos Plotly | Tendência mensal, Receita vs. Meta, breakdowns por Região/Canal/Linha, Top Produtos, Conversão por Canal |
+| 8 gráficos Plotly | Tendência mensal, Receita vs. Meta, breakdowns por Região/Canal/Linha, Top Produtos, Conversão por Canal |
 | Diagnóstico de Performance | Tabelas por abas com Receita, Meta, Atingimento % e Gap por Região, Canal e Linha de Produto |
 | Insights automáticos | 5–6 comentários de negócio gerados por regras a partir dos dados filtrados |
 | Filtros na barra lateral | Período, Região, Canal, Linha de Produto, Produto — todos reativos |
@@ -143,10 +143,16 @@ Este dashboard transforma uma planilha Excel em uma ferramenta de análise inter
 ## Estrutura do Projeto
 
 ```
-commercial-kpi-dashboard/
+commercial-kpi-platform/
 ├── app.py                           # Ponto de entrada Streamlit (orquestração)
 ├── requirements.txt
+├── requirements-dev.txt             # Dependências de teste e lint
+├── pyproject.toml                   # Configuração do Ruff e do pytest
+├── LICENSE
 ├── README.md
+├── .github/
+│   └── workflows/
+│       └── ci.yml                   # Lint e testes em pull requests e na main
 ├── .streamlit/
 │   └── config.toml                  # Tema visual
 ├── data/
@@ -166,7 +172,8 @@ commercial-kpi-dashboard/
 │   ├── test_i18n.py                 # Testes para traduções i18n
 │   ├── test_display_map.py          # Testes para mapeamento de exibição
 │   ├── test_data_cleaning.py        # Testes para limpeza e colunas derivadas
-│   └── test_data_loader.py          # Testes para carga e validação do schema
+│   ├── test_data_loader.py          # Testes para carga e validação do schema
+│   └── test_baseline.py             # KPIs de referência e inicialização do app
 ├── assets/
 │   ├── screenshot.png               # Captura 1 — visão geral com filtros e KPIs
 │   ├── screenshot2.png              # Captura 2 — atingimento e indicadores
@@ -225,6 +232,7 @@ Abra `http://localhost:8501` no navegador. O dataset fictício carrega automatic
 ### 5. Rodar os testes
 
 ```powershell
+pip install -r requirements-dev.txt
 python -m pytest -v
 ```
 
@@ -267,7 +275,7 @@ Se alguma coluna obrigatória estiver ausente, o aplicativo exibe um erro listan
 
 ## Validação e Testes
 
-O projeto inclui testes unitários com pytest em seis arquivos:
+O projeto inclui testes unitários com pytest em sete arquivos:
 
 - **`tests/test_kpi_calculator.py`** — as funções de KPI, incluindo casos extremos de divisão por zero
 - **`tests/test_insights.py`** — `build_dimension_diagnostics` (agregação, atingimento, gap, ordenação) e `generate_executive_summary` (estrutura, lógica de status, caso extremo de região única)
@@ -275,10 +283,12 @@ O projeto inclui testes unitários com pytest em seis arquivos:
 - **`tests/test_display_map.py`** — mapeamento de valores (regiões, canais, linhas de produto), mapeamento reverso, fallback para valor desconhecido, round-trip de filtro e tradução de cabeçalhos de coluna
 - **`tests/test_data_cleaning.py`** — limpeza dos dados e colunas derivadas
 - **`tests/test_data_loader.py`** — carga do Excel e validação das colunas obrigatórias
+- **`tests/test_baseline.py`** — KPIs de referência do dataset de exemplo e inicialização do app em inglês e português
 
 A lógica de negócio vive inteiramente nos módulos de `src/` sem dependência do Streamlit — pode ser importada, testada e reutilizada de forma independente.
 
 ```powershell
+pip install -r requirements-dev.txt
 python -m pytest -v
 ```
 
@@ -291,8 +301,14 @@ O dashboard está funcional e pronto para portfólio:
 - KPIs exibidos com moeda formatada (R$), percentuais e separadores de milhar
 - Card de Atingimento de Meta com delta colorido em relação ao objetivo de 100%
 - Tabela de dados formata Desconto, Taxa de Conversão e Atingimento como percentuais
-- Os 7 gráficos Plotly incluem eixos formatados (prefixo R$) e tooltips no hover
+- Os 8 gráficos Plotly incluem eixos formatados (prefixo R$) e tooltips no hover
 - Resumo Executivo fornece diagnósticos narrativos com código de cores (verde/amarelo/vermelho)
 - Abas de Diagnóstico de Performance mostram breakdown dimensional por Região, Canal e Linha de Produto
 - 3 botões de exportação CSV refletem o estado atual dos filtros
 - Tema visual neutro e profissional — não baseado na identidade visual de nenhuma empresa real
+
+---
+
+## Licença
+
+Distribuído sob a licença MIT. Veja [LICENSE](LICENSE).

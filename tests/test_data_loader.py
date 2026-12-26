@@ -6,7 +6,6 @@ import pytest
 
 from src.data_loader import REQUIRED_COLUMNS, _validate_columns, load_from_file, load_from_upload
 
-
 # ── helpers ───────────────────────────────────────────────────────────────────
 
 def _make_valid_df() -> pd.DataFrame:
@@ -15,7 +14,7 @@ def _make_valid_df() -> pd.DataFrame:
         "Region": ["North"],
         "Channel": ["Hospital"],
         "Product Line": ["Medical Devices"],
-        "Product": ["SurgiPro X1"],
+        "Product": ["Suture Kit A"],
         "Sales Representative": ["Alice Santos"],
         "Revenue": [50_000.0],
         "Target": [45_000.0],
