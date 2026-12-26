@@ -1,0 +1,13 @@
+# The same variables and defaults as pipeline/db.py. The default password is the local throwaway of compose.yaml.
+kpi_warehouse:
+  target: local
+  outputs:
+    local:
+      type: postgres
+      host: "{{ env_var('KPI_DB_HOST', '127.0.0.1') }}"
+      port: "{{ env_var('KPI_DB_PORT', '36432') | as_number }}"
+      user: "{{ env_var('KPI_DB_USER', 'kpi') }}"
+      password: "{{ env_var('KPI_DB_PASSWORD', 'kpi_local') }}"
+      dbname: "{{ env_var('KPI_DB_NAME', 'kpi') }}"
+      schema: staging
+      threads: 4

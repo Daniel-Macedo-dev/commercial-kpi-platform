@@ -1,0 +1,27 @@
+name: kpi_warehouse
+version: "1.0.0"
+config-version: 2
+profile: kpi_warehouse
+
+flags:
+  send_anonymous_usage_stats: false
+
+model-paths: ["models"]
+seed-paths: ["seeds"]
+macro-paths: ["macros"]
+clean-targets: ["target", "logs"]
+
+# Schema names are used as written, see macros/generate_schema_name.sql.
+seeds:
+  kpi_warehouse:
+    +schema: reference
+
+models:
+  kpi_warehouse:
+    # The default for every layer before marts: staging and intermediate.
+    +schema: staging
+    +materialized: view
+    marts:
+      # Built aside; python -m pipeline.publish renames the schema to marts.
+      +schema: marts_build
+      +materialized: table
