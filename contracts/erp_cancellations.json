@@ -1,0 +1,25 @@
+{
+  "name": "erp_cancellations",
+  "source": "erp",
+  "format": "csv",
+  "delimiter": ";",
+  "encoding": "utf-8",
+  "decimal": ".",
+  "file_pattern": "^cancellations_(\\d{4}-W\\d{2})_v(\\d+)\\.csv$",
+  "key": [
+    "invoice_number"
+  ],
+  "columns": [
+    {
+      "name": "invoice_number",
+      "type": "text",
+      "nullable": false
+    },
+    {
+      "name": "cancelled_on",
+      "type": "date",
+      "nullable": false
+    }
+  ],
+  "row_rules": []
+}
