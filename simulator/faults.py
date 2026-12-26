@@ -285,7 +285,8 @@ class _Planter:
         for month in _months(self.last):
             wanted = [(_in_month(month), False)]
             if month.month in (2, 6, 10):
-                wanted.append((_returned_in_month(month), True))
+                # First: the ordinary return could take the only invoice that is early enough for this one.
+                wanted.insert(0, (_returned_in_month(month), True))
             for suits, without_invoice in wanted:
                 pick = picker.take(suits)
                 if pick is None:
