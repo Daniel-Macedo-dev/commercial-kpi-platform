@@ -1,8 +1,7 @@
 import pandas as pd
 
-from src.kpi_calculator import compute_all
 from src.display_map import to_display
-
+from src.kpi_calculator import compute_all
 
 # ── Insights ──────────────────────────────────────────────────────────────────
 

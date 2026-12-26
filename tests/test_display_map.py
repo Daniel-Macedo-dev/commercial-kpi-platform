@@ -2,14 +2,13 @@ import pandas as pd
 import pytest
 
 from src.display_map import (
+    col_headers,
+    raw_selections,
     to_display,
     to_raw,
-    translate_series,
     translate_options,
-    raw_selections,
-    col_headers,
+    translate_series,
 )
-
 
 # ── to_display ────────────────────────────────────────────────────────────────
 
