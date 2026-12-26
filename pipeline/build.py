@@ -13,28 +13,19 @@ from pipeline import db, publish
 
 WAREHOUSE = Path(__file__).resolve().parents[1] / "warehouse"
 
-# Settings that would weaken the build: excluding or restricting resource types can leave every test out, and an empty
-# run builds tables without rows. dbt treats an empty value as unset, and because the variable is present, the .env file
-# that dbt loads by itself cannot fill it in.
-NEUTRALISED_SETTINGS = (
-    "DBT_EXCLUDE_RESOURCE_TYPES",
-    "DBT_ENGINE_EXCLUDE_RESOURCE_TYPES",
-    "DBT_RESOURCE_TYPES",
-    "DBT_ENGINE_RESOURCE_TYPES",
-    "DBT_EMPTY",
-    "DBT_ENGINE_EMPTY",
-)
-
-
 def dbt_environment():
-    """The environment of dbt: the database that publication uses, and none of the settings above."""
-    return {**os.environ, **db.environment(), **dict.fromkeys(NEUTRALISED_SETTINGS, "")}
+    """The environment of dbt: it names the database that publication uses."""
+    return {**os.environ, **db.environment()}
 
 
 def run_dbt_build(project_dir):
     """Run ``dbt build`` on the project, which holds its own ``profiles.yml``; return dbt's exit code."""
     command = [sys.executable, "-m", "dbt.cli.main", "build"]
     command += ["--project-dir", str(project_dir), "--profiles-dir", str(project_dir)]
+    # The command line outranks the environment, the .env file and the user's dbt settings, any of which could
+    # otherwise build empty tables or leave the tests out. An exclusion only counts as set when it has a value, and
+    # "--resource-type all" alone still lets an excluded "test" type through; dbt build runs nothing for an exposure.
+    command += ["--no-empty", "--resource-type", "all", "--exclude-resource-type", "exposure"]
     return subprocess.call(command, env=dbt_environment())
 
 

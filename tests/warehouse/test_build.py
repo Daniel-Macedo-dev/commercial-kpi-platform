@@ -155,3 +155,61 @@ def test_neither_the_shell_nor_a_dot_env_file_can_leave_the_tests_out(warehouse_
     assert result.returncode == 1, result.stdout + result.stderr
     assert dbt_test_statuses(project)[("unique", "dim_product", "product_code")] == "fail"
     assert warehouse_db.execute("select to_regclass('marts.dim_product')").fetchone()[0] is None
+
+
+@pytest.mark.parametrize(
+    "name, value",
+    [
+        ("DBT_EXCLUDE_RESOURCE_TYPES", "test"),
+        ("DBT_RESOURCE_TYPES", "model seed"),
+        ("DBT_ENGINE_RESOURCE_TYPES", "model seed"),
+        ("DBT_EMPTY", "true"),
+        ("DBT_ENGINE_EMPTY", "true"),
+    ],
+)
+def test_a_shell_setting_cannot_weaken_the_build(warehouse_db, tmp_path, name, value):
+    project = copy_warehouse(tmp_path)
+    repeat_a_product_code(project)
+
+    result = build("--project-dir", str(project), env=dict(os.environ, **{name: value}))
+
+    assert result.returncode == 1, result.stdout + result.stderr
+    assert dbt_test_statuses(project)[("unique", "dim_product", "product_code")] == "fail"
+    assert warehouse_db.execute("select to_regclass('marts.dim_product')").fetchone()[0] is None
+
+
+def environment_with_user_settings(home, flags):
+    """An environment whose home folder, ``home``, holds a dbt user settings file with these flags."""
+    settings = home / ".dbt" / "user_settings.yml"
+    settings.parent.mkdir(parents=True)
+    settings.write_text(f"flags: {flags}\n", encoding="utf-8")
+    return dict(os.environ, HOME=str(home), USERPROFILE=str(home))
+
+
+@pytest.mark.parametrize(
+    "flags",
+    ["{empty: true}", "{exclude_resource_types: [test]}", "{resource_types: [model, seed]}"],
+    ids=["empty", "exclude-tests", "only-models-and-seeds"],
+)
+def test_the_user_settings_file_cannot_let_a_bad_seed_through(warehouse_db, tmp_path, flags):
+    project = copy_warehouse(tmp_path)
+    repeat_a_product_code(project)
+    env = environment_with_user_settings(tmp_path / "home", flags)
+
+    result = build("--project-dir", str(project), env=env)
+
+    assert result.returncode == 1, result.stdout + result.stderr
+    assert dbt_test_statuses(project)[("unique", "dim_product", "product_code")] == "fail"
+    assert warehouse_db.execute("select to_regclass('marts.dim_product')").fetchone()[0] is None
+
+
+def test_the_user_settings_file_cannot_publish_empty_tables(warehouse_db, tmp_path):
+    project = copy_warehouse(tmp_path)
+    env = environment_with_user_settings(tmp_path / "home", "{empty: true}")
+
+    result = build("--project-dir", str(project), env=env)
+
+    assert result.returncode == 0, result.stdout + result.stderr
+    lines, products = published(warehouse_db)
+    assert len(lines) == 5
+    assert len(products) == 20
