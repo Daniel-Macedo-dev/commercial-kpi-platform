@@ -20,6 +20,13 @@ RAW_TABLES = {
     "crm_opportunities": "crm_opportunity",
     "crm_territory_assignments": "crm_territory_assignment",
 }
+TABLES_OF_A_BATCH = (
+    "raw.erp_invoice_line",
+    "raw.erp_cancellation",
+    "raw.erp_return_line",
+    "raw.target_cell",
+    "ops.quarantine",
+)
 DATABASE_TYPES = {
     "text": "text",
     "tax_id": "text",
@@ -78,6 +85,43 @@ def test_the_other_tables_have_their_keys(warehouse):
     }
 
     assert {table: primary_key(warehouse, table) for table in keys} == keys
+
+
+def test_money_columns_have_14_digits_and_2_decimals(warehouse):
+    found = warehouse.execute(
+        "select table_schema || '.' || table_name, column_name, numeric_precision, numeric_scale "
+        "from information_schema.columns where table_schema in ('raw', 'ops') and data_type = 'numeric'"
+    ).fetchall()
+
+    money = {
+        "raw.erp_invoice_line": ("unit_price", "gross_amount", "discount_amount", "tax_amount"),
+        "raw.erp_return_line": ("gross_amount", "discount_amount", "tax_amount"),
+        "raw.target_cell": ("target_amount",),
+    }
+    expected = {(table, column, 14, 2) for table, columns in money.items() for column in columns}
+    # What a check expects and finds may be a count or a ratio: any number, not only money.
+    expected |= {("ops.quality_check", column, None, None) for column in ("expected", "found")}
+    assert set(found) == expected
+
+
+def test_no_other_table_has_a_batch(warehouse):
+    found = warehouse.execute(
+        "select table_schema || '.' || table_name from information_schema.columns "
+        "where table_schema in ('raw', 'ops') and column_name = 'batch_id'"
+    ).fetchall()
+
+    assert {table for (table,) in found} == {"ops.load_batch", *TABLES_OF_A_BATCH}
+
+
+@pytest.mark.parametrize("table", TABLES_OF_A_BATCH)
+def test_batch_id_refers_to_a_stored_batch(warehouse, table):
+    foreign_keys = warehouse.execute(
+        "select confrelid::regclass::text, pg_get_constraintdef(oid) from pg_constraint "
+        "where contype = 'f' and conrelid = %s::regclass",
+        [table],
+    ).fetchall()
+
+    assert foreign_keys == [("ops.load_batch", "FOREIGN KEY (batch_id) REFERENCES ops.load_batch(batch_id)")]
 
 
 def test_ddl_runs_again_on_a_database_with_data(warehouse):

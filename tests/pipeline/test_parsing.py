@@ -86,8 +86,15 @@ def test_money_accepted(text, amount):
         ("R$ 1234.56", "BAD_NUMBER"),
         ("US$ 1234,56", "BAD_NUMBER"),
         ("\u0661\u0662", "BAD_NUMBER"),  # digits of another alphabet
+        ("1234,5", "BAD_NUMBER"),
+        ("1.234,5", "BAD_NUMBER"),
+        ("R$ 1234,5", "BAD_NUMBER"),
         ("1.234", "AMBIGUOUS_NUMBER"),
         ("1,234", "AMBIGUOUS_NUMBER"),
+        ("R$ 1.234", "AMBIGUOUS_NUMBER"),
+        ("R$ 1,234", "AMBIGUOUS_NUMBER"),
+        ("R$1.234", "AMBIGUOUS_NUMBER"),
+        (f"R${NBSP}1,234", "AMBIGUOUS_NUMBER"),
         ("1234.567", "AMBIGUOUS_NUMBER"),
         ("0.00", "OUT_OF_RANGE"),
         ("1000000000000.00", "OUT_OF_RANGE"),
@@ -331,6 +338,7 @@ def test_every_bad_column_is_listed_in_the_order_of_the_contract():
     ("changes", "rule"),
     [
         ({"gross_amount": "1000.01"}, "gross_amount = units * unit_price"),
+        ({"gross_amount": "999.99"}, "gross_amount = units * unit_price"),
         ({"discount_amount": "1000.01", "tax_amount": "0.00"}, "discount_amount <= gross_amount"),
         ({"tax_amount": "950.01"}, "tax_amount <= gross_amount - discount_amount"),
     ],
