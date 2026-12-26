@@ -1,0 +1,6 @@
+# Power BI project files, with the line ends Power BI Desktop writes
+powerbi/** text eol=crlf
+powerbi/**/*.png binary
+powerbi/**/*.jpg binary
+powerbi/**/*.jpeg binary
+powerbi/**/*.gif binary
