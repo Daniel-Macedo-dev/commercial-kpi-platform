@@ -7,7 +7,7 @@ import json
 import re
 from calendar import monthrange
 from collections import Counter, defaultdict
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from datetime import date, datetime, timedelta
 from decimal import ROUND_HALF_UP, Decimal
 from functools import cache
@@ -19,8 +19,10 @@ import pytest
 from simulator.__main__ import main
 from simulator.build import build_world, parse_faults
 from simulator.erp_files import plan_erp_files, render_erp_file
+from simulator.faults import plant
 from simulator.targets_file import plan_target_files, render_target_file
 from simulator.truth import build_truth
+from simulator.world import Invoice, InvoiceLine
 from tests.simulator.helpers import hashes
 
 AS_OF = date(2026, 12, 21)
@@ -30,7 +32,7 @@ ZERO = Decimal("0.00")
 INVOICES = "erp_invoice_lines"
 MONEY_COLUMNS = ("unit_price", "gross_amount", "discount_amount", "tax_amount")
 ALL_MONTHS = [date(year, month, 1) for year in (2025, 2026) for month in range(1, 13)]
-BASE_DIGEST = "efec6056c9bdec2ba2d904dc865fee5cc165e363720fc32c3cb0ba24dc9ec99f"
+BASE_DIGEST = "bf253e4566ed89da9e815d05811404bd4224c70d353f815e5b1949e31fe5d8cc"
 
 
 @dataclass(frozen=True)
@@ -41,27 +43,19 @@ class Simulation:
 
 
 @cache
-def simulate(faults="", as_of=AS_OF, deals_per_week=(50, 70)):
+def simulate(faults="", as_of=AS_OF, deals_per_week=(50, 70), seed=42):
     names = parse_faults(faults)
-    world = build_world(42, as_of, names, deals_per_week)
+    world = build_world(seed, as_of, names, deals_per_week)
     files = dict(render_erp_file(file) for file in plan_erp_files(world))
     files.update(render_target_file(file) for file in plan_target_files(world))
     return Simulation(world, files, json.loads(json.dumps(build_truth(world, names))))
 
 
 def digest(out):
-    """One hash of every delivered file and the truth file. A workbook counts by its cells."""
+    """One hash over the path and the bytes of every delivered file and of the truth file."""
     result = hashlib.sha256()
-    for path in sorted(out.rglob("*")):
-        if not path.is_file():
-            continue
-        result.update(path.relative_to(out).as_posix().encode())
-        if path.suffix == ".xlsx":
-            workbook = openpyxl.load_workbook(path, read_only=True)
-            result.update(repr(list(workbook["Targets"].iter_rows(values_only=True))).encode())
-            workbook.close()
-        else:
-            result.update(path.read_bytes())
+    for name, content_digest in hashes(out).items():
+        result.update(f"{name}:{content_digest}\n".encode())
     return result.hexdigest()
 
 
@@ -210,6 +204,12 @@ def test_f2_a_corrected_week_is_sent_again():
         keys = {(line["invoice_number"], line["line_number"]) for line in entry["keys"]["lines"]}
         # A week may hold fewer than two invoices of the deals that this fault may pick.
         assert len(keys) <= 2 and len({number for number, _ in keys}) == len(keys)
+        eligible = {
+            number
+            for (number, _), row in lines_of(base).items()
+            if monday(date.fromisoformat(row["invoice_date"])) == monday(day) and int(row["deal_ref"][1:]) % 14 == 2
+        }
+        assert len(keys) == min(2, len(eligible))
         changed = set()
         for old, new in zip(first, second, strict=True):
             if old != new:
@@ -706,13 +706,20 @@ def comparison_rows(simulation):
     return result
 
 
-@pytest.mark.parametrize("faults", [*ALONE, "all"])
-def test_the_comparison_of_closed_months_is_what_the_truth_lists(faults):
-    simulation = simulate(faults)
+CASES = [
+    *((faults, AS_OF) for faults in [*ALONE, "all"]),
+    # The Monday on which the delayed file of F1 is still missing.
+    ("F1", date(2026, 10, 5)),
+]
+
+
+@pytest.mark.parametrize(("faults", "as_of"), CASES)
+def test_the_comparison_of_closed_months_is_what_the_truth_lists(faults, as_of):
+    simulation = simulate(faults, as_of)
     rows = comparison_rows(simulation)
     reports = [report for entry in simulation.truth["planted"] for report in entry["reports"]]
-    closed = [f"{month:%Y-%m}" for month in ALL_MONTHS if AS_OF > last_day(month) + timedelta(days=10)]
-    assert len(closed) == 23
+    closed = [f"{month:%Y-%m}" for month in ALL_MONTHS if as_of > last_day(month) + timedelta(days=10)]
+    assert len(closed) == (23 if as_of == AS_OF else 20)
 
     listed = {
         (r["code"], r["month"], r.get("opportunity_id", ""), r.get("invoice_number", ""))
@@ -729,18 +736,19 @@ def test_the_comparison_of_closed_months_is_what_the_truth_lists(faults):
         assert sum((value for key, value in rows.items() if key[1] == month), ZERO) == difference_of_month, month
 
 
-@pytest.mark.parametrize("faults", [*ALONE, "all"])
-def test_the_files_give_the_totals_of_the_truth(faults):
-    simulation = simulate(faults)
+@pytest.mark.parametrize(("faults", "as_of"), CASES)
+def test_the_files_give_the_totals_of_the_truth(faults, as_of):
+    simulation = simulate(faults, as_of)
     product_line = simulation.world.product_lines
     totals = defaultdict(lambda: [ZERO, ZERO, ZERO, ZERO, 0, None])
     cancelled = cancelled_numbers(simulation)
     invoiced, numbers = defaultdict(lambda: ZERO), defaultdict(set)
     for row in read_lines(simulation):
+        month = row["invoice_date"][:7]
+        # A cancelled invoice adds nothing, but its combination still has an invoice line.
+        record = totals[month, row["sales_rep_code"], product_line[row["product_code"]]]
         if row["invoice_number"] in cancelled:
             continue
-        month = row["invoice_date"][:7]
-        record = totals[month, row["sales_rep_code"], product_line[row["product_code"]]]
         record[0] += row["gross_amount"]
         record[1] += row["discount_amount"]
         record[2] += row["tax_amount"]
@@ -757,7 +765,7 @@ def test_the_files_give_the_totals_of_the_truth(faults):
             workbooks[name.split("/")[-1].split("_")[1]] = simulation.files[name]
     for content in workbooks.values():
         for key, value in cells(content).items():
-            if value is not None and key[0] <= f"{AS_OF:%Y-%m}":
+            if value is not None and key[0] <= f"{as_of:%Y-%m}":
                 totals[key][5] = value
 
     assert [
@@ -799,6 +807,91 @@ def test_every_deal_picked_alone_is_picked_with_all_and_by_one_fault_only():
     assert all(len(faults) == 1 for faults in picked_by.values())
 
 
+def test_only_f1_touches_an_invoice_of_a_week_that_it_delays():
+    base, everything = simulate(), simulate("all")
+    delayed = {monday(date(year, 10, 1)) for year in (2025, 2026)}
+    picked = {
+        line["opportunity_id"]
+        for entry in everything.truth["planted"]
+        if entry["fault"] != "F1"
+        for line in entry["keys"].get("lines", [entry["keys"]])
+        if "opportunity_id" in line
+    }
+    was = {row["deal_ref"]: row for row in lines_of(base).values()}
+    now = {number: row["invoice_date"] for (number, _), row in lines_of(everything).items()}
+    touched = set()
+    for deal in picked & set(was):
+        row = was[deal]
+        # Neither where the invoice was nor where the fault moved it.
+        for day in (row["invoice_date"], now.get(row["invoice_number"], row["invoice_date"])):
+            if monday(date.fromisoformat(day)) in delayed:
+                touched.add(deal)
+
+    assert picked and not touched
+
+
+@pytest.mark.parametrize(
+    ("fault", "key", "value", "delivered"),
+    [
+        # The second version of the week of 15 May, four weeks after the first.
+        ("F2", "period", "2026-W20", date(2026, 6, 15)),
+        ("F3", "period", "2026-W19", date(2026, 5, 11)),
+        # The week of 31 May, the date of the invoice.
+        ("F11", "month", "2026-05", date(2026, 6, 1)),
+    ],
+)
+def test_an_occurrence_is_not_listed_before_it_is_delivered(fault, key, value, delivered):
+    def listed(as_of):
+        return value in [entry["keys"][key] for entry in planted(simulate(fault, as_of), fault)]
+
+    assert not listed(delivered - timedelta(days=1))
+    assert listed(delivered)
+
+
+def test_a_return_alone_gives_its_month_a_no_target_report():
+    world = build_world(42, date(2025, 5, 1))
+    product = next(code for code, line in world.product_lines.items() if line == "CLINICAL_PRODUCTS")
+    line = InvoiceLine(1, product, 5, Decimal("100.00"), Decimal("500.00"), ZERO, Decimal("90.00"))
+    # Deal 6 is one that F6 may pick. Its invoice is in March and its return, ten days later, in April.
+    deal = replace(next(d for d in world.deals if d.stage == "won"), opportunity_id="D00006", sales_rep_code="R23")
+    invoice = Invoice("001001", date(2025, 3, 25), deal.opportunity_id, "R23", "11222333000199", (line,))
+    small = replace(world, deals=(deal,), invoices=(invoice,))
+
+    faulted = plant(small, small.deals, small.invoices, ("F6", "F13"))
+
+    assert [returned.posted_on for returned in faulted.changes.returns] == [date(2025, 4, 4)]
+    reports = [report for entry in faulted.changes.planted for report in entry.reports]
+    assert [report["month"] for report in reports if report["code"] == "NO_TARGET"] == ["2025-03", "2025-04"]
+
+
+def test_a_month_whose_only_invoice_is_cancelled_keeps_its_totals_row():
+    truth = simulate("all", date(2026, 6, 15), seed=3).truth
+    rows = {(t["month"], t["sales_rep_code"], t["product_line_code"]): t for t in truth["totals"]}
+    named = {
+        (report["month"], report["sales_rep_code"], report["product_line_code"])
+        for entry in truth["planted"]
+        for report in entry["reports"]
+        if report["code"] == "NO_TARGET"
+    }
+
+    assert not named - set(rows)
+    row = rows["2026-05", "R23", "CLINICAL_PRODUCTS"]
+    amounts = (row["gross_sales"], row["discounts"], row["taxes"], row["returns"], row["net_sales"])
+    assert amounts == ("0.00",) * 5 and (row["units"], row["target"]) == (0, None)
+
+
+def test_february_june_and_october_each_have_a_return_without_invoice():
+    # With this seed, June 2025 has a single invoice early enough for such a return.
+    simulation = simulate("all", seed=77)
+    posted = sorted(
+        row["posted_on"][:7]
+        for row in current_records(simulation, "returns")
+        if int(row["invoice_number"]) >= 900001
+    )
+
+    assert posted == [f"{year}-{month:02d}" for year in (2025, 2026) for month in (2, 6, 10)]
+
+
 def test_the_truth_file_is_sorted_and_lists_the_faults():
     truth = simulate("all").truth
 
@@ -819,6 +912,9 @@ def test_all_faults_give_the_same_bytes_and_a_later_date_only_adds_files(tmp_pat
     assert hashes(tmp_path / "one") == hashes(tmp_path / "two")
     early, late = hashes(tmp_path / "early" / "landing"), hashes(tmp_path / "one" / "landing")
     assert early.items() <= late.items() and len(early) < len(late)
+    # In the middle of a month, its deals are not all closed yet: the picks must not depend on that.
+    mid_month = simulate("all", date(2026, 6, 15)).files
+    assert mid_month.items() <= simulate("all").files.items()
     # The command writes the files that the other tests read.
     assert late == {name: hashlib.sha256(content).hexdigest() for name, content in simulate("all").files.items()}
 
