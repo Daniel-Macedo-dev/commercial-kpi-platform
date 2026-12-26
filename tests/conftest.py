@@ -8,8 +8,11 @@ DEVELOPMENT_PORT = 36432
 
 
 @pytest.fixture
-def db_connection():
+def db_connection(request):
     """An autocommit connection to the test database named by the ``KPI_DB_*`` variables."""
+    # CI selects the database tests with -m db: without the marker a test would never run there.
+    if request.node.get_closest_marker("db") is None:
+        pytest.fail(f"{request.node.name} uses db_connection but has no db marker", pytrace=False)
     port = os.environ.get("KPI_DB_PORT")
     if not port:
         pytest.skip("KPI_DB_PORT is not set: database tests need a throwaway PostgreSQL")
