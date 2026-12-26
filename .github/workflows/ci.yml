@@ -23,3 +23,34 @@ jobs:
         run: ruff check .
       - name: Test
         run: pytest -q
+
+  warehouse:
+    name: Warehouse
+    runs-on: ubuntu-latest
+    services:
+      db:
+        image: postgres:18.7-alpine3.24
+        env:
+          POSTGRES_DB: kpi
+          POSTGRES_USER: kpi
+          # Throwaway password of a database that lives only for this job.
+          POSTGRES_PASSWORD: kpi_local
+        ports:
+          - 36435:5432
+        options: >-
+          --health-cmd "pg_isready -h 127.0.0.1 -U kpi -d kpi"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 20
+    env:
+      KPI_DB_PORT: "36435"
+      KPI_FAIL_ON_SKIP: "1"
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+      - name: Install dependencies
+        run: pip install -r requirements-dev.txt
+      - name: Database tests
+        run: pytest -q -rs -m db
