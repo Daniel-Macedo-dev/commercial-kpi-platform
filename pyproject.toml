@@ -7,3 +7,4 @@ select = ["E", "F", "I", "UP", "B"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
+markers = ["db: needs a throwaway PostgreSQL, named by KPI_DB_PORT"]
