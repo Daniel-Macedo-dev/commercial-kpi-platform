@@ -4,3 +4,6 @@ openpyxl==3.1.5
 plotly==7.3.0
 numpy==2.5.5
 tzdata==2026.6
+dbt-core==1.12.8
+dbt-postgres==1.11.0
+psycopg[binary]==3.3.11

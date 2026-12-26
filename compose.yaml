@@ -1,0 +1,21 @@
+services:
+  db:
+    image: postgres:18.7-alpine3.24
+    environment:
+      POSTGRES_DB: kpi
+      POSTGRES_USER: kpi
+      # A local throwaway password: the database holds only fictitious data and is reachable only from this machine.
+      POSTGRES_PASSWORD: kpi_local
+    ports:
+      - "127.0.0.1:36432:5432"
+    volumes:
+      - db-data:/var/lib/postgresql
+    healthcheck:
+      # Over TCP: the temporary server of the first start listens on the socket only and must not count as ready.
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U kpi -d kpi"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
+volumes:
+  db-data:
