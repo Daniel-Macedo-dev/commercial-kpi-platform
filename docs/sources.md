@@ -25,6 +25,11 @@ The columns, types, keys, allowed values and row rules of each source are in the
 - The three ERP files are delivered every week, even with 0 rows.
 - A corrected file is complete and replaces the whole week.
 - The delivery date is the folder name. It is the "received on" date everywhere, never the clock of the load.
+- A file whose name fits no contract is ignored and written to the log.
+- With no file at all, the run stops with a message and exit code 1.
+- If one version arrives twice with different content, the later delivery counts.
+- In a workbook, one line is one row for counting and for quarantine: a bad cell sends the whole line there. A line
+  that is empty in every column is skipped.
 
 The codes and names of product lines, products, regions and channels are in
 [`warehouse/seeds/`](../warehouse/seeds).
@@ -44,6 +49,8 @@ The codes and names of product lines, products, regions and channels are in
 ## Rejected files
 
 - A file with a missing or renamed column loads no rows.
+- A file that cannot be read counts as rejected too: a file with no header, a workbook with no sheet `Targets`, a
+  repeated column or a damaged workbook.
 - It is not treated as already loaded: every run checks it again.
 - The highest version received decides. While it is rejected, nothing is published, even if an older version of that
   week had loaded.
@@ -53,8 +60,24 @@ The codes and names of product lines, products, regions and channels are in
 
 ## API answer
 
-A request is `GET <endpoint>?updated_since=<timestamp>&page=<n>`. A page holds 100 records. The answer is
+A request is `GET <endpoint>?updated_since=<timestamp>&page=<n>`. The answer is
 `{"items": […], "next_page": <n or null>}`, and amounts are sent as text.
+
+- A page holds at most 100 records. Pages start at 1.
+- `updated_since` is optional: it is absent in the first load. It includes the records with exactly that time.
+- Records are ordered by `updated_at`, then by the key.
+- `as_of` is not sent: later records are stored and not used.
+
+## Loading from the API
+
+- The loader waits 10 seconds for an answer.
+- It tries again after 429, any 5xx, a timeout or a lost connection. It waits what `Retry-After` says, and otherwise
+  1, 2, 4 and 8 seconds.
+- After 5 attempts, or at once for another 4xx, the run fails with exit code 1. What was stored stays, and nothing is
+  published.
+- Each endpoint has one row in `ops.load_batch` per run: `period` is `run-<run_id>`, `file_name` is the endpoint and
+  `file_version` is 1.
+- A record that breaks its contract goes to quarantine. Its `source_row` is its place in the order received.
 
 ## Region and territory
 
@@ -75,7 +98,10 @@ calls it `territory_code`.
 
 | Value | Accepted | Otherwise |
 |---|---|---|
-| money | `1234.56`, `1234.5`, `1234`, `1234,56`, `1.234,56`. The two forms with a decimal comma may also follow `R$` and spaces | `abc` gives `BAD_NUMBER`. `1.234` gives `AMBIGUOUS_NUMBER`: it can be 1.234 or 1,234 |
+| money | `1234.56`, `1234.5`, `1234`, `1234,56`, `1.234,56`. The two forms with a decimal comma may also follow `R$` and spaces. A non-breaking space counts as a space | `abc` gives `BAD_NUMBER`, and so do a sign and more than 2 decimals. `1.234` and `1,234` give `AMBIGUOUS_NUMBER`: the mark can separate thousands or decimals |
+| integer | Digits only | `BAD_NUMBER` |
+| timestamp | `2026-03-04T15:00:00Z` | `BAD_DATE` |
+| list | At least one item, each item good, no repeated product | The reason of the first bad item. An empty list gives `MISSING_VALUE`, and a repeated product `ROW_RULE` |
 | date | `2026-03-05` | `BAD_DATE`. `05/03/2026` too, because day and month cannot be told apart |
 | tax_id | Remove `.`, `/`, `-` and spaces and use upper case; the result must be 14 characters from A to Z and 0 to 9 (letters exist since July 2026) | `BAD_CODE` |
 | file encoding | UTF-8. If the bytes are not valid UTF-8, the file is read as Windows-1252, with the warning `OLD_ENCODING` | |
@@ -107,7 +133,7 @@ column as the reason and the list of all its errors.
 | `BAD_NUMBER` | A number cannot be read |
 | `AMBIGUOUS_NUMBER` | A number can be read in two ways |
 | `BAD_DATE` | A date is not in the accepted form |
-| `BAD_CODE` | A code or tax ID has the wrong form, or a rep or product code is unknown |
-| `OUT_OF_RANGE` | A value is outside the limits of the contract, such as below its minimum |
+| `BAD_CODE` | A code breaks its `pattern` in the contract, a tax ID has the wrong form, or a rep or product code is unknown |
+| `OUT_OF_RANGE` | A value is under its `minimum` in the contract, or too big for the column |
 | `NOT_ALLOWED` | A value is not in the allowed list of the contract |
-| `ROW_RULE` | The row breaks a row rule of the contract |
+| `ROW_RULE` | The row breaks a row rule of the contract, or the line has more or fewer fields than the header |

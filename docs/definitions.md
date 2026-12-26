@@ -35,6 +35,7 @@ only when shown. The worked example is March 2026.
 | **Achievement** | Net sales **of the combinations that have a target** ÷ target | 1,918.80 ÷ 2,100.00 = 91.37% |
 | Gap to target | The same net sales − target | −181.20 |
 | Net sales without target | Shown beside achievement, never mixed into it | 738.00 |
+| Units | Units on the valid invoice lines; returned units are not subtracted | 22 |
 | Average order value | Invoiced amount ÷ valid invoices | 3,530.00 ÷ 4 = 882.50 |
 | Average price per unit | Invoiced amount ÷ units invoiced | 3,530.00 ÷ 22 = 160.45 |
 | Win rate | Deals won ÷ (won + lost), by closing month. Open deals do not count | 6 ÷ 8 = 75.00% |
@@ -46,8 +47,9 @@ only when shown. The worked example is March 2026.
 | Same month last year | Net sales of the same month one year before. Empty when there is no data for it | Empty: the example has no 2025 data |
 | Growth | Net sales ÷ same month last year − 1. Empty when that month is empty, zero or negative | If March 2025 had been 2,500.00: 2,656.80 ÷ 2,500.00 − 1 = 6.27% |
 
-Year to date, same month last year and growth belong to one month: when several months are selected, the last one.
-An open month is compared as it is and marked "open".
+Year to date, same month last year and growth belong to one month: when several months are selected, the last one
+that is not after the month of `as_of`. "No data" means no invoice line and no return line in that month. An open month
+is compared as it is and marked "open".
 
 The target rule matters. Without it, March achievement would be 2,656.80 ÷ 2,100.00 = 126.51%: the sales of a rep
 with no target would hide a missed target.
@@ -65,7 +67,8 @@ UTC, which is 31 March 22:30 in São Paulo, so it is a March deal.
 
 ## Closed month
 
-Month M closes at the end of day 10 of month M+1. It is shown as closed when `as_of` is later than that day.
+Month M closes at the end of day 10 of month M+1. It is shown as closed when `as_of` is later than that day; on day
+10 itself it is still open.
 `as_of` is the date a run pretends to be on. It is a parameter of the run; by default it is the latest ERP delivery
 date among the delivered files (the `landing/` folder).
 
@@ -84,7 +87,7 @@ Files delivered after the closing day and up to `as_of` still correct month M, a
 - **Change after close** is net sales now − net sales at close: −16.40. On 20 April a corrected file gave invoice
   001006 a discount of 20.00, so 20.00 less was invoiced, with 3.60 less tax.
 
-A month that has not reached its closing day is shown as "open" and has no value at close.
+Up to and including its closing day, a month is shown as "open" and has no value at close.
 
 ## March by hand
 
@@ -123,11 +126,13 @@ For a won deal, let A be its amount and I the invoiced amount of its valid invoi
 3. **A − I is not zero:** let P be the sum, over the items of the deal, of item amount × units not invoiced ÷ units,
    each rounded to the cent. P is `PARTIAL_INVOICE` and the rest, A − I − P, is `AMOUNT_DIFFERS`. If that rest is at
    most 0.01 per item and P is not zero, it is rounding and joins `PARTIAL_INVOICE`. Both rows go in the closing
-   month, even when the invoice is from another month.
+   month, even when the invoice is from another month. Units not invoiced are never below 0, and an invoiced product
+   that is not in the deal goes to the rest. "At most 0.01 per item" is without the sign and counts the items of the
+   deal. A row of 0.00 is not written, except `MATCHED`.
 4. **A valid invoice with no won deal behind it:** `NO_DEAL`, minus its amount in the invoice month.
 5. **A won deal with no row from rules 1 to 3:** one `MATCHED` row of 0.00.
 
-Rows from rules 1 and 3 carry the rep of the deal. `TIMING` and `NO_DEAL` rows carry the rep of the invoice.
+Rows from rules 1, 3 and 5 carry the rep of the deal. `TIMING` and `NO_DEAL` rows carry the rep of the invoice.
 
 ### Reason codes in the example
 

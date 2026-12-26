@@ -2,7 +2,7 @@
 
 import json
 import re
-from datetime import date
+from datetime import date, datetime, timedelta
 from decimal import Decimal
 from pathlib import Path
 
@@ -13,10 +13,15 @@ EXAMPLE = ROOT / "tests" / "fixtures" / "worked_example"
 INPUTS = json.loads((EXAMPLE / "inputs.json").read_text(encoding="utf-8"))
 EXPECTED = json.loads((EXAMPLE / "expected.json").read_text(encoding="utf-8"))
 
+ERP_INPUTS = ("invoice_lines", "cancellations", "returns")
 INPUT_CONTRACTS = {
     "invoice_lines": "erp_invoice_lines",
     "cancellations": "erp_cancellations",
     "returns": "erp_returns",
+    "accounts": "crm_accounts",
+    "territory_assignments": "crm_territory_assignments",
+    "sales_reps": "crm_sales_reps",
+    "deals": "crm_opportunities",
 }
 DELIVERY_METADATA = {"file_week", "version", "received_on"}
 ROW_RULES = {
@@ -27,6 +32,7 @@ ROW_RULES = {
     "tax_amount <= gross_amount - discount_amount": lambda row: (
         Decimal(row["tax_amount"]) <= Decimal(row["gross_amount"]) - Decimal(row["discount_amount"])
     ),
+    "closed_at is null exactly when stage = open": lambda row: (row["closed_at"] is None) == (row["stage"] == "open"),
 }
 NOT_IN_DEFINITIONS = {"closes_on", "units", "valid_invoices", "deals_won", "deals_lost"}
 
@@ -75,8 +81,43 @@ def assert_type(column, value):
         date.fromisoformat(value)
     elif kind == "tax_id":
         assert re.fullmatch(r"[A-Z0-9]{14}", normalise_tax_id(value))
+    elif kind == "timestamp":
+        assert re.fullmatch(r"\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z", value)
+        datetime.fromisoformat(value)
     else:
         assert kind == "text", f"unknown type {kind}"
+
+
+def read_contract(name):
+    return json.loads((ROOT / "contracts" / f"{name}.json").read_text(encoding="utf-8"))
+
+
+def assert_value(column, value):
+    name = column["name"]
+    if value is None:
+        assert column["nullable"], f"{name} is empty"
+        return
+    if column["type"] == "list":
+        assert isinstance(value, list) and len(value) >= column["min_items"], f"{name}={value}"
+        for item in value:
+            assert_row(column["items"], item)
+        keys = [tuple(item[part] for part in column["unique_by"]) for item in value]
+        assert len(keys) == len(set(keys)), f"repeated {column['unique_by']} in {value}"
+        return
+    assert_type(column, value)
+    if "pattern" in column:
+        assert re.fullmatch(column["pattern"], value), f"{name}={value}"
+    if "allowed" in column:
+        assert value in column["allowed"], f"{name}={value}"
+    if "minimum" in column:
+        assert Decimal(str(value)) >= Decimal(column["minimum"]), f"{name}={value}"
+
+
+def assert_row(columns, row, extra=frozenset()):
+    """The row has exactly the columns of the contract and the extra fields, and every column value is good."""
+    assert set(row) == {column["name"] for column in columns} | set(extra), f"wrong columns in {row}"
+    for column in columns:
+        assert_value(column, row[column["name"]])
 
 
 def shown(value):
@@ -93,31 +134,65 @@ def appears(value, text):
 
 
 @pytest.mark.parametrize(("input_name", "contract_name"), INPUT_CONTRACTS.items())
-def test_erp_input_rows_obey_their_contract(input_name, contract_name):
-    contract = json.loads((ROOT / "contracts" / f"{contract_name}.json").read_text(encoding="utf-8"))
-    columns = {column["name"]: column for column in contract["columns"]}
+def test_input_rows_obey_their_contract(input_name, contract_name):
+    contract = read_contract(contract_name)
     unknown_rules = set(contract["row_rules"]) - set(ROW_RULES)
     assert not unknown_rules, f"row rules this test does not know: {unknown_rules}"
 
     rows = INPUTS[input_name]
     assert rows
     for row in rows:
-        assert set(columns) <= set(row), f"missing columns in {row}"
-        assert set(row) - set(columns) <= DELIVERY_METADATA, f"unknown columns in {row}"
-        for name, column in columns.items():
-            value = row[name]
-            if value is None:
-                assert column["nullable"], f"{name} is empty in {row}"
-                continue
-            assert_type(column, value)
-            if "pattern" in column:
-                assert re.fullmatch(column["pattern"], value), f"{name}={value}"
-            if "allowed" in column:
-                assert value in column["allowed"], f"{name}={value}"
-            if "minimum" in column:
-                assert Decimal(str(value)) >= Decimal(column["minimum"]), f"{name}={value}"
+        assert_row(contract["columns"], row, DELIVERY_METADATA if input_name in ERP_INPUTS else frozenset())
         for rule in contract["row_rules"]:
             assert ROW_RULES[rule](row), f"{rule} fails for {row}"
+
+
+@pytest.mark.parametrize("input_name", ERP_INPUTS)
+def test_erp_delivery_fields(input_name):
+    for row in INPUTS[input_name]:
+        assert_type({"name": "received_on", "type": "date"}, row.get("received_on"))
+        assert type(row.get("version")) is int and row["version"] >= 1, row
+        assert re.fullmatch(r"\d{4}-W\d{2}", row.get("file_week", "")), row
+        if row["version"] == 1:
+            week = (date.fromisoformat(row["received_on"]) - timedelta(weeks=1)).isocalendar()
+            assert row["file_week"] == f"{week.year}-W{week.week:02d}", row
+
+
+def test_target_rows_obey_their_contract():
+    contract = read_contract("targets")
+    month_columns = contract["month_columns"]
+    amount = {"name": "target_amount", **{key: month_columns[key] for key in ("type", "nullable", "minimum")}}
+
+    assert INPUTS["targets"]
+    for row in INPUTS["targets"]:
+        names = {column["name"] for column in contract["columns"]}
+        assert set(row) == names | {"month", "target_amount", "version", "received_on"}, f"wrong columns in {row}"
+        for column in contract["columns"]:
+            assert_value(column, row[column["name"]])
+        assert re.fullmatch(month_columns["pattern"].format(year=row["month"][:4]), row["month"]), row
+        assert_value(amount, row["target_amount"])
+        assert_type({"name": "received_on", "type": "date"}, row["received_on"])
+        assert type(row["version"]) is int and row["version"] >= 1, row
+
+
+def test_crm_references_exist():
+    accounts = {row["account_id"] for row in INPUTS.get("accounts", [])}
+    reps = {row["sales_rep_code"] for row in INPUTS["sales_reps"] if isinstance(row, dict)}
+    for deal in INPUTS["deals"]:
+        assert deal.get("account_id") in accounts, deal["opportunity_id"]
+        assert deal["sales_rep_code"] in reps, deal["opportunity_id"]
+    assert INPUTS.get("territory_assignments")
+    for assignment in INPUTS["territory_assignments"]:
+        assert assignment["account_id"] in accounts, assignment
+
+
+def test_april_time_measures():
+    april = EXPECTED["cases"]["april_total"]
+    total = Decimal(EXPECTED["cases"]["march_total"]["net_sales"]) + Decimal(april["net_sales"])
+    assert Decimal(april["year_to_date"]) == total
+    # The example has no 2025 data, so there is nothing to compare with.
+    assert april["same_month_last_year"] is None
+    assert april["growth"] is None
 
 
 def test_net_sales_adds_up_in_every_case_that_has_the_parts():
