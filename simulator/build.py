@@ -2,12 +2,13 @@
 
 from datetime import date
 
+from simulator import faults as f
 from simulator import world as w
 
 FAULT_NAMES = tuple(f"F{number}" for number in (1, 2, 3, 4, 5, 6, 7, 9, 10, 11, 12, 13, 14))
 NOT_IN_ALL = "F4"
 # F10 is a behaviour of the API, so it changes nothing in the world.
-AVAILABLE_FAULTS = ("F10",)
+API_FAULT = "F10"
 
 
 def parse_faults(text: str) -> tuple[str, ...]:
@@ -29,9 +30,9 @@ def build_world(
     faults: tuple[str, ...] = (),
     deals_per_week: tuple[int, int] = (50, 70),
 ) -> w.World:
-    unavailable = [name for name in faults if name not in AVAILABLE_FAULTS]
-    if unavailable:
-        raise NotImplementedError(f"faults not available yet: {', '.join(unavailable)}")
+    unknown = [name for name in faults if name not in FAULT_NAMES]
+    if unknown:
+        raise ValueError(f"unknown faults: {', '.join(map(repr, unknown))}")
 
     product_lines = w.load_product_lines()
     prices = w.make_prices(seed, list(product_lines))
@@ -39,7 +40,7 @@ def build_world(
     accounts = w.make_accounts(seed, reps)
     deals, invoices = w.make_deals_and_invoices(seed, as_of, accounts, prices, deals_per_week)
     target_years = range(w.FIRST_TARGET_YEAR, max(w.FIRST_TARGET_YEAR, as_of.year + 1) + 1)
-    return w.World(
+    world = w.World(
         seed=seed,
         as_of=as_of,
         accounts=accounts,
@@ -51,3 +52,8 @@ def build_world(
         invoices=invoices,
         targets={year: w.yearly_targets(seed, year) for year in target_years},
     )
+    planted = tuple(name for name in faults if name != API_FAULT)
+    if not planted:
+        return world
+    full = w.make_deals_and_invoices(seed, as_of + f.HORIZON, accounts, prices, deals_per_week)
+    return f.plant(world, *full, planted)

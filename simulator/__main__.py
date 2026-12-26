@@ -46,8 +46,15 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--out", type=Path, default=Path("simulation"), help="output folder (default: %(default)s)")
     parser.add_argument("--as-of", type=date.fromisoformat, default=date(2026, 12, 21), help="default: %(default)s")
     parser.add_argument("--seed", type=int, default=42, help="default: %(default)s")
+    parser.add_argument("--faults", default="", help="`F2,F6`, or `all` for every fault except F4 (default: none)")
     arguments = parser.parse_args(argv)
     out: Path = arguments.out
+
+    try:
+        faults = parse_faults(arguments.faults)
+    except ValueError as error:
+        print(f"{error}. Nothing was changed.", file=sys.stderr)
+        return 1
 
     try:
         # Resolved once: `missing/..` must be checked and written as the same folder on every system.
@@ -55,7 +62,6 @@ def main(argv: list[str] | None = None) -> int:
         if not _may_write(out):
             print(f"{out} is not an empty folder or a previous output. Nothing was changed.", file=sys.stderr)
             return 1
-        faults = parse_faults("")
         world = build_world(arguments.seed, arguments.as_of, faults)
         out.mkdir(parents=True, exist_ok=True)
         _clear(out)

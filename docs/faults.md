@@ -25,8 +25,35 @@ Faults are numbered F1 to F14. F8 is not used.
 | F13 | Targets revised in `_v2`, and a rep and product line without target | Version 2 counts; the missing target shows "no target" | `NO_TARGET` |
 | F14 | A customer moves to another territory | A new customer version from the change date; earlier facts keep the old territory | nothing |
 
-`MISSING_FILE` looks at each ERP contract and each week from the first week delivered to the last one whose Monday is
-not after `as_of`.
+`MISSING_FILE` looks at each ERP contract and each week from the first week delivered to the last one whose delivery
+Monday (the Monday after the week ends) is not after `as_of`.
+
+## Where the simulator plants them
+
+`python -m simulator --faults F2,F6` switches faults on by name, and `--faults all` switches on every fault except F4.
+Without the option there is no fault. F10 belongs to the API: it changes no file, and the truth file lists it once.
+
+| Fault | Where |
+|---|---|
+| F1 | The invoice file of the week that contains 1 October arrives 7 days late, each year. The other two files of that week arrive on time |
+| F2 | The invoice file of the week that contains the 15th of February, May, August and November is sent again as `_v2`, 28 days after the first. In up to two invoices, one line has 5% of its gross added to the discount, and its tax calculated again |
+| F3 | One invoice line appears twice in the week that contains the 8th of January, May and September |
+| F4 | Week 2026-W10: `tax_amount` is called `tax_value` in the invoice file. Week 2026-W12: the invoice file has one more column, `cost_center`, with the value `CC01` |
+| F5 | The invoice file of the week that contains the 22nd of March, July and November is written in Windows-1252, with money like `R$ 1.234,56`, where the space is a non-breaking one. One line of an invoice that has at least two lines has `#REF!` as its gross amount |
+| F6 | Each month: part of the units of one line comes back 10 days after the invoice. February, June and October also have one return whose invoice number, `900001` and up, does not exist |
+| F7 | Each month: one invoice is cancelled 14 days after its date |
+| F9 | Account 81 is new and has the tax ID of account 5, written with punctuation, and another name; every second deal of account 5 belongs to it. Account 12 has no tax ID in the CRM. In the ERP files, the tax ID of account 7 is written with punctuation |
+| F11 | Each month: one deal that closed in the last 5 days of the month closes at 22:30 of the last day in São Paulo instead, and its invoice has that date |
+| F12 | Each month, one deal of each kind. *Not invoiced:* its invoice does not exist. *No deal:* the deal is not in the CRM and the invoice has no `deal_ref`. *Partial:* one item is invoiced with one unit less. *Next month:* the invoice is dated on the 3rd of the next month. *Different amount:* one line has a unit price 5.00 lower |
+| F13 | The workbook of each year is sent again as `_v2` on the first Monday of July, with the targets of July to December 5% lower. In both versions the cells of rep R23, Clinical Products, are empty |
+| F14 | Account 40 moves on 2025-09-10 and account 20 on 2026-05-15, each to the next region of the list (after South comes North) |
+
+Amounts that change are calculated again from units, price and discount, each rounded half up to the cent.
+
+Each place is fixed by the calendar, so a later `as_of` only adds files. Each fault picks its own deals, and no deal
+has two faults. Where a month or a week has no suitable deal, it has none. Only F1 touches an invoice of a week that
+F1 delays. An occurrence is listed once everything it changes is delivered; F1 is listed from the day its file is
+missing, and has no report after the file arrives.
 
 ## Truth file
 
