@@ -7,3 +7,6 @@ tzdata==2026.6
 dbt-core==1.12.8
 dbt-postgres==1.11.0
 psycopg[binary]==3.3.11
+fastapi==0.168.5
+uvicorn==0.58.0
+httpx2==2.18.2
