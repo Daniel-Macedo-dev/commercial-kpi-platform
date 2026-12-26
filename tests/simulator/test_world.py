@@ -207,9 +207,9 @@ def test_the_api_fault_changes_nothing_in_the_world():
     assert build_world(42, date(2025, 3, 1), faults=("F10",)) == build_world(42, date(2025, 3, 1))
 
 
-@pytest.mark.parametrize("fault", [f"F{n}" for n in (1, 2, 3, 4, 5, 6, 7, 9, 11, 12, 13, 14)])
-def test_other_faults_are_not_available_yet(fault):
-    with pytest.raises(NotImplementedError, match="not available yet"):
+@pytest.mark.parametrize("fault", ["F8", "F0", "all"])
+def test_a_world_is_not_built_with_a_name_that_is_no_fault(fault):
+    with pytest.raises(ValueError, match="unknown faults"):
         build_world(42, date(2025, 3, 1), faults=("F10", fault))
 
 

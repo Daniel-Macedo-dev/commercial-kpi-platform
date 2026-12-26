@@ -6,9 +6,9 @@ from datetime import date
 from decimal import Decimal
 from pathlib import Path
 
-from simulator.erp_files import money, week_delivery
-from simulator.targets_file import targets_delivery
-from simulator.world import FIRST_SALES_DAY, World, local_date
+from simulator.erp_files import delivered_lines, money, week_delivery, week_name
+from simulator.targets_file import target_cells, target_versions
+from simulator.world import FIRST_SALES_DAY, Planted, World, local_date
 
 ZERO = Decimal("0.00")
 
@@ -50,26 +50,58 @@ def build_truth(world: World, faults: tuple[str, ...] = ()) -> dict:
     def total(month: str, rep: str, line: str) -> _Total:
         return totals.setdefault((month, rep, line), _Total())
 
-    for invoice in world.invoices:
-        if week_delivery(invoice.invoice_date) > world.as_of:
+    cancelled = {
+        c.invoice_number for c in world.changes.cancellations if week_delivery(c.cancelled_on) <= world.as_of
+    }
+    valid_invoices: dict[str, str] = {}
+    quarantined = []
+    for invoice, line, readable in delivered_lines(world):
+        if invoice.invoice_number in cancelled:
             continue
         month = _month(invoice.invoice_date)
-        months[month].invoices += 1
-        for line in invoice.lines:
-            record = total(month, invoice.sales_rep_code, world.product_lines[line.product_code])
-            record.gross += line.gross_amount
-            record.discounts += line.discount_amount
-            record.taxes += line.tax_amount
-            record.units += line.units
-            months[month].invoiced += line.gross_amount - line.discount_amount
-
-    for year, targets in world.targets.items():
-        if targets_delivery(year) > world.as_of:
+        product_line = world.product_lines[line.product_code]
+        if not readable:
+            quarantined.append(
+                {
+                    "contract": "erp_invoice_lines",
+                    "period": week_name(invoice.invoice_date),
+                    "month": month,
+                    "invoice_number": invoice.invoice_number,
+                    "line_number": line.line_number,
+                    "sales_rep_code": invoice.sales_rep_code,
+                    "product_line_code": product_line,
+                    "gross_sales": money(line.gross_amount),
+                    "discounts": money(line.discount_amount),
+                    "taxes": money(line.tax_amount),
+                    "units": line.units,
+                }
+            )
             continue
-        for month in (f"{year}-{number:02d}" for number in range(1, 13)):
-            if month in months:
-                for (rep, line), amount in targets.items():
-                    total(month, rep, line).target = amount
+        valid_invoices[invoice.invoice_number] = month
+        record = total(month, invoice.sales_rep_code, product_line)
+        record.gross += line.gross_amount
+        record.discounts += line.discount_amount
+        record.taxes += line.tax_amount
+        record.units += line.units
+        months[month].invoiced += line.gross_amount - line.discount_amount
+    for month in valid_invoices.values():
+        months[month].invoices += 1
+
+    for returned in world.changes.returns:
+        if week_delivery(returned.posted_on) <= world.as_of:
+            record = total(
+                _month(returned.posted_on), returned.sales_rep_code, world.product_lines[returned.product_code]
+            )
+            record.returns += returned.gross_amount - returned.discount_amount - returned.tax_amount
+
+    for year in world.targets:
+        versions = target_versions(world, year)
+        if not versions:
+            continue
+        for (rep, line), amounts in target_cells(world, year, versions[-1][0]).items():
+            for number, amount in enumerate(amounts, start=1):
+                if amount is not None and f"{year}-{number:02d}" in months:
+                    total(f"{year}-{number:02d}", rep, line).target = amount
 
     for deal in world.deals:
         if deal.closed_at is None:
@@ -111,9 +143,25 @@ def build_truth(world: World, faults: tuple[str, ...] = ()) -> dict:
             }
             for month, figures in months.items()
         ],
-        "quarantined": [],
-        "planted": [],
+        "quarantined": sorted(quarantined, key=lambda q: (q["period"], q["invoice_number"], q["line_number"])),
+        "planted": _planted(world, faults),
     }
+
+
+def _planted(world: World, faults: tuple[str, ...]) -> list[dict]:
+    occurrences = list(world.changes.planted)
+    if "F10" in faults:
+        # A behaviour of the API: nothing is planted in the data and nothing is reported.
+        occurrences.append(Planted("F10", {}))
+    occurrences.sort(key=lambda o: (int(o.fault[1:]), [str(value) for value in o.keys.values()]))
+    return [
+        {
+            "fault": o.fault,
+            "keys": o.keys,
+            "reports": sorted(o.reports, key=lambda report: [str(value) for value in report.values()]),
+        }
+        for o in occurrences
+    ]
 
 
 def write_truth(truth: dict, out: Path) -> None:

@@ -7,7 +7,7 @@ This module knows nothing about files. All randomness comes from one named strea
 import csv
 import random
 from calendar import monthrange
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from datetime import UTC, date, datetime, time, timedelta
 from decimal import ROUND_HALF_UP, Decimal
 from pathlib import Path
@@ -54,7 +54,7 @@ TAX_RATE = Decimal("0.18")
 class Account:
     account_id: str
     name: str
-    tax_id: str
+    tax_id: str | None
     sales_rep_code: str
     updated_at: datetime
 
@@ -123,6 +123,55 @@ class Invoice:
 
 
 @dataclass(frozen=True)
+class Return:
+    return_number: str
+    line_number: int
+    posted_on: date
+    invoice_number: str
+    invoice_line_number: int
+    sales_rep_code: str
+    product_code: str
+    units: int
+    gross_amount: Decimal
+    discount_amount: Decimal
+    tax_amount: Decimal
+
+
+@dataclass(frozen=True)
+class Cancellation:
+    invoice_number: str
+    cancelled_on: date
+
+
+@dataclass(frozen=True)
+class Planted:
+    """One planted occurrence, with every report that it causes."""
+
+    fault: str
+    keys: dict
+    reports: tuple[dict, ...] = ()
+
+
+@dataclass(frozen=True)
+class Changes:
+    """What the faults change in the deliveries. A week is named by its Monday, a line by invoice and line number."""
+
+    late_weeks: frozenset[date] = frozenset()
+    resent_weeks: frozenset[date] = frozenset()
+    corrections: dict[tuple[str, int], InvoiceLine] = field(default_factory=dict)
+    duplicates: frozenset[tuple[str, int]] = frozenset()
+    renamed_weeks: frozenset[date] = frozenset()
+    widened_weeks: frozenset[date] = frozenset()
+    old_format_weeks: frozenset[date] = frozenset()
+    unreadable: frozenset[tuple[str, int]] = frozenset()
+    returns: tuple[Return, ...] = ()
+    cancellations: tuple[Cancellation, ...] = ()
+    untargeted: tuple[str, str] | None = None
+    revised_targets: bool = False
+    planted: tuple[Planted, ...] = ()
+
+
+@dataclass(frozen=True)
 class World:
     seed: int
     as_of: date
@@ -134,6 +183,7 @@ class World:
     deals: tuple[Deal, ...]
     invoices: tuple[Invoice, ...]
     targets: dict[int, dict[tuple[str, str], Decimal]]
+    changes: Changes = field(default_factory=Changes)
 
 
 @dataclass(frozen=True)
