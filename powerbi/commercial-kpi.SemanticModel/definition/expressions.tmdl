@@ -1,0 +1,3 @@
+expression Server = "127.0.0.1:36432" meta [IsParameterQuery=true, Type="Text", IsParameterQueryRequired=true]
+
+expression Database = "kpi" meta [IsParameterQuery=true, Type="Text", IsParameterQueryRequired=true]
