@@ -12,28 +12,39 @@
     {"file_week": "2026-W14", "version": 1, "received_on": "2026-04-06", "invoice_number": "001005", "line_number": 1, "invoice_date": "2026-04-02", "sales_rep_code": "R16", "customer_tax_id": "11.222.333/0001-00", "product_code": "P01", "units": 6, "unit_price": "100.00", "gross_amount": "600.00", "discount_amount": "0.00", "tax_amount": "108.00", "deal_ref": "D2"}
   ],
   "cancellations": [
-    {"invoice_number": "001003", "cancelled_on": "2026-03-29", "received_on": "2026-03-30"}
+    {"file_week": "2026-W13", "version": 1, "invoice_number": "001003", "cancelled_on": "2026-03-29", "received_on": "2026-03-30"}
   ],
   "returns": [
-    {"return_number": "D0001", "line_number": 1, "posted_on": "2026-03-25", "received_on": "2026-03-30", "invoice_number": "001001", "invoice_line_number": 1, "sales_rep_code": "R16", "product_code": "P01", "units": 2, "gross_amount": "200.00", "discount_amount": "10.00", "tax_amount": "34.20"},
-    {"return_number": "D0002", "line_number": 1, "posted_on": "2026-03-27", "received_on": "2026-03-30", "invoice_number": "000999", "invoice_line_number": 1, "sales_rep_code": "R16", "product_code": "P01", "units": 1, "gross_amount": "100.00", "discount_amount": "0.00", "tax_amount": "18.00"},
-    {"return_number": "D0003", "line_number": 1, "posted_on": "2026-04-03", "received_on": "2026-04-06", "invoice_number": "001001", "invoice_line_number": 1, "sales_rep_code": "R16", "product_code": "P01", "units": 1, "gross_amount": "100.00", "discount_amount": "5.00", "tax_amount": "17.10"}
+    {"file_week": "2026-W13", "version": 1, "return_number": "D0001", "line_number": 1, "posted_on": "2026-03-25", "received_on": "2026-03-30", "invoice_number": "001001", "invoice_line_number": 1, "sales_rep_code": "R16", "product_code": "P01", "units": 2, "gross_amount": "200.00", "discount_amount": "10.00", "tax_amount": "34.20"},
+    {"file_week": "2026-W13", "version": 1, "return_number": "D0002", "line_number": 1, "posted_on": "2026-03-27", "received_on": "2026-03-30", "invoice_number": "000999", "invoice_line_number": 1, "sales_rep_code": "R16", "product_code": "P01", "units": 1, "gross_amount": "100.00", "discount_amount": "0.00", "tax_amount": "18.00"},
+    {"file_week": "2026-W14", "version": 1, "return_number": "D0003", "line_number": 1, "posted_on": "2026-04-03", "received_on": "2026-04-06", "invoice_number": "001001", "invoice_line_number": 1, "sales_rep_code": "R16", "product_code": "P01", "units": 1, "gross_amount": "100.00", "discount_amount": "5.00", "tax_amount": "17.10"}
+  ],
+  "accounts": [
+    {"account_id": "A001", "name": "Clinic One", "tax_id": "11.222.333/0001-00", "updated_at": "2026-01-05T12:00:00Z"},
+    {"account_id": "A002", "name": "Clinic Two", "tax_id": "12.ABC.345/01DE-00", "updated_at": "2026-01-05T12:00:00Z"}
+  ],
+  "territory_assignments": [
+    {"account_id": "A001", "region_code": "SOUTHEAST", "valid_from": "2026-01-05", "updated_at": "2026-01-05T12:00:00Z"},
+    {"account_id": "A002", "region_code": "SOUTH", "valid_from": "2026-01-05", "updated_at": "2026-01-05T12:00:00Z"}
   ],
   "deals": [
-    {"opportunity_id": "D1", "sales_rep_code": "R16", "stage": "won", "closed_at": "2026-03-04T15:00:00Z", "items": [{"product_code": "P01", "units": 10, "amount": "950.00"}, {"product_code": "P07", "units": 2, "amount": "800.00"}]},
-    {"opportunity_id": "D2", "sales_rep_code": "R16", "stage": "won", "closed_at": "2026-04-01T01:30:00Z", "items": [{"product_code": "P01", "units": 6, "amount": "600.00"}]},
-    {"opportunity_id": "D3", "sales_rep_code": "R16", "stage": "won", "closed_at": "2026-03-27T13:00:00Z", "items": [{"product_code": "P01", "units": 3, "amount": "300.00"}]},
-    {"opportunity_id": "D4", "sales_rep_code": "R23", "stage": "won", "closed_at": "2026-03-29T18:00:00Z", "items": [{"product_code": "P13", "units": 5, "amount": "1125.00"}]},
-    {"opportunity_id": "D5", "sales_rep_code": "R16", "stage": "won", "closed_at": "2026-03-10T14:00:00Z", "items": [{"product_code": "P07", "units": 1, "amount": "400.00"}]},
-    {"opportunity_id": "D6", "sales_rep_code": "R16", "stage": "lost", "closed_at": "2026-03-12T14:00:00Z", "items": [{"product_code": "P01", "units": 4, "amount": "400.00"}]},
-    {"opportunity_id": "D7", "sales_rep_code": "R16", "stage": "lost", "closed_at": "2026-03-18T14:00:00Z", "items": [{"product_code": "P07", "units": 1, "amount": "400.00"}]},
-    {"opportunity_id": "D8", "sales_rep_code": "R16", "stage": "open", "closed_at": null, "items": [{"product_code": "P01", "units": 2, "amount": "200.00"}]},
-    {"opportunity_id": "D9", "sales_rep_code": "R16", "stage": "won", "closed_at": "2026-03-11T14:00:00Z", "items": [{"product_code": "P07", "units": 1, "amount": "400.00"}]}
+    {"opportunity_id": "D1", "account_id": "A001", "sales_rep_code": "R16", "stage": "won", "created_at": "2026-02-22T15:00:00Z", "closed_at": "2026-03-04T15:00:00Z", "updated_at": "2026-03-04T15:00:00Z", "items": [{"product_code": "P01", "units": 10, "amount": "950.00"}, {"product_code": "P07", "units": 2, "amount": "800.00"}]},
+    {"opportunity_id": "D2", "account_id": "A001", "sales_rep_code": "R16", "stage": "won", "created_at": "2026-03-22T01:30:00Z", "closed_at": "2026-04-01T01:30:00Z", "updated_at": "2026-04-01T01:30:00Z", "items": [{"product_code": "P01", "units": 6, "amount": "600.00"}]},
+    {"opportunity_id": "D3", "account_id": "A001", "sales_rep_code": "R16", "stage": "won", "created_at": "2026-03-17T13:00:00Z", "closed_at": "2026-03-27T13:00:00Z", "updated_at": "2026-03-27T13:00:00Z", "items": [{"product_code": "P01", "units": 3, "amount": "300.00"}]},
+    {"opportunity_id": "D4", "account_id": "A002", "sales_rep_code": "R23", "stage": "won", "created_at": "2026-03-19T18:00:00Z", "closed_at": "2026-03-29T18:00:00Z", "updated_at": "2026-03-29T18:00:00Z", "items": [{"product_code": "P13", "units": 5, "amount": "1125.00"}]},
+    {"opportunity_id": "D5", "account_id": "A001", "sales_rep_code": "R16", "stage": "won", "created_at": "2026-02-28T14:00:00Z", "closed_at": "2026-03-10T14:00:00Z", "updated_at": "2026-03-10T14:00:00Z", "items": [{"product_code": "P07", "units": 1, "amount": "400.00"}]},
+    {"opportunity_id": "D6", "account_id": "A001", "sales_rep_code": "R16", "stage": "lost", "created_at": "2026-03-02T14:00:00Z", "closed_at": "2026-03-12T14:00:00Z", "updated_at": "2026-03-12T14:00:00Z", "items": [{"product_code": "P01", "units": 4, "amount": "400.00"}]},
+    {"opportunity_id": "D7", "account_id": "A001", "sales_rep_code": "R16", "stage": "lost", "created_at": "2026-03-08T14:00:00Z", "closed_at": "2026-03-18T14:00:00Z", "updated_at": "2026-03-18T14:00:00Z", "items": [{"product_code": "P07", "units": 1, "amount": "400.00"}]},
+    {"opportunity_id": "D8", "account_id": "A001", "sales_rep_code": "R16", "stage": "open", "created_at": "2026-03-20T14:00:00Z", "closed_at": null, "updated_at": "2026-03-20T14:00:00Z", "items": [{"product_code": "P01", "units": 2, "amount": "200.00"}]},
+    {"opportunity_id": "D9", "account_id": "A001", "sales_rep_code": "R16", "stage": "won", "created_at": "2026-03-01T14:00:00Z", "closed_at": "2026-03-11T14:00:00Z", "updated_at": "2026-03-11T14:00:00Z", "items": [{"product_code": "P07", "units": 1, "amount": "400.00"}]}
   ],
   "targets": [
-    {"month": "2026-03", "sales_rep_code": "R16", "product_line_code": "MEDICAL_DEVICES", "target_amount": "1500.00"},
-    {"month": "2026-03", "sales_rep_code": "R16", "product_line_code": "HOSPITAL_SOLUTIONS", "target_amount": "600.00"}
+    {"version": 1, "received_on": "2025-12-29", "month": "2026-03", "sales_rep_code": "R16", "product_line_code": "MEDICAL_DEVICES", "target_amount": "1500.00"},
+    {"version": 1, "received_on": "2025-12-29", "month": "2026-03", "sales_rep_code": "R16", "product_line_code": "HOSPITAL_SOLUTIONS", "target_amount": "600.00"}
   ],
   "product_lines": {"P01": "MEDICAL_DEVICES", "P07": "HOSPITAL_SOLUTIONS", "P13": "CLINICAL_PRODUCTS"},
-  "sales_reps": {"R16": {"region": "Southeast", "channel": "Hospital"}, "R23": {"region": "South", "channel": "Retail"}}
+  "sales_reps": [
+    {"sales_rep_code": "R16", "name": "Marina Prado", "region_code": "SOUTHEAST", "channel_code": "HOSPITAL", "updated_at": "2026-01-05T12:00:00Z"},
+    {"sales_rep_code": "R23", "name": "Caio Nogueira", "region_code": "SOUTH", "channel_code": "RETAIL", "updated_at": "2026-01-05T12:00:00Z"}
+  ]
 }

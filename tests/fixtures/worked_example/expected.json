@@ -19,7 +19,8 @@
     "march_rep_without_target": {"sales_rep_code": "R23", "net_sales": "738.00", "target": null, "achievement": null},
     "april_total": {
       "gross_sales": "600.00", "discounts": "0.00", "taxes": "108.00", "returns": "77.90", "net_sales": "414.10",
-      "invoiced_amount": "600.00", "crm_won_amount": "0.00", "crm_minus_erp": "-600.00", "win_rate": null
+      "invoiced_amount": "600.00", "crm_won_amount": "0.00", "crm_minus_erp": "-600.00", "win_rate": null,
+      "year_to_date": "3070.90", "same_month_last_year": null, "growth": null
     }
   },
   "comparison_rows": [
