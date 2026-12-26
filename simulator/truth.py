@@ -56,10 +56,13 @@ def build_truth(world: World, faults: tuple[str, ...] = ()) -> dict:
     valid_invoices: dict[str, str] = {}
     quarantined = []
     for invoice, line, readable in delivered_lines(world):
-        if invoice.invoice_number in cancelled:
-            continue
         month = _month(invoice.invoice_date)
         product_line = world.product_lines[line.product_code]
+        if readable:
+            # A cancelled invoice adds nothing, but its combination still has an invoice line.
+            record = total(month, invoice.sales_rep_code, product_line)
+        if invoice.invoice_number in cancelled:
+            continue
         if not readable:
             quarantined.append(
                 {
@@ -78,7 +81,6 @@ def build_truth(world: World, faults: tuple[str, ...] = ()) -> dict:
             )
             continue
         valid_invoices[invoice.invoice_number] = month
-        record = total(month, invoice.sales_rep_code, product_line)
         record.gross += line.gross_amount
         record.discounts += line.discount_amount
         record.taxes += line.tax_amount
