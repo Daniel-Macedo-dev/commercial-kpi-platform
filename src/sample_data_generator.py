@@ -15,11 +15,13 @@ PRODUCT_LINES = [
     "Patient Care",
 ]
 PRODUCTS = {
-    "Medical Devices": ["SurgiPro X1", "MedScan 200", "FlexCath Pro", "OrthoFix Plus"],
-    "Hospital Solutions": ["HospCore Suite", "BedCare System", "IV FlowMaster", "WoundShield"],
-    "Consumer Health Simulation": ["HealthTrack Kit", "VitaBalance", "CareSimPack", "WellnessSet Pro"],
-    "Clinical Products": ["ClinAssay 500", "DiagnoKit Elite", "LabReady Pro", "PathoClear"],
-    "Patient Care": ["ComfortBrace", "RecoverEase", "NutriSupport Kit", "MobilityAid Plus"],
+    "Medical Devices": ["Suture Kit A", "Portable Scanner B", "Catheter Set C", "Bone Plate Set D"],
+    "Hospital Solutions": ["Ward Equipment Set A", "Hospital Bed B", "Infusion Stand C", "Wound Dressing D"],
+    "Consumer Health Simulation": [
+        "Home Health Kit A", "Daily Vitamin Pack B", "First Aid Kit C", "Digital Thermometer D",
+    ],
+    "Clinical Products": ["Assay Kit A", "Rapid Test Kit B", "Sample Tube Set C", "Slide Stain Kit D"],
+    "Patient Care": ["Support Brace A", "Recovery Pillow B", "Feeding Set C", "Walking Aid D"],
 }
 REPS = [
     "Alice Santos", "Bruno Martins", "Carla Oliveira", "Diego Pereira",

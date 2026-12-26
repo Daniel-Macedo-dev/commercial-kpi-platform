@@ -3,7 +3,6 @@ import pytest
 
 from src.data_cleaning import clean
 
-
 # ── fixtures ──────────────────────────────────────────────────────────────────
 
 @pytest.fixture
@@ -13,7 +12,7 @@ def valid_df() -> pd.DataFrame:
         "Region": ["North"],
         "Channel": ["Hospital"],
         "Product Line": ["Medical Devices"],
-        "Product": ["SurgiPro X1"],
+        "Product": ["Suture Kit A"],
         "Sales Representative": ["Alice Santos"],
         "Revenue": [50_000.0],
         "Target": [45_000.0],
@@ -53,7 +52,7 @@ def test_clean_drops_invalid_date_rows() -> None:
         "Region": ["North", "South"],
         "Channel": ["Hospital", "Retail"],
         "Product Line": ["Medical Devices", "Medical Devices"],
-        "Product": ["SurgiPro X1", "SurgiPro X1"],
+        "Product": ["Suture Kit A", "Suture Kit A"],
         "Sales Representative": ["Alice Santos", "Alice Santos"],
         "Revenue": [50_000.0, 30_000.0],
         "Target": [45_000.0, 28_000.0],
@@ -72,7 +71,7 @@ def test_clean_valid_date_retained_after_drop() -> None:
         "Region": ["North", "South"],
         "Channel": ["Hospital", "Retail"],
         "Product Line": ["Medical Devices", "Medical Devices"],
-        "Product": ["SurgiPro X1", "SurgiPro X1"],
+        "Product": ["Suture Kit A", "Suture Kit A"],
         "Sales Representative": ["Alice Santos", "Alice Santos"],
         "Revenue": [50_000.0, 30_000.0],
         "Target": [45_000.0, 28_000.0],
