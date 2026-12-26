@@ -8,7 +8,8 @@ from decimal import Decimal
 import openpyxl
 import pytest
 
-from tests.simulator.helpers import ROOT, read_csv
+from simulator.build import build_world
+from tests.simulator.helpers import ROOT, invoice_rows, read_csv
 
 ROW_RULES = {
     "gross_amount = units * unit_price": lambda row: (
@@ -76,6 +77,22 @@ def test_csv_files(default_run, name):
                 assert ROW_RULES[rule](row), f"{rule} fails for {row}"
             if "invoice_date" in row:
                 assert str(monday) <= row["invoice_date"] <= str(monday + timedelta(days=6))
+
+
+def test_invoice_lines_name_their_deal_and_customer(default_run):
+    as_of = date(2026, 12, 21)  # A Monday, so every earlier invoice is delivered.
+    expected = {
+        (invoice.invoice_number, str(line.line_number)): (invoice.opportunity_id, invoice.customer_tax_id)
+        for invoice in build_world(42, as_of).invoices
+        if invoice.invoice_date < as_of
+        for line in invoice.lines
+    }
+    delivered = {
+        (row["invoice_number"], row["line_number"]): (row["deal_ref"], row["customer_tax_id"])
+        for row in invoice_rows(default_run.out / "landing")
+    }
+
+    assert delivered == expected
 
 
 def test_invoice_numbers_are_in_delivery_order(default_run):

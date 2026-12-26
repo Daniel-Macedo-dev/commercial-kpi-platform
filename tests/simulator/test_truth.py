@@ -2,7 +2,8 @@
 
 import json
 from collections import defaultdict
-from datetime import date
+from dataclasses import replace
+from datetime import UTC, date, datetime
 from decimal import Decimal
 from zoneinfo import ZoneInfo
 
@@ -11,6 +12,7 @@ import pytest
 
 from simulator.__main__ import main
 from simulator.build import build_world
+from simulator.truth import build_truth
 from tests.simulator.helpers import invoice_rows, product_lines
 
 ZERO = Decimal("0.00")
@@ -109,6 +111,18 @@ def test_crm_figures_match_the_deals(default_run):
         month = m["month"]
         expected = (money(amounts[month]), won[month], lost[month])
         assert (m["crm_won_amount"], m["deals_won"], m["deals_lost"]) == expected
+
+
+def test_a_deal_belongs_to_its_month_in_sao_paulo():
+    world = build_world(42, date(2026, 4, 30))
+    closed = datetime(2026, 4, 1, 1, 30, tzinfo=UTC)  # 31 March, 22:30, in Sao Paulo.
+    deal = replace(next(d for d in world.deals if d.stage == "won"), closed_at=closed, updated_at=closed)
+
+    truth = build_truth(replace(world, deals=(deal,), invoices=()))
+
+    months = {m["month"]: (m["deals_won"], m["crm_won_amount"]) for m in truth["months"]}
+    assert months["2026-03"] == (1, money(sum(item.amount for item in deal.items)))
+    assert months["2026-04"] == (0, "0.00")
 
 
 def test_only_delivered_files_count(tmp_path):

@@ -9,6 +9,7 @@ import pytest
 
 from simulator.build import build_world
 from simulator.targets_file import plan_target_files, write_target_files
+from simulator.world import yearly_targets
 from tests.simulator.helpers import hashes
 
 AS_OF = date(2026, 12, 21)
@@ -47,6 +48,16 @@ def test_target_values(default_run):
         assert months == [base] * 12
         assert 7000 <= base <= 13000 and base % 100 == 0
         assert second[key] == [(base * Decimal("1.05")).quantize(Decimal("0.01"), ROUND_HALF_UP)] * 12
+
+
+def test_targets_round_half_up():
+    # 7,400 grown three times by 5% is 8,566.425: half a cent, which half-even would round down.
+    in_2028 = set()
+    for seed in range(1, 6):
+        first, fourth = yearly_targets(seed, 2025), yearly_targets(seed, 2028)
+        in_2028 |= {fourth[key] for key, base in first.items() if base == 7400}
+
+    assert in_2028 == {Decimal("8566.43")}
 
 
 @pytest.mark.parametrize(("as_of", "years"), [(date(2026, 12, 27), 2), (date(2026, 12, 28), 3)])

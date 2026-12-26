@@ -50,6 +50,22 @@ def test_accounts_and_assignments(world):
     ] == [(a.account_id, region[a.sales_rep_code], date(2024, 11, 4), loaded_at) for a in accounts]
 
 
+def test_first_account_has_an_invented_name(world):
+    assert world.accounts[0].name == "Drazumel Clinic"
+
+
+def test_every_discount_rate_occurs(world):
+    rates = {item.discount_amount * 100 / item.gross_amount for deal in world.deals for item in deal.items}
+
+    assert rates == {0, 5, 10, 15}
+
+
+def test_closing_delay_reaches_both_ends(world):
+    delays = {(local(d.closed_at).date() - local(d.created_at).date()).days for d in world.deals if d.closed_at}
+
+    assert (min(delays), max(delays)) == (5, 45)
+
+
 def test_prices(world):
     assert sorted(world.prices) == [f"P{n:02d}" for n in range(1, 21)]
     for price in world.prices.values():
