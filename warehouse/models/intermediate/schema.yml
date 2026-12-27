@@ -1,0 +1,125 @@
+version: 2
+
+# A key that repeats here has different values in two current rows: the build stops, because it does not choose.
+models:
+  - name: int_current_file
+    description: The file that counts for each contract and period of the ERP and the targets on the date of the run.
+    data_tests:
+      - unique_combination:
+          arguments:
+            columns: [contract, period]
+    columns:
+      - name: contract
+        data_tests: [not_null]
+      - name: period
+        data_tests: [not_null]
+
+  - name: int_invoice_line
+    description: One row per invoice line of the current files, without identical copies.
+    data_tests:
+      - unique_combination:
+          arguments:
+            columns: [invoice_number, line_number]
+    columns:
+      - name: invoice_number
+        data_tests: [not_null]
+      - name: line_number
+        data_tests: [not_null]
+
+  - name: int_cancellation
+    description: One row per cancelled invoice of the current files, without identical copies.
+    columns:
+      - name: invoice_number
+        data_tests: [unique, not_null]
+
+  - name: int_return_line
+    description: One row per returned line of the current files, without identical copies.
+    data_tests:
+      - unique_combination:
+          arguments:
+            columns: [return_number, line_number]
+    columns:
+      - name: return_number
+        data_tests: [not_null]
+      - name: line_number
+        data_tests: [not_null]
+
+  - name: int_target_cell
+    description: One row per month of each line of the current target workbooks, without identical copies.
+    data_tests:
+      - unique_combination:
+          arguments:
+            columns: [sales_rep_code, product_line_code, month_start]
+    columns:
+      - name: sales_rep_code
+        data_tests: [not_null]
+      - name: product_line_code
+        data_tests: [not_null]
+      - name: month_start
+        data_tests: [not_null]
+
+  - name: int_duplicate_line
+    description: One row per source line that was removed as an identical copy.
+    data_tests:
+      - unique_combination:
+          arguments:
+            columns: [batch_id, source_row]
+    columns:
+      - name: batch_id
+        data_tests: [not_null]
+      - name: source_row
+        data_tests: [not_null]
+
+  - name: int_crm_account
+    description: The newest version of each account on the date of the run.
+    columns:
+      - name: account_id
+        data_tests: [unique, not_null]
+
+  - name: int_crm_sales_rep
+    description: The newest version of each sales rep on the date of the run.
+    columns:
+      - name: sales_rep_code
+        data_tests: [unique, not_null]
+
+  - name: int_crm_opportunity
+    description: The newest version of each deal on the date of the run.
+    columns:
+      - name: opportunity_id
+        data_tests: [unique, not_null]
+
+  - name: int_crm_territory_assignment
+    description: The newest version of each territory assignment on the date of the run.
+    data_tests:
+      - unique_combination:
+          arguments:
+            columns: [account_id, valid_from]
+    columns:
+      - name: account_id
+        data_tests: [not_null]
+      - name: valid_from
+        data_tests: [not_null]
+
+  - name: int_customer_account
+    description: One row per CRM account, with the customer it belongs to.
+    columns:
+      - name: account_id
+        data_tests: [unique, not_null]
+
+  - name: int_customer
+    description: One row per customer, which is a tax ID or an account without one, named after its lowest account ID.
+    columns:
+      - name: customer_id
+        data_tests: [unique, not_null]
+
+  - name: int_customer_review
+    description: Tax IDs that several accounts share, and accounts without a tax ID.
+    data_tests:
+      - unique_combination:
+          arguments:
+            columns: [check_code, subject]
+    columns:
+      - name: check_code
+        data_tests: [not_null]
+      - name: subject
+        data_tests: [not_null]
