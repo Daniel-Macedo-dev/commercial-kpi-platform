@@ -8,6 +8,7 @@ from jinja2 import Environment, FileSystemLoader, StrictUndefined
 
 from pipeline.labels import label
 from public_page.data import FaultRow, PageData
+from public_page.downloads import Downloads, links
 from public_page.texts import TEXTS
 from src.i18n import format_money, format_number, format_percent
 
@@ -69,7 +70,24 @@ def _fault(row: FaultRow, lang: str) -> dict[str, str]:
     }
 
 
-def _context(data: PageData, lang: str) -> dict:
+def _downloads(data: PageData, downloads: Downloads, lang: str, root: str) -> dict | None:
+    """The section of downloads, or ``None`` when there is nothing to offer."""
+    if not downloads.files():
+        return None
+    texts = TEXTS[lang]
+    section = links(downloads, lang, root)
+    if section["report"]:
+        section["report"]["date"] = texts["data_of"].format(date=_day(data.as_of, texts))
+    if section["power_bi"]:
+        section["power_bi"]["date"] = texts["data_of"].format(date=_day(downloads.power_bi_as_of, texts))
+    section["images"] = [
+        {"src": src, "alt": texts[f"page_{number}_alt"], "caption": texts[f"page_{number}"]}
+        for number, src in enumerate(section["images"], start=1)
+    ]
+    return section
+
+
+def _context(data: PageData, lang: str, downloads: Downloads) -> dict:
     texts = TEXTS[lang]
     other = "en" if lang == "pt" else "pt"
     root = "" if lang == "pt" else "../"
@@ -82,6 +100,7 @@ def _context(data: PageData, lang: str) -> dict:
         "as_of": texts["as_of"].format(date=_day(data.as_of, texts)),
         "faults": [_fault(row, lang) for row in data.faults],
         "month": None,
+        "downloads": _downloads(data, downloads, lang, root),
     }
     if data.month is None:
         return context
@@ -115,8 +134,9 @@ def _context(data: PageData, lang: str) -> dict:
     return context
 
 
-def render(data: PageData, output: Path) -> None:
-    """Writes ``index.html`` (Portuguese), ``en/index.html``, the styles and their licence into *output*."""
+def render(data: PageData, output: Path, downloads: Downloads | None = None) -> None:
+    """Writes ``index.html`` (Portuguese), ``en/index.html``, the styles, their licence and *downloads* to *output*."""
+    downloads = downloads or Downloads()
     environment = Environment(
         loader=FileSystemLoader(PACKAGE / "templates"),
         autoescape=True,
@@ -126,9 +146,10 @@ def render(data: PageData, output: Path) -> None:
     )
     template = environment.get_template("page.html")
     # Both pages are made before the first one is written: bad data leaves no half site.
-    pages = {path: template.render(_context(data, lang)) for lang, path in PAGES.items()}
+    pages = {path: template.render(_context(data, lang, downloads)) for lang, path in PAGES.items()}
 
     output = Path(output)
+    downloads.copy(output)
     for path, html in pages.items():
         (output / path).parent.mkdir(parents=True, exist_ok=True)
         (output / path).write_text(html, encoding="utf-8", newline="\n")

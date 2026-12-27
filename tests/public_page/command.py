@@ -12,9 +12,9 @@ ROOT = Path(__file__).resolve().parents[2]
 AS_OF = date(2026, 4, 27)
 
 
-def command(truth, output, **variables):
+def command(truth, output, *, options=(), **variables):
     return subprocess.run(
-        [sys.executable, "-m", "public_page", "--truth", str(truth), "--output", str(output)],
+        [sys.executable, "-m", "public_page", "--truth", str(truth), "--output", str(output), *options],
         cwd=ROOT,
         env=os.environ | variables,
         capture_output=True,
@@ -24,9 +24,9 @@ def command(truth, output, **variables):
     )
 
 
-def stops(truth, output, words, **variables):
+def stops(truth, output, words, *, options=(), **variables):
     """The command ends with a message that has ``words``, exit code 1, and writes nothing."""
-    result = command(truth, output, **variables)
+    result = command(truth, output, options=options, **variables)
 
     assert result.returncode == 1, result.stdout + result.stderr
     assert words in result.stderr

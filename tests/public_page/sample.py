@@ -1,6 +1,8 @@
 """The page data of the worked example. ``python -m tests.public_page.sample <dir>`` renders it."""
 
+import struct
 import sys
+import zlib
 from datetime import date
 from decimal import Decimal
 from pathlib import Path
@@ -46,6 +48,32 @@ def sample_data() -> PageData:
         FaultRow("F14", 1, 0, 0, "different_numbers"),
     ]
     return PageData(date(2026, 4, 27), date(2026, 3, 1), figures, reasons, faults)
+
+
+def _png(width: int, height: int) -> bytes:
+    """A grey picture of this size."""
+
+    def chunk(kind, data):
+        return struct.pack(">I", len(data)) + kind + data + struct.pack(">I", zlib.crc32(kind + data))
+
+    header = struct.pack(">IIBBBBB", width, height, 8, 0, 0, 0, 0)
+    pixels = zlib.compress((b"\x00" + b"\xc0" * width) * height)
+    return b"\x89PNG\r\n\x1a\n" + chunk(b"IHDR", header) + chunk(b"IDAT", pixels) + chunk(b"IEND", b"")
+
+
+def download_files(folder: Path) -> tuple[Path, Path, Path]:
+    """Small stand-ins for the report, the Power BI folder and the catalogue; the pictures are wider than a phone."""
+    report = folder / "commercial-kpi-report_2026-04-27.xlsx"
+    report.write_bytes(b"x" * 2048)
+    power_bi = folder / "power-bi"
+    power_bi.mkdir()
+    (power_bi / "commercial-kpi.pbix").write_bytes(b"x" * (3 * 512 * 1024))
+    (power_bi / "as_of.txt").write_text("2026-03-30\n", encoding="utf-8")
+    for number in (1, 2, 3):
+        (power_bi / f"page-{number}.png").write_bytes(_png(1280, 720))
+    catalogue = folder / "static_index.html"
+    catalogue.write_text("<!doctype html><title>Catalogue</title>", encoding="utf-8")
+    return report, power_bi, catalogue
 
 
 if __name__ == "__main__":

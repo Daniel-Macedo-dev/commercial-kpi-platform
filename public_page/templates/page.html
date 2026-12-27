@@ -131,6 +131,38 @@
               </table>
             </div>
           </section>
+{% if downloads %}
+
+          <section class="mt-5">
+            <h2 class="h4 mb-3">{{ text.downloads_heading }}</h2>
+            <ul class="list-group mb-3">
+  {% if downloads.report %}
+              <li class="list-group-item">
+                <a href="{{ downloads.report.href }}" download>{{ text.report_link }}</a>
+                <div class="small text-secondary">{{ downloads.report.size }} · {{ downloads.report.date }}</div>
+              </li>
+  {% endif %}
+  {% if downloads.power_bi %}
+              <li class="list-group-item">
+                <a href="{{ downloads.power_bi.href }}" download>{{ text.power_bi_link }}</a>
+                <div class="small text-secondary">{{ downloads.power_bi.size }} · {{ downloads.power_bi.date }}</div>
+                <div class="small">{{ text.power_bi_note }}</div>
+              </li>
+  {% endif %}
+  {% if downloads.catalogue %}
+              <li class="list-group-item">
+                <a href="{{ downloads.catalogue }}">{{ text.catalogue_link }}</a>
+              </li>
+  {% endif %}
+            </ul>
+  {% for image in downloads.images %}
+            <figure class="figure d-block">
+              <img src="{{ image.src }}" class="figure-img img-fluid border rounded" alt="{{ image.alt }}">
+              <figcaption class="figure-caption">{{ image.caption }}</figcaption>
+            </figure>
+  {% endfor %}
+          </section>
+{% endif %}
         </main>
         <p class="mt-5"><a class="btn btn-primary" href="{{ repository }}">{{ text.repository }}</a></p>
       </div>
