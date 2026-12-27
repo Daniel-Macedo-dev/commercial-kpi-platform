@@ -159,6 +159,7 @@ MART_TESTS = [
     "customer_not_in_crm",
     "month_close_equals_facts",
     "closing_month_uses_sao_paulo_time",
+    "customer_version_on_closing_date",
     "comparison_residual",
     "not_invoiced",
     "invoice_cancelled",

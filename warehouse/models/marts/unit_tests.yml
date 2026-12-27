@@ -20,6 +20,30 @@ unit_tests:
         - {opportunity_id: MARCH, created_on: 2026-03-21, closed_on: 2026-03-31}
         - {opportunity_id: APRIL, created_on: 2026-03-22, closed_on: 2026-04-01}
 
+  - name: customer_version_on_closing_date
+    description: >
+      The customer changes version on 10 March. A deal created before and closed after takes the new version; a deal
+      that is still open takes the version of its creation date.
+    model: fct_opportunity
+    given:
+      - input: ref('int_crm_opportunity')
+        rows:
+          - {opportunity_id: WON, account_id: A001, stage: won, created_at: "2026-03-05T12:00:00Z", closed_at: "2026-03-15T12:00:00Z"}
+          - {opportunity_id: OPEN, account_id: A001, stage: open, created_at: "2026-03-05T12:00:00Z", closed_at: null}
+      - input: ref('int_deal_item')
+        rows: []
+      - input: ref('int_customer_account')
+        rows:
+          - {account_id: A001, customer_id: "11222333000100"}
+      - input: ref('dim_customer')
+        rows:
+          - {customer_key: before the move, customer_id: "11222333000100", valid_from: 2000-01-01, valid_to: 2026-03-09}
+          - {customer_key: after the move, customer_id: "11222333000100", valid_from: 2026-03-10, valid_to: 9999-12-31}
+    expect:
+      rows:
+        - {opportunity_id: WON, customer_key: after the move}
+        - {opportunity_id: OPEN, customer_key: before the move}
+
   - name: matched
     description: >
       A won deal without any difference has one row of 0.00 with its lowest valid invoice number. A deal with a
