@@ -65,6 +65,14 @@ def test_git_keeps_the_bytes_of_a_workbook():
     assert done.stdout.strip().endswith(": text: unset"), done.stdout
 
 
+def test_git_keeps_the_bytes_of_the_report_to_download():
+    # The rule that gives the files of powerbi/ their line endings must not reach a .pbix.
+    command = ["git", "check-attr", "text", "diff", "--", "powerbi/download/commercial-kpi.pbix"]
+    done = subprocess.run(command, cwd=p.REPOSITORY, capture_output=True, text=True, check=True)
+    text, diff = done.stdout.strip().splitlines()
+    assert text.endswith(": text: unset") and diff.endswith(": diff: unset"), done.stdout
+
+
 @pytest.fixture
 def root(tmp_path):
     return p.copy_project(tmp_path)
