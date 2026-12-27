@@ -235,6 +235,27 @@ def test_month_without_invoices(worked_example_marts):
     assert measures(worked_example_marts, [FEBRUARY], group_by=["region_code"]) == []
 
 
+def test_sale_in_a_product_line_without_target_counts_only_as_without_target(worked_example_marts):
+    # R16 has targets in two product lines. The March sale of 738.00 in a third line becomes a sale of R16.
+    moved = "update marts.fct_invoice_line set sales_rep_code = 'R16' where invoice_number = '001004'"
+
+    with changed(worked_example_marts, moved):
+        total = one(worked_example_marts, MARCH)
+        groups = measures(worked_example_marts, [MARCH], group_by=["sales_rep_code"])
+
+    [of_rep] = [group for group in groups if group["sales_rep_code"] == "R16"]
+    for figures in (total, of_rep):
+        rounded = {**figures, "achievement": round_half_up(figures["achievement"], 4)}
+        assert values_of(rounded, ("net_sales", *TARGET_KEYS)) == {
+            "net_sales": Decimal("2656.80"),
+            "target": Decimal("2100.00"),
+            "net_sales_with_target": Decimal("1918.80"),
+            "net_sales_without_target": Decimal("738.00"),
+            "achievement": Decimal("0.9137"),
+            "gap_to_target": Decimal("-181.20"),
+        }
+
+
 def test_month_with_returns_and_no_sales(worked_example_marts):
     with changed(worked_example_marts, "delete from marts.fct_invoice_line"):
         figures = one(worked_example_marts, MARCH)
