@@ -12,6 +12,7 @@ from openpyxl.styles.colors import Color
 from openpyxl.utils import get_column_letter
 from openpyxl.worksheet.table import Table, TableStyleInfo
 
+from pipeline.labels import label
 from report.data import ReportData
 
 TITLE = "Relatório comercial semanal"
@@ -30,7 +31,8 @@ NUMBERS = {"money": "#,##0.00", "percent": "0.00%", "count": "#,##0"}
 
 # Colours only: a named style or a fill on a table cell would hide the lines and stripes of the table.
 PASSED_COLOR = "006100"
-FAILED_COLOR = "9C0006"
+FAILED_COLOR = "9C0006"  # red is only for a failed check that blocks publication
+WARNING_COLOR = "7F4F00"  # a failed check that is a warning
 TITLE_COLOR = Color(theme=3)
 
 WIDEST_COLUMN = 60
@@ -147,8 +149,12 @@ def _checks_sheet(sheet, data):
     ]
     align = {"Esperado": "right", "Encontrado": "right", "Situação": "center"}
     _table(sheet, "tblVerificacoes", 3, titles, lines, align=align)
+    warning = label("severity", "warn", "pt")
     for row, check in enumerate(checks, start=4):
-        sheet.cell(row, 6).font = _font(color=Color(FAILED_COLOR if check.failed else PASSED_COLOR))
+        color = PASSED_COLOR
+        if check.failed:
+            color = WARNING_COLOR if check.severity == warning else FAILED_COLOR
+        sheet.cell(row, 6).font = _font(color=Color(color))
     _finish(sheet, landscape=True)
 
 

@@ -15,7 +15,10 @@ from report.workbook import write_workbook
 
 SHEETS = ["Resumo", "Vendedores", "CRM x ERP", "Verificações"]
 
-GREEN, RED = "006100", "9C0006"
+GREEN, RED, AMBER = "006100", "9C0006", "7F4F00"
+
+# What a cell of a table is printed on: the white rows and the row stripe of TableStyleMedium2 in the default theme.
+TABLE_BACKGROUNDS = ("FFFFFF", "DCE6F1")
 
 # A right-aligned column keeps clear of the filter button. One level of indent is three spaces wide.
 INDENT = 2
@@ -229,10 +232,40 @@ def test_failed_checks_come_first_and_keep_their_order(tmp_path):
         "Linhas perdidas entre arquivo e tabela",
         "Chave repetida",
     ]
-    assert [row["Situação"].font.color.rgb[-6:] for row in lines] == [RED, RED, GREEN, GREEN]
+    assert [row["Situação"].font.color.rgb[-6:] for row in lines] == [AMBER, AMBER, GREEN, GREEN]
     assert (lines[0]["Esperado"].value, lines[0]["Encontrado"].value) == ("sem valor esperado", "sem valor encontrado")
     assert (lines[1]["Esperado"].value, lines[1]["Encontrado"].value) == (1, 2)
     assert lines[3]["Detalhe"].value == "sem detalhe"
+
+
+def contrast(first, second):
+    """The contrast ratio of two RRGGBB colours, as WCAG defines it."""
+
+    def luminance(colour):
+        parts = [int(colour[start : start + 2], 16) / 255 for start in (0, 2, 4)]
+        red, green, blue = [part / 12.92 if part <= 0.04045 else ((part + 0.055) / 1.055) ** 2.4 for part in parts]
+        return 0.2126 * red + 0.7152 * green + 0.0722 * blue
+
+    light, dark = sorted((luminance(first), luminance(second)), reverse=True)
+    return (light + 0.05) / (dark + 0.05)
+
+
+def test_red_is_only_for_a_failed_check_that_blocks_publication(tmp_path):
+    blocking = replace(CHECKS[0], status="Falhou", failed=True)
+    warning, passed = CHECKS[1], CHECKS[2]
+
+    lines = rows(open_report(tmp_path, replace(DATA, checks=[blocking, warning, passed]))["Verificações"])
+
+    assert [(row["Severidade"].value, row["Situação"].value) for row in lines] == [
+        (BLOCKS, "Falhou"),
+        ("Aviso", "Falhou"),
+        (BLOCKS, "Passou"),
+    ]
+    colours = [row["Situação"].font.color.rgb[-6:] for row in lines]
+    assert colours == [RED, AMBER, GREEN]
+    for colour in colours:
+        for background in TABLE_BACKGROUNDS:
+            assert contrast(colour, background) >= 4.5, f"{colour} on {background}"
 
 
 @pytest.mark.parametrize("number", ["0.50", "-16.40", "1234.5678", "0.00"])
