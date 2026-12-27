@@ -8,6 +8,7 @@ import openpyxl
 import pytest
 from openpyxl.utils import get_column_letter, range_boundaries
 
+from pipeline.labels import REASONS
 from report.data import CheckLine, DifferenceLine, RepLine, ReportData, SummaryLine
 from report.workbook import write_workbook
 
@@ -27,22 +28,22 @@ def count(name, value):
 
 
 SUMMARY = [
-    money("Vendas brutas", "3700.00"),
-    money("Descontos", "170.00"),
+    money("Venda bruta", "3700.00"),
+    money("Desconto", "170.00"),
     percent("Taxa de desconto", "0.0459"),
-    money("Impostos", "635.40"),
+    money("Imposto", "635.40"),
     money("Devoluções", "237.80"),
-    money("Vendas líquidas", "2656.80"),
+    money("Venda líquida", "2656.80"),
     money("Valor faturado", "3530.00"),
-    count("Notas fiscais válidas", 4),
+    count("Notas válidas", 4),
     money("Meta", "2100.00", "sem meta"),
     percent("Atingimento", "0.9137", "sem meta"),
     money("Diferença para a meta", "-181.20", "sem meta"),
-    money("Vendas líquidas sem meta", "738.00"),
+    money("Venda líquida sem meta", "738.00"),
     count("Unidades", 22),
-    money("Crescimento sobre o ano anterior", None),
-    money("Vendas líquidas no fechamento", "2673.20"),
-    money("Variação após o fechamento", "-16.40"),
+    percent("Crescimento", None),
+    money("Venda líquida no fechamento", "2673.20"),
+    money("Mudança após o fechamento", "-16.40"),
 ]
 
 REPS = [
@@ -55,20 +56,24 @@ REPS = [
 
 DIFFERENCES = [
     DifferenceLine("D2", "001005", "R16", "Faturado em outro mês", Decimal("600.00")),
-    DifferenceLine("D3", None, "R16", "Nota fiscal cancelada", Decimal("300.00")),
-    DifferenceLine("D4", None, "R16", "Faturado em parte", Decimal("225.00")),
-    DifferenceLine("D5", None, "R16", "Não faturado", Decimal("400.00")),
-    DifferenceLine("D9", None, "R16", "Valor diferente", Decimal("20.00")),
-    DifferenceLine(None, "001002", "R16", "Nota sem negócio", Decimal("-500.00")),
+    DifferenceLine("D3", None, "R16", "Nota cancelada", Decimal("300.00")),
+    DifferenceLine("D4", None, "R16", "Só uma parte foi faturada", Decimal("225.00")),
+    DifferenceLine("D5", None, "R16", "Negócio ganho sem nota", Decimal("400.00")),
+    DifferenceLine("D9", None, "R16", "Valor diferente, motivo desconhecido", Decimal("20.00")),
+    DifferenceLine(None, "001002", "R16", "Nota sem negócio ganho", Decimal("-500.00")),
 ]
 
 LONG_DETAIL = "A devolução D0002 cita uma nota fiscal que não está em nenhum arquivo recebido até a data. " * 3
 
+BLOCKS = "Bloqueia a publicação"
+
+ROWS_LOST = "Linhas perdidas entre arquivo e tabela"
+
 CHECKS = [
-    CheckLine("Saldo de linhas", "all", "Bloqueia", Decimal("0"), Decimal("0"), "Aprovada", "Tudo conferido", False),
-    CheckLine("Devolução sem nota", "D0002|1", "Aviso", None, None, "Reprovada", LONG_DETAIL, True),
-    CheckLine("Chave única", "all", "Bloqueia", 0, 0, "Aprovada", "", False),
-    CheckLine("Arquivo substituído", "erp|2026-W10", "Aviso", 1, 2, "Reprovada", "Versão 2", True),
+    CheckLine(ROWS_LOST, "all", BLOCKS, Decimal("0"), Decimal("0"), "Passou", "Conferido", False),
+    CheckLine("Devolução sem a nota", "D0002|1", "Aviso", None, None, "Falhou", LONG_DETAIL, True),
+    CheckLine("Chave repetida", "all", BLOCKS, 0, 0, "Passou", "", False),
+    CheckLine("Arquivo trocado por nova versão", "erp|2026-W10", "Aviso", 1, 2, "Falhou", "Versão 2", True),
 ]
 
 DATA = ReportData(date(2026, 4, 27), date(2026, 3, 1), SUMMARY, REPS, DIFFERENCES, CHECKS)
@@ -114,17 +119,26 @@ def test_resumo_has_the_worked_example_as_numbers_in_the_order_received(tmp_path
 
     assert list(cells) == [line.name for line in SUMMARY]
     expected = {
-        "Vendas líquidas": (2656.80, "#,##0.00"),
+        "Venda líquida": (2656.80, "#,##0.00"),
         "Meta": (2100.00, "#,##0.00"),
         "Atingimento": (0.9137, "0.00%"),
-        "Vendas líquidas sem meta": (738.00, "#,##0.00"),
-        "Vendas líquidas no fechamento": (2673.20, "#,##0.00"),
-        "Variação após o fechamento": (-16.40, "#,##0.00"),
+        "Venda líquida sem meta": (738.00, "#,##0.00"),
+        "Venda líquida no fechamento": (2673.20, "#,##0.00"),
+        "Mudança após o fechamento": (-16.40, "#,##0.00"),
         "Unidades": (22, "#,##0"),
     }
     for name, (value, number_format) in expected.items():
         assert (cells[name].data_type, cells[name].value, cells[name].number_format) == ("n", value, number_format)
-    assert cells["Crescimento sobre o ano anterior"].value == "sem dado"
+    assert cells["Crescimento"].value == "sem dado"
+
+
+@pytest.mark.parametrize("kind", ["money", "percent", "count"])
+def test_a_summary_line_without_value_says_why(tmp_path, kind):
+    line = SummaryLine("Meta", None, kind, "sem meta")
+
+    cell = summary_cells(open_report(tmp_path, replace(DATA, summary=[line])))["Meta"]
+
+    assert (cell.data_type, cell.value) == ("s", "sem meta")
 
 
 def test_resumo_shows_the_dates_and_that_the_data_is_fictitious(tmp_path):
@@ -136,6 +150,22 @@ def test_resumo_shows_the_dates_and_that_the_data_is_fictitious(tmp_path):
     assert any("fictícios" in text for text in texts(sheet))
 
 
+def test_vendedores_has_the_column_titles_of_the_project(tmp_path):
+    sheet = open_report(tmp_path)["Vendedores"]
+
+    assert [cell.value for cell in sheet[header_row(sheet)]] == [
+        "Código",
+        "Vendedor",
+        "Região",
+        "Canal",
+        "Venda líquida com meta",
+        "Venda líquida sem meta",
+        "Meta",
+        "Atingimento",
+        "Diferença para a meta",
+    ]
+
+
 def test_vendedores_says_sem_meta_for_a_rep_without_target(tmp_path):
     first, second = rows(open_report(tmp_path)["Vendedores"])
 
@@ -143,7 +173,7 @@ def test_vendedores_says_sem_meta_for_a_rep_without_target(tmp_path):
     assert (first["Atingimento"].value, first["Atingimento"].number_format) == (0.9137, "0.00%")
     assert first["Diferença para a meta"].value == -181.20
     assert [second[name].value for name in ("Meta", "Atingimento", "Diferença para a meta")] == ["sem meta"] * 3
-    assert second["Vendas líquidas sem meta"].value == 738.00
+    assert second["Venda líquida sem meta"].value == 738.00
 
 
 def test_crm_x_erp_adds_up_to_the_difference_of_march(tmp_path):
@@ -153,23 +183,47 @@ def test_crm_x_erp_adds_up_to_the_difference_of_march(tmp_path):
     assert [row["Motivo"].value for row in differences] == [line.reason for line in DIFFERENCES]
     assert (total["Negócio"].value, total["Valor"].value) == ("Total", 1045.00)
     assert total["Valor"].data_type == "n"
-    assert differences[1]["Nota fiscal"].value == "sem nota fiscal"
+    assert [row["Nota fiscal"].value for row in differences] == ["001005", "–", "–", "–", "–", "001002"]
     assert differences[5]["Negócio"].value == "sem negócio"
+
+
+# Every reason of the project, with each way an invoice number or a deal can be empty.
+@pytest.mark.parametrize("empty", [None, "", "\x00"], ids=["none", "blank", "illegal-only"])
+def test_an_empty_invoice_is_a_dash_for_every_reason(tmp_path, empty):
+    reasons = [names["pt"] for names in REASONS.values()]
+    differences = [DifferenceLine("D1", empty, "R16", reason, Decimal("1.00")) for reason in reasons]
+    differences.append(DifferenceLine(empty, "001002", "R16", reasons[0], Decimal("1.00")))
+
+    *lines, without_deal, _total = rows(open_report(tmp_path, replace(DATA, differences=differences))["CRM x ERP"])
+
+    assert [(row["Motivo"].value, row["Nota fiscal"].value) for row in lines] == [(reason, "–") for reason in reasons]
+    assert without_deal["Negócio"].value == "sem negócio"
 
 
 def test_failed_checks_come_first_and_keep_their_order(tmp_path):
     lines = rows(open_report(tmp_path)["Verificações"])
 
     assert [row["Verificação"].value for row in lines] == [
-        "Devolução sem nota",
-        "Arquivo substituído",
-        "Saldo de linhas",
-        "Chave única",
+        "Devolução sem a nota",
+        "Arquivo trocado por nova versão",
+        "Linhas perdidas entre arquivo e tabela",
+        "Chave repetida",
     ]
     assert [row["Situação"].style for row in lines] == ["Bad", "Bad", "Good", "Good"]
     assert (lines[0]["Esperado"].value, lines[0]["Encontrado"].value) == ("sem valor esperado", "sem valor encontrado")
     assert (lines[1]["Esperado"].value, lines[1]["Encontrado"].value) == (1, 2)
     assert lines[3]["Detalhe"].value == "sem detalhe"
+
+
+@pytest.mark.parametrize("number", ["0.50", "-16.40", "1234.5678", "0.00"])
+def test_a_fractional_number_of_a_check_keeps_its_decimals(tmp_path, number):
+    check = replace(CHECKS[0], expected=Decimal(number), found=Decimal(number))
+
+    [row] = rows(open_report(tmp_path, replace(DATA, checks=[check]))["Verificações"])
+
+    for name in ("Esperado", "Encontrado"):
+        assert (row[name].data_type, row[name].value) == ("n", float(number))
+        assert row[name].number_format == "#,##0.00"
 
 
 def test_two_reports_of_the_same_data_have_the_same_values(tmp_path):
@@ -210,7 +264,7 @@ def test_a_rep_with_a_target_and_no_sale_shows_zeros(tmp_path):
 
     [row] = rows(open_report(tmp_path, replace(DATA, reps=[idle]))["Vendedores"])
 
-    for name in ("Vendas líquidas com meta", "Vendas líquidas sem meta", "Atingimento"):
+    for name in ("Venda líquida com meta", "Venda líquida sem meta", "Atingimento"):
         assert (row[name].data_type, row[name].value) == ("n", 0)
     assert row["Atingimento"].number_format == "0.00%"
 

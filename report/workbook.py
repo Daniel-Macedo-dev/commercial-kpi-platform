@@ -17,6 +17,9 @@ NOTICE = "Os dados deste relatório são fictícios."
 NO_MONTH = "ainda não há mês fechado"
 NONE = "nenhum"
 ABSENT = "sem dado"
+# Some reasons are about the whole deal and carry no invoice number although one exists, so the mark says nothing
+# about why: the name of the reason already says when there is no invoice.
+NO_INVOICE = "–"
 
 DATE_FORMAT = "mm-dd-yy"  # built in: Excel shows it the way the reader writes dates
 # kind of number: (named style, number format)
@@ -58,8 +61,8 @@ def _reps_sheet(sheet, data):
         "Vendedor",
         "Região",
         "Canal",
-        "Vendas líquidas com meta",
-        "Vendas líquidas sem meta",
+        "Venda líquida com meta",
+        "Venda líquida sem meta",
         "Meta",
         "Atingimento",
         "Diferença para a meta",
@@ -91,7 +94,7 @@ def _differences_sheet(sheet, data):
     lines = [
         [
             (line.deal, None, "sem negócio"),
-            (line.invoice, None, "sem nota fiscal"),
+            (line.invoice, None, NO_INVOICE),
             (line.rep,),
             (line.reason,),
             (line.amount, "money"),
