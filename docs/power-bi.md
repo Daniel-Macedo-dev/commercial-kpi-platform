@@ -48,9 +48,8 @@ A rule of severity 3 stops the build; rules of severity 1 and 2 are only shown.
 Python standard library only. The pages the report must have are listed by their displayed name, in their order, in
 `EXPECTED_PAGES`, in the script: adding, renaming, moving or removing a page means changing that list.
 
-The one `.pbix` that Git may hold is `powerbi/download/commercial-kpi.pbix`, the report to download with its data (see
-[its README](../powerbi/download/README.md)). It is saved by hand in Power BI Desktop, and the script does not read
-inside it.
+Git holds no `.pbix` today: Power BI Desktop saves the name of the computer's user inside the file. The script accepts
+only the path `powerbi/download/commercial-kpi.pbix` for one, and does not read inside it.
 
 A form the script does not understand is reported as a problem, never skipped. This includes report-level
 measures, visual calculations and TMDL objects with expressions it does not read. If Power BI Desktop starts
