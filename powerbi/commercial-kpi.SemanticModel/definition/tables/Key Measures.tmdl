@@ -1,4 +1,4 @@
-table Measures
+table 'Key Measures'
 
 	/// Sum of units times unit price on the valid invoice lines
 	measure 'Gross Sales' = CALCULATE(SUM(fct_invoice_line[gross_amount]), KEEPFILTERS(fct_invoice_line[status] = "valid"))
@@ -335,7 +335,7 @@ table Measures
 		summarizeBy: none
 		sourceColumn: placeholder
 
-	partition Measures = m
+	partition 'Key Measures' = m
 		mode: import
 		source =
 				let

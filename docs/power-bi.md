@@ -114,7 +114,7 @@ The model imports the `marts` tables of the [warehouse](warehouse.md), with the 
 | `fct_invoice_line`, `fct_return_line`, `fct_target_month`, `fct_opportunity`, `fct_crm_erp_match`, `fct_month_close` | The facts |
 | `fct_quality_check` | Only the rows of the last run and of the last published run |
 | `Chart Month` | One row per month, for the axis of the monthly chart. No relationship |
-| `Measures` | Every business measure. `Products` stays on `dim_product` |
+| `Key Measures` | Every business measure. `Products` stays on `dim_product` |
 
 Relationships are one to many and filter in one direction:
 

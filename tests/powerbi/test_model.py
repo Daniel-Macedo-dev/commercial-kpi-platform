@@ -40,7 +40,7 @@ COLUMNS = {
     "fct_quality_check": dict(run_id=INT, check_code=STR, subject=STR, severity=STR, expected=DEC, found=DEC,
                               status=STR, detail=STR, run_status=STR, as_of=DAY, started_at=DAY, is_latest_run=BOOL),
 }
-OTHER_TABLES = {"Chart Month": dict(month_start=DAY, month_label=STR), "Measures": dict(placeholder=STR)}
+OTHER_TABLES = {"Chart Month": dict(month_start=DAY, month_label=STR), "Key Measures": dict(placeholder=STR)}
 
 # (many side, one side)
 RELATIONSHIPS = {
@@ -99,6 +99,13 @@ def test_tables_columns_and_types():
     assert found == COLUMNS | OTHER_TABLES
 
 
+def test_no_table_has_the_reserved_name_measures():
+    # Power BI Desktop refuses to open a project with a table of this name.
+    names = [table.name for table in nodes("table")]
+    assert names
+    assert not [name for name in names if name.strip().casefold() == "measures"]
+
+
 def test_relationships_are_the_listed_ones_one_to_many_in_one_direction():
     found = []
     for node in nodes("relationship"):
@@ -135,7 +142,7 @@ def test_each_measure_exists_once_with_format_description_and_folder():
     for name in MEASURES:
         assert len(found.get(name.casefold(), [])) == 1, name
         ((table, written, described),) = found[name.casefold()]
-        assert table == "Measures", name
+        assert table == "Key Measures", name
         assert written.get("formatString"), name
         assert written.get("displayFolder"), name
         assert described, name

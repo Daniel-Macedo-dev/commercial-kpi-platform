@@ -9,7 +9,7 @@ model Model
 
 annotation __PBI_TimeIntelligenceEnabled = 0
 
-annotation PBI_QueryOrder = ["dim_date","dim_product_line","dim_product","dim_sales_rep","fct_invoice_line","fct_return_line","fct_target_month","fct_opportunity","fct_crm_erp_match","fct_month_close","fct_quality_check","Chart Month","Measures","Server","Database"]
+annotation PBI_QueryOrder = ["dim_date","dim_product_line","dim_product","dim_sales_rep","fct_invoice_line","fct_return_line","fct_target_month","fct_opportunity","fct_crm_erp_match","fct_month_close","fct_quality_check","Chart Month","Key Measures","Server","Database"]
 
 annotation PBI_ProTooling = ["DevMode"]
 
@@ -25,5 +25,5 @@ ref table fct_crm_erp_match
 ref table fct_month_close
 ref table fct_quality_check
 ref table 'Chart Month'
-ref table Measures
+ref table 'Key Measures'
 
