@@ -2,8 +2,7 @@
 
 A simulator writes the data of the CRM, the ERP and the target workbook. It can plant known faults in it, and it
 records the right answer in a truth file, so that tests can prove that the numbers are right and that every planted
-fault was found. All data is fictitious. These documents define how the platform must behave; much of it is not
-built yet.
+fault was found. All data is fictitious.
 
 ## Faults
 

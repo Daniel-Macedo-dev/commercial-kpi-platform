@@ -1,8 +1,7 @@
 # Sources
 
 The platform reads three simulated systems: a CRM (through an API), an ERP (CSV files) and a target workbook
-(Excel). All their data is fictitious. These documents define how the platform must behave; much of it is not built
-yet.
+(Excel). All their data is fictitious.
 
 The columns, types, keys, allowed values and row rules of each source are in the files of
 [`contracts/`](../contracts). Those files are the authority. This page explains them.
