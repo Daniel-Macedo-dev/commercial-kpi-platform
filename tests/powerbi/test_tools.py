@@ -59,6 +59,12 @@ def test_a_model_that_was_not_opened_never_passes():
     assert not check.model_was_analyzed("")
 
 
+def test_git_keeps_the_bytes_of_a_workbook():
+    command = ["git", "check-attr", "text", "--", "powerbi/what_if_targets.xlsx"]
+    done = subprocess.run(command, cwd=p.REPOSITORY, capture_output=True, text=True, check=True)
+    assert done.stdout.strip().endswith(": text: unset"), done.stdout
+
+
 @pytest.fixture
 def root(tmp_path):
     return p.copy_project(tmp_path)

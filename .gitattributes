@@ -4,6 +4,7 @@ powerbi/**/*.png binary
 powerbi/**/*.jpg binary
 powerbi/**/*.jpeg binary
 powerbi/**/*.gif binary
+powerbi/**/*.xlsx binary
 
 # Files of this folder that Power BI Desktop does not write
 powerbi/check.py text eol=lf
