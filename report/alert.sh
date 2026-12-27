@@ -13,6 +13,10 @@ failure="${FAILURE_TEXT:-}"
 # An unset variable must not end the script before the Issue is written.
 result="${RUN_RESULT:-}"
 run_url="${RUN_URL:-}"
+run_line=""
+if [[ -n "$run_url" ]]; then
+    run_line=$'\n\n'"Run: $run_url"
+fi
 
 # No filter flag: --search and --label are both answered by the search index, which is late, and a late answer
 # would open a second Issue. So list the open Issues and pick the label here.
@@ -25,7 +29,7 @@ if [[ "$result" == "success" ]]; then
         if [[ -n "$as_of" ]]; then
             body+=$'\n\n'"as_of: $as_of"
         fi
-        body+=$'\n\n'"Run: $run_url"
+        body+="$run_line"
         gh issue comment "$number" --body-file - <<<"$body"
         gh issue close "$number"
     fi
@@ -42,7 +46,7 @@ fi
 if [[ -n "$failure" ]]; then
     body+=$'\n\n'"$failure"
 fi
-body+=$'\n\n'"Run: $run_url"
+body+="$run_line"
 
 if [[ -n "$number" ]]; then
     gh issue comment "$number" --body-file - <<<"$body"

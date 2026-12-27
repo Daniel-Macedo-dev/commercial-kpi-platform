@@ -8,7 +8,7 @@ import openpyxl
 import pytest
 from openpyxl.utils import get_column_letter, range_boundaries
 
-from pipeline.labels import REASONS
+from pipeline.labels import REASONS, TERMS
 from report.data import CheckLine, DifferenceLine, RepLine, ReportData, SummaryLine
 from report.workbook import write_workbook
 
@@ -153,16 +153,13 @@ def test_resumo_shows_the_dates_and_that_the_data_is_fictitious(tmp_path):
 def test_vendedores_has_the_column_titles_of_the_project(tmp_path):
     sheet = open_report(tmp_path)["Vendedores"]
 
+    terms = ("net_sales_with_target", "net_sales_without_target", "target", "achievement", "gap_to_target")
     assert [cell.value for cell in sheet[header_row(sheet)]] == [
         "Código",
         "Vendedor",
         "Região",
         "Canal",
-        "Venda líquida com meta",
-        "Venda líquida sem meta",
-        "Meta",
-        "Atingimento",
-        "Diferença para a meta",
+        *[TERMS[term]["pt"] for term in terms],
     ]
 
 
