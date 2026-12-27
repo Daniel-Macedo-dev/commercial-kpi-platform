@@ -52,8 +52,12 @@ A form the script does not understand is reported as a problem, never skipped. T
 measures, visual calculations and TMDL objects with expressions it does not read. If Power BI Desktop starts
 writing one of them, the script has to learn it.
 
-A password is a value given to a name that holds `password`, `passwd` or `pwd`, such as a parameter
-`DbPassword` or a JSON key `userPassword`; a measure or column whose name only mentions one is not. A `.xlsx`
+A password is a fixed, non-empty text given to a name that holds `password`, `passwd` or `pwd`: a parameter such
+as `DbPassword`, an annotation, a JSON key such as `userPassword` (also in JSON written inside a text), a Power
+Query record field or step, or a `name=value` or `name: value` pair inside a text, such as a connection string.
+A password inside an address (`://user:password@`) is refused too. A name alone is not a password, and neither is
+`""`, `null`, `false`, nothing, or an expression that computes the value; for a measure or calculated column, a
+number is not one either. In a `///` description and in a `.md` file only `name=value` is read. A `.xlsx`
 file is opened and its XML parts get the local path, server and password checks. A damaged workbook, a part
 that is not XML or an image, and any other binary file are reported.
 

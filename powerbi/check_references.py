@@ -95,20 +95,37 @@ CONNECTION = re.compile(
 )
 URL = re.compile(r"\bhttps?://[^\s\"']+")
 LOCAL_PATH = re.compile(r"(?<![A-Za-z0-9_])[A-Za-z]:[\\/]|(?<![\\\w])\\\\[A-Za-z0-9][\w.$-]*|/home/|/Users/")
-PASSWORD_NAME = re.compile(r"(?i)password|passwd|pwd")
-# A name that holds such a word, with anything before or after it, and the value given to it, on this line or the
-# next. The second form is a password inside a URL.
-PASSWORD = re.compile(
-    rf"(?i)(?:{PASSWORD_NAME.pattern[4:]})(?:[\w .-]*[\"']|\w*)\]?(?:\s*=\s*(?:```\s*)?|[ \t]*:[ \t]*)(?P<value>\S)"
-    r"|://[^/\s\"':]+:[^/\s\"'@]+@"
+
+# A password is a fixed text given to a name that holds one of these words. The names and values are found first,
+# by the form of each file; is_password alone decides.
+PASSWORD_WORDS = "password|passwd|pwd"
+PASSWORD_NAME = re.compile(PASSWORD_WORDS, re.IGNORECASE)
+# "name=value" or "name: value" inside a text. A quoted name may go on after the word, up to its closing quote.
+PAIR = re.compile(
+    rf"(?P<name>(?:{PASSWORD_WORDS})(?:[^\"'=:;\n]*[\"']|\w*(?:[.-]\w+)*))\]?"
+    r"(?P<separator>\s*=\s*|[ \t]*:[ \t]*)"
+    r"(?P<value>\"(?:[^\"\n]|\"\")*\"|'[^'\n]*'|[\"']|[^\s;]*)",
+    re.IGNORECASE,
+)
+CONNECTION_KEY = re.compile(r"[\w .:-]*")  # what may stand before "=" between two ";" of a connection string
+URL_PASSWORD = re.compile(r"://[^/\s\"':]+:[^/\s\"'@]+@")
+# DAX and Power Query, only as far as it takes to tell names, texts and comments apart.
+CODE_TOKEN = re.compile(
+    r"""(?P<comment>//[^\n]*|--[^\n]*|/\*.*?\*/)
+    |(?P<name>\#"(?:[^"]|"")*"|'(?:[^']|'')*'|[^\W\d]\w*(?:\.\w+)*)
+    |(?P<string>"(?:[^"]|"")*")
+    |(?P<number>\d+(?:\.\d+)?)
+    |(?P<punct><=|>=|<>|=>|\S)""",
+    re.VERBOSE | re.DOTALL,
 )
 
 
 class Node:
     """One line of a TMDL file, with its expression and the lines indented under it."""
 
-    def __init__(self, keyword, name="", expression=None, value=None):
+    def __init__(self, keyword, name="", expression=None, value=None, line=0, expression_line=0):
         self.keyword, self.name, self.expression, self.value = keyword, name, expression, value
+        self.line, self.expression_line = line, expression_line
         self.children = []
 
     def walk(self):
@@ -139,11 +156,11 @@ def parse_tmdl(text, report):
         match = re.match(r"((?:'(?:[^']|'')*'|[^'=:])+?)\s*([=:])\s*(.*)$", body)
         head, separator, rest = match.groups() if match else (body, None, None)
         keyword, _, name = head.partition(" ")
-        node = Node(keyword, unquote(name))
+        node = Node(keyword, unquote(name), line=position)
         if separator == ":":
             node.value = rest
         elif separator == "=":
-            block = []
+            block, first = [], position + 1
             if rest.startswith("```"):
                 while position < len(lines) and lines[position].strip() != "```":
                     block.append(lines[position])
@@ -152,12 +169,15 @@ def parse_tmdl(text, report):
                     report(f"'{head}' opens ``` and never closes it")
                 position += 1
             elif not rest:
+                # The body of a partition source may start one tab deeper than "source"; other bodies, two.
+                body_indent = "\t" * (indent + (1 if keyword == "source" else 2))
                 while position < len(lines) and (
-                    not lines[position].strip() or lines[position].startswith("\t" * (indent + 2))
+                    not lines[position].strip() or lines[position].startswith(body_indent)
                 ):
                     block.append(lines[position])
                     position += 1
             node.expression = "\n".join(block) if block else rest
+            node.expression_line = first if block else node.line
         while stack[-1][0] >= indent:
             stack.pop()
         stack[-1][1].children.append(node)
@@ -479,13 +499,159 @@ def json_strings(node, key=""):
         yield key, node
 
 
-def check_passwords(text, report):
-    for match in PASSWORD.finditer(text):
-        before = text[text.rfind("\n", 0, match.start()) + 1 : match.start()]
-        # The name of a measure or column may mention a password: only a fixed text given to it is one.
-        if re.match(r"\s*(?:measure|column)\s", before) and match["value"] not in ('"', None):
+def is_password(name, value):
+    """The one decision: value is the fixed text given to name, or "" when there is none."""
+    return bool(value) and PASSWORD_NAME.search(name) is not None
+
+
+def written_value(text):
+    """The fixed text in a value written as is: "" for nothing, empty quotes, null, false and empty brackets."""
+    if len(text) > 1 and text[0] in "\"'":
+        return text[1:-1]
+    bare = text.rstrip(",")
+    return "" if bare in ("{}", "[]") or bare.rstrip(")]}").lower() in ("", "null", "false") else bare
+
+
+def text_pairs(text, colon):
+    """Offset, name and value of the pairs inside a text. Prose is read only for "name=value" (colon=False)."""
+    for match in PAIR.finditer(text):
+        if colon or "=" in match["separator"]:
+            yield match.start(), match["name"], written_value(match["value"])
+    if ";" in text:  # a connection string, where a name may be of several words
+        offset = 0
+        for segment in text.split(";"):
+            name, separator, value = segment.partition("=")
+            name = name.rsplit("\n", 1)[-1]
+            if separator and CONNECTION_KEY.fullmatch(name):
+                yield offset, name, written_value(value.strip())
+            offset += len(segment) + 1
+
+
+def embedded_json(text):
+    """The object or list that a text holds as JSON, or None."""
+    if not text.lstrip().startswith(("{", "[")):
+        return None
+    try:
+        return json.loads(text)
+    except ValueError:
+        return None
+
+
+def text_passwords(text, colon=True):
+    """Offsets of the passwords inside a text."""
+    data = embedded_json(text)
+    if data is not None:
+        if any(True for _ in json_passwords(data)):
+            yield 0
+        return
+    for match in URL_PASSWORD.finditer(text):
+        yield match.start()
+    for offset, name, value in text_pairs(text, colon):
+        if is_password(name, value):
+            yield offset
+
+
+def holds_value(node):
+    if isinstance(node, (dict, list)):
+        return any(map(holds_value, node.values() if isinstance(node, dict) else node))
+    return node is not None and node is not False and node != ""
+
+
+def json_passwords(node, key=""):
+    """For each password in a JSON value, the key it is under and whether that key is its name."""
+    if isinstance(node, dict):
+        for name, value in node.items():
+            if is_password(name, holds_value(value)):
+                yield name, True
+            yield from json_passwords(value, name)
+    elif isinstance(node, list):
+        for value in node:
+            yield from json_passwords(value, key)
+    elif isinstance(node, str) and any(True for _ in text_passwords(node)):
+        yield key, False
+
+
+def code_tokens(expression):
+    return [(match.lastgroup, match.group(), match.start()) for match in CODE_TOKEN.finditer(expression)]
+
+
+def string_text(token):
+    return token[1:-1].replace('""', '"')
+
+
+def fixed_text(tokens):
+    """The text that an expression starts with, written in it: literals joined by "&", a number or true."""
+    parts, expects_value = [], True
+    for kind, text, _ in tokens:
+        if kind == "comment" or text in ("(", "{"):  # the first item of a list counts
             continue
-        report(f"line {text.count(chr(10), 0, match.start()) + 1} holds a password")
+        if expects_value and kind == "string":
+            parts.append(string_text(text))
+        elif expects_value and not parts and (kind == "number" or text.lower() == "true"):
+            return text
+        elif expects_value or text not in ("&", ")"):
+            break
+        expects_value = text == "&"
+    return "".join(parts)
+
+
+def declared_value(expression, dax):
+    """The fixed text given to a declaration. A DAX expression that computes something, a number included, is none."""
+    tokens = code_tokens(expression)
+    if dax and not all(kind in ("string", "comment") or text in ("(", ")", "&") for kind, text, _ in tokens):
+        return ""
+    return fixed_text(tokens)
+
+
+def code_passwords(expression):
+    """Offsets of the passwords in DAX or Power Query: record fields, steps, variables, texts and comments."""
+    tokens = code_tokens(expression)
+    for i, (kind, text, offset) in enumerate(tokens):
+        if text == "=":
+            # The words before "=". A column in brackets that is compared has "]" there, so it gives no name.
+            start = i
+            while start and tokens[start - 1][0] == "name":
+                start -= 1
+            name = " ".join(token[1] for token in tokens[start:i])
+            if is_password(name, fixed_text(tokens[i + 1 :])):
+                yield offset
+        piece = None
+        if kind == "comment":
+            piece = text
+        elif kind == "string" and not (i > 1 and tokens[i - 1][1] == "&" and tokens[i - 2][0] == "string"):
+            piece, following = string_text(text), i + 1
+            while following + 1 < len(tokens) and tokens[following][1] == "&" and tokens[following + 1][0] == "string":
+                piece += string_text(tokens[following + 1][1])
+                following += 2
+        if piece is not None:
+            for _ in text_passwords(piece):
+                yield offset
+
+
+def tmdl_passwords(text):
+    """Line numbers of the passwords in a TMDL file."""
+    for number, line in enumerate(text.split("\n"), 1):
+        if line.strip().startswith("///") and any(True for _ in text_passwords(line.strip()[3:], colon=False)):
+            yield number
+    # What cannot be parsed is reported by the check of the model.
+    for parent, node in parse_tmdl(text, lambda message: None).walk():
+        name = node.name or node.keyword
+        source = node.keyword == "source" and parent.keyword == "partition"
+        dax = node.keyword in DAX_KEYWORDS or (source and parent.expression != "m")
+        if node.expression is not None and (dax or source or node.keyword in M_KEYWORDS):
+            if is_password(name, declared_value(node.expression, dax)):
+                yield node.line
+            for offset in code_passwords(node.expression):
+                yield node.expression_line + node.expression.count("\n", 0, offset)
+        elif node.keyword != "partition":  # the "value" of a partition is its type
+            value = (node.expression if node.expression is not None else node.value or "").strip()
+            if is_password(name, written_value(value)) or any(True for _ in text_passwords(value)):
+                yield node.line
+
+
+def check_passwords(text, report, colon=True):
+    for offset in text_passwords(text, colon):
+        report(f"line {text.count(chr(10), 0, offset) + 1} holds a password")
 
 
 def check_connections(strings, report):
@@ -526,6 +692,8 @@ def check_workbook(path, report):
         # Tags and contents apart, so that "&quot;" and the like are read as the characters they stand for.
         pieces = [html.unescape(piece) for piece in re.split("[<>]", text)]
         check_passwords("\n".join(pieces), report_part)
+        if any(embedded_json(piece) is not None and any(True for _ in text_passwords(piece)) for piece in pieces):
+            report_part("holds a password")
         strings = [("", piece) for piece in pieces]
         check_connections(strings, report_part)
         check_paths(strings, report_part)
@@ -546,24 +714,30 @@ def check_content(name, path, tables, problems):
     if "\0" in text:
         report("is a binary file that cannot be checked")
         return
-    check_passwords(text, report)
-
+    unix_text = text.replace("\r\n", "\n")
     strings = [("", line) for line in text.splitlines()]
+    parsed = False
     if path.suffix in JSON_SUFFIXES or path.name == ".platform":
         try:
             data = json.loads(text)
         except ValueError as error:
             report(f"cannot be read as JSON: {error}")
         else:
+            parsed = True
             strings = list(json_strings(data))
             if ".Report/definition" in name:
                 if path.name == "reportExtensions.json":
                     report("has report-level measures, which cannot be checked")
                 check_report_json(data, tables, report)
-            for key, value in strings:
-                if PASSWORD_NAME.search(key) and value.strip():
-                    report(f"holds a password under the key '{key}'")
+            for key, named in json_passwords(data):
+                under = f" under the key '{key}'" if key else ""
+                report(f"holds a password{under}" if named else f"holds a password in a text{under}")
             check_connections(strings, report)
+    if path.suffix.lower() == ".tmdl":
+        for number in tmdl_passwords(unix_text):
+            report(f"line {number} holds a password")
+    elif not parsed:
+        check_passwords(unix_text, report, colon=path.suffix.lower() != ".md")
     check_paths(strings, report)
 
 

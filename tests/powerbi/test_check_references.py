@@ -8,6 +8,7 @@ import zipfile
 import pytest
 from openpyxl import Workbook
 
+from tests.powerbi import ordinary_model
 from tests.powerbi import project as p
 
 spec = importlib.util.spec_from_file_location("check_references", p.REPOSITORY / "powerbi" / "check_references.py")
@@ -395,6 +396,191 @@ def test_password_in_the_model(root, capsys, old, new):
 )
 def test_a_mention_of_a_password_is_not_a_password(root, capsys, block):
     p.add_to_table(root, block)
+    assert_passes(root, capsys)
+
+
+@pytest.mark.parametrize(
+    "block",
+    [
+        '\tmeasure Conn = "Server=127.0.0.1;Uid=app;Pwd=s3cret"',
+        '\tcolumn Conn = "Uid=app;Pwd=s3cret"',
+        '\tmeasure Note = "Password: s3cret"',
+        '\tmeasure Conn = "Uid=app;Pwd=" & "s3cret"',
+    ],
+    ids=["measure", "calculated column", "colon", "joined literals"],
+)
+def test_password_inside_a_one_line_measure_or_column(root, capsys, block):
+    p.add_to_table(root, block)
+    assert_fails(root, capsys, "dim_product.tmdl", "password")
+
+
+@pytest.mark.parametrize(
+    "block",
+    [
+        '\tmeasure Conn = "Server=127.0.0.1;Uid=app;Pwd=" & [Products]',
+        "\tcolumn password_reset\n\t\tdataType: string\n\t\tsourceColumn: password_reset\n\n"
+        '\tmeasure Reset = CALCULATE(COUNTROWS(dim_product), dim_product[password_reset] = "yes")',
+    ],
+    ids=["no fixed password", "comparison with a column"],
+)
+def test_dax_that_holds_no_password_passes(root, capsys, block):
+    p.add_to_table(root, block)
+    assert_passes(root, capsys)
+
+
+OTHER_NAMES = [
+    "'Password (prod)'",
+    "'Password/prod'",
+    "'Password & user'",
+    "'Password, prod'",
+    "'Password #1'",
+    "'Senha password'",
+    "'Password do banco é'",
+]
+
+
+@pytest.mark.parametrize("name", OTHER_NAMES)
+def test_password_in_a_parameter_with_any_quoted_name(root, capsys, name):
+    add_expression(root, f'expression {name} = "abc123"{META}')
+    assert_fails(root, capsys, "expressions.tmdl", "password")
+
+
+@pytest.mark.parametrize("name", OTHER_NAMES)
+def test_empty_parameter_with_any_quoted_name_passes(root, capsys, name):
+    add_expression(root, f'expression {name} = ""{META}')
+    assert_passes(root, capsys)
+
+
+def test_password_in_a_step_with_a_quoted_name(root, capsys):
+    add_expression(root, 'expression O =\n\t\tlet\n\t\t\t#"Password (prod)" = "abc"\n\t\tin\n\t\t\t1')
+    assert_fails(root, capsys, "expressions.tmdl", "password")
+
+
+def calculated_table(root, body):
+    head = "table calc\n\n\tcolumn A\n\t\tdataType: string\n\t\tsourceColumn: [A]\n\n"
+    text = f"{head}\tpartition calc = calculated\n\t\tmode: import\n\t\tsource =\n{body}\n"
+    p.write(root, f"{p.MODEL}/tables/calc.tmdl", text)
+
+
+def product_source(root, body):
+    text = p.read(root, p.TABLE)
+    start = text.index("\t\tsource =\n") + len("\t\tsource =\n")
+    end = text.index("\n\tannotation PBI_ResultType")
+    p.write(root, p.TABLE, text[:start] + body + text[end:])
+
+
+@pytest.mark.parametrize("tabs", [3, 4])
+def test_calculated_table_that_uses_a_missing_name(root, capsys, tabs):
+    calculated_table(root, "\t" * tabs + "SUMMARIZE(ghost, ghost[x])")
+    assert_fails(root, capsys, "calc.tmdl", "ghost")
+
+
+@pytest.mark.parametrize("tabs", [3, 4])
+def test_another_server_in_a_source_body(root, capsys, tabs):
+    product_source(root, "\t" * tabs + 'PostgreSQL.Database("db.example.com", "kpi")\n')
+    assert_fails(root, capsys, "dim_product.tmdl", "db.example.com")
+
+
+def test_right_query_with_three_tabs_passes(root, capsys):
+    lines = [
+        "\t\t\tlet",
+        "\t\t\t\tSource = PostgreSQL.Database(Server, Database),",
+        '\t\t\t\tD = Source{[Schema = "marts", Item = "dim_product"]}[Data]',
+        "\t\t\tin",
+        "\t\t\t\tD",
+    ]
+    product_source(root, "\n".join(lines) + "\n")
+    assert_passes(root, capsys)
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        f'expression DbPassword = ""{META}',
+        'expression DbPassword = ""',
+        "expression DbPassword =\n\tlineageTag: 11111111-0000-0000-0000-000000000001",
+        "expression DbPassword = null",
+        'expression O = "Server=127.0.0.1;Uid=app;Pwd=;"',
+        'expression O = "Server=127.0.0.1;Uid=app;Pwd="',
+        'expression O = [Password = ""]',
+    ],
+    ids=["meta", "no meta", "nothing", "null", "empty pair", "empty last pair", "empty record field"],
+)
+def test_an_empty_password_passes(root, capsys, text):
+    add_expression(root, text)
+    assert_passes(root, capsys)
+
+
+@pytest.mark.parametrize("value", ["", None, False, [], {"value": ""}])
+def test_an_empty_password_key_in_json_passes(root, capsys, value):
+    p.change_json(root, p.CARD, lambda data: data.update(userPassword=value))
+    assert_passes(root, capsys)
+
+
+@pytest.mark.parametrize("value", [123456, True, ["abc"]])
+def test_a_password_key_in_json_that_is_not_a_text(root, capsys, value):
+    p.change_json(root, p.CARD, lambda data: data.update(password=value))
+    assert_fails(root, capsys, "visual.json", "password")
+
+
+def test_prose_with_a_colon_in_a_description_passes(root, capsys):
+    p.add_to_table(root, "\t/// Users without a password: see the wiki\n\tmeasure Ok = 1")
+    assert_passes(root, capsys)
+
+
+def test_prose_with_a_colon_in_a_markdown_file_passes(root, capsys):
+    p.write(root, "powerbi/checks.md", "# Checks\n\nDatabase password: Desktop asks for it once.\n")
+    assert_passes(root, capsys)
+
+
+def test_password_pair_in_a_description_or_a_markdown_file(root, capsys):
+    p.add_to_table(root, "\t/// Connect with Pwd=abc123\n\tmeasure Ok = 1")
+    assert_fails(root, capsys, "dim_product.tmdl", "password")
+    p.write(root, "powerbi/checks.md", "Connect with Pwd=abc123\n")
+    assert_fails(root, capsys, "checks.md", "password")
+
+
+def test_password_with_a_colon_in_a_text_box(root, capsys):
+    p.change_json(root, p.CARD, lambda data: data.update(altText="Password: abc123"))
+    assert_fails(root, capsys, "visual.json", "password")
+
+
+@pytest.mark.parametrize(
+    "value",
+    ['{"password": "abc"}', '[{"a": {"userPwd": "abc"}}]', '{"a": "{\\"password\\": \\"abc\\"}"}'],
+    ids=["object", "list", "twice"],
+)
+def test_password_in_json_inside_a_string(root, capsys, value):
+    p.change_json(root, p.CARD, lambda data: data.update(config=value))
+    assert_fails(root, capsys, "visual.json", "password")
+
+
+def test_empty_password_in_json_inside_a_string_passes(root, capsys):
+    p.change_json(root, p.CARD, lambda data: data.update(config='{"password": ""}'))
+    assert_passes(root, capsys)
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        "expression DbPassword = 12345",
+        "expression O = [Password = 12345]",
+        'expression Passwords = {"abc", "def"}',
+        'expression O = [Passwords = {"abc"}]',
+        'expression DbPassword = "abc" & Server',
+        'expression O = let a = 1 // Password: abc\n\t\tin a',
+        'expression O = "Server=127.0.0.1;Password of the database=abc"',
+        'expression O = "https://app:abc@127.0.0.1/"',
+        "annotation DbPassword = abc123",
+    ],
+)
+def test_other_forms_of_password_are_still_caught(root, capsys, text):
+    add_expression(root, text)
+    assert_fails(root, capsys, "expressions.tmdl", "password")
+
+
+def test_a_model_with_the_ordinary_features_of_desktop_passes(root, capsys):
+    ordinary_model.plant(root)
     assert_passes(root, capsys)
 
 
