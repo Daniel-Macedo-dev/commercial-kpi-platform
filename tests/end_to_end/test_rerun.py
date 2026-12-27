@@ -4,6 +4,7 @@ import contextlib
 import os
 import signal
 import subprocess
+import threading
 import time
 
 import pytest
@@ -46,14 +47,14 @@ def kill_tree(process):
 
 
 @contextlib.contextmanager
-def stopped_at(connection, table, landing, url):
+def stopped_at(connection, table, landing, url, output=subprocess.DEVNULL):
     """A run that waits for ``table``, which the test holds: the load for a raw table, the build for a seed."""
     with db.connect() as holder:
         holder.execute(f"lock table {table} in access exclusive mode")
         process = subprocess.Popen(
             command(landing, url, AS_OF),
             cwd=ROOT,
-            stdout=subprocess.DEVNULL,
+            stdout=output,
             stderr=subprocess.DEVNULL,
             start_new_session=os.name != "nt",
         )
@@ -66,7 +67,8 @@ def stopped_at(connection, table, landing, url):
                 time.sleep(0.2)
             yield process
         finally:
-            kill_tree(process)
+            with contextlib.suppress(ProcessLookupError):  # Nothing of it is left.
+                kill_tree(process)
             holder.rollback()
 
 
@@ -80,6 +82,25 @@ def test_after_a_killed_run_the_next_one_publishes_the_right_numbers(published, 
         assert second.returncode == 1, second.stdout + second.stderr
         assert "Another run is working" in second.stderr
 
+    assert_next_run_publishes(connection, landing, url, before)
+
+
+def test_dbt_ends_when_only_the_run_that_started_it_is_killed(published):
+    connection, landing, url = published
+    before = marts(connection)
+
+    with stopped_at(connection, "reference.products", landing, url, output=subprocess.PIPE) as process:
+        # dbt writes to the same pipe, so the pipe ends only when dbt is gone too.
+        reader = threading.Thread(target=process.stdout.read, daemon=True)
+        reader.start()
+        process.kill()
+        reader.join(timeout=20)
+        assert not reader.is_alive(), "dbt is still running"
+
+    assert_next_run_publishes(connection, landing, url, before)
+
+
+def assert_next_run_publishes(connection, landing, url, before):
     # The server drops the lock of the killed process when it sees that the connection is gone.
     deadline = time.monotonic() + 60
     while connection.execute("select count(*) from pg_locks where locktype = 'advisory'").fetchone()[0]:

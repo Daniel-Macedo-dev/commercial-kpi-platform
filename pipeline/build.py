@@ -19,6 +19,27 @@ from pipeline.schema import apply_ddl
 
 WAREHOUSE = Path(__file__).resolve().parents[1] / "warehouse"
 
+# Starts dbt so that it ends with the process that started it: its input is a pipe that only that process can write to,
+# so the end of the pipe means that the process is gone. A dbt left alone would write into marts_build during the next
+# run. The pipe is moved away from input 0, where a waiting read would hold up others that look at the input.
+WATCHED_DBT = """
+import os, runpy, threading
+
+pipe = os.dup(0)
+nothing = os.open(os.devnull, os.O_RDONLY)
+os.dup2(nothing, 0)
+os.close(nothing)
+
+
+def end_with_the_starter():
+    os.read(pipe, 1)
+    os._exit(1)
+
+
+threading.Thread(target=end_with_the_starter, daemon=True).start()
+runpy.run_module("dbt.cli.main", run_name="__main__", alter_sys=True)
+"""
+
 
 def dbt_environment():
     """The environment of dbt: it names the database that publication uses."""
@@ -112,7 +133,7 @@ def run_dbt_build(project_dir, as_of=None, target=None, unit_tests=True):
 
     The project stops the build when it gets no ``as_of``.
     """
-    command = [sys.executable, "-m", "dbt.cli.main", "build"]
+    command = [sys.executable, "-c", WATCHED_DBT, "build"]
     command += ["--project-dir", str(project_dir), "--profiles-dir", str(project_dir)]
     if target is not None:
         command += ["--target-path", str(target)]
@@ -124,7 +145,12 @@ def run_dbt_build(project_dir, as_of=None, target=None, unit_tests=True):
         command += ["--exclude-resource-type", "unit_test"]
     if as_of is not None:
         command += ["--vars", json.dumps({"as_of": as_of.isoformat()})]
-    return subprocess.call(command, env=dbt_environment())
+    read_end, write_end = os.pipe()  # Neither is inherited, except the one given as input.
+    try:
+        return subprocess.call(command, env=dbt_environment(), stdin=read_end)
+    finally:
+        os.close(read_end)
+        os.close(write_end)
 
 
 def main(argv=None):
