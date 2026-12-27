@@ -2,28 +2,46 @@
 
     python tests/powerbi/make_what_if_workbook.py
 
-The amounts are official 2026 targets of the simulated data raised by round amounts; an empty cell is no target.
+The amounts are every official 2026 target of the simulated data raised by the same percentage. A rep and product line
+without a target keeps its 12 cells empty, which shows that an empty cell is allowed.
 """
 
 import io
+import sys
 import zipfile
-from datetime import datetime
+from datetime import date, datetime
+from decimal import ROUND_HALF_UP, Decimal
 from pathlib import Path
 
 from openpyxl import Workbook
 
-WORKBOOK = Path(__file__).resolve().parents[2] / "powerbi" / "what_if_targets.xlsx"
-MONTHS = [f"2026-{month:02d}" for month in range(1, 13)]
-FIXED_TIME = datetime(2026, 1, 1)
+REPOSITORY = Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(REPOSITORY))  # run as a script, only this folder is on the path
 
-# rep, product line, {month number: amount}
-ROWS = [
-    ("R01", "MEDICAL_DEVICES", {1: 12130, 2: 12130, 3: 12130, 4: 12130, 5: 12130, 6: 12130, 7: 11573.5, 8: 11573.5}),
-    ("R01", "HOSPITAL_SOLUTIONS", {3: 13205, 4: 13205, 9: 12569.75, 10: 12569.75}),
-    ("R02", "MEDICAL_DEVICES", {1: 12025, 2: 12025, 3: 12025, 4: 12025, 11: 11473.75, 12: 11473.75}),
-    ("R16", "MEDICAL_DEVICES", {3: 2500, 4: 2500, 5: 2500}),
-    ("R16", "HOSPITAL_SOLUTIONS", {3: 1600, 4: 1600}),
-]
+from simulator.build import build_world, parse_faults  # noqa: E402
+from simulator.targets_file import target_cells, target_versions  # noqa: E402
+
+WORKBOOK = REPOSITORY / "powerbi" / "what_if_targets.xlsx"
+YEAR = 2026
+MONTHS = [f"{YEAR}-{month:02d}" for month in range(1, 13)]
+FIXED_TIME = datetime(2026, 1, 1)
+# The simulated data of the README commands: the defaults of `python -m simulator`, with `--faults all`.
+SEED = 42
+AS_OF = date(2026, 12, 21)
+FAULTS = "all"
+RAISE = Decimal("1.10")  # every target 10% higher
+
+
+def official_targets() -> dict[tuple[str, str], list[Decimal | None]]:
+    """The 12 months of each rep and product line in the latest version of the year's target workbook."""
+    world = build_world(SEED, AS_OF, parse_faults(FAULTS))
+    latest = max(version for version, _ in target_versions(world, YEAR))
+    return target_cells(world, YEAR, latest)
+
+
+def raised(amount: Decimal | None) -> float | None:
+    # A float, which is what a cell of the saved workbook gives back.
+    return None if amount is None else float((amount * RAISE).quantize(Decimal("0.01"), ROUND_HALF_UP))
 
 
 def build() -> Workbook:
@@ -31,8 +49,8 @@ def build() -> Workbook:
     sheet = book.active
     sheet.title = "WhatIf"
     sheet.append(["sales_rep_code", "product_line_code", *MONTHS])
-    for rep, line, amounts in ROWS:
-        sheet.append([rep, line, *(amounts.get(month) for month in range(1, 13))])
+    for (rep, line), months in official_targets().items():
+        sheet.append([rep, line, *map(raised, months)])
     sheet.column_dimensions["A"].width = 16
     sheet.column_dimensions["B"].width = 22
     book.properties.creator = "commercial-kpi"
