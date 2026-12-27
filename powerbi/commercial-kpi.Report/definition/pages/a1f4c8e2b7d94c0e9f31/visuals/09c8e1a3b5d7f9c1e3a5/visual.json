@@ -1,7 +1,14 @@
 {
   "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/visualContainer/2.11.0/schema.json",
   "name": "09c8e1a3b5d7f9c1e3a5",
-  "position": { "x": 1136, "y": 400, "z": 9000, "height": 616, "width": 752, "tabOrder": 9000 },
+  "position": {
+    "x": 1096,
+    "y": 400,
+    "z": 9000,
+    "height": 616,
+    "width": 792,
+    "tabOrder": 9000
+  },
   "visual": {
     "visualType": "tableEx",
     "query": {
@@ -9,49 +16,106 @@
         "Values": {
           "projections": [
             {
-              "field": { "Column": { "Expression": { "SourceRef": { "Entity": "dim_sales_rep" } }, "Property": "name" } },
+              "field": {
+                "Column": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "dim_sales_rep"
+                    }
+                  },
+                  "Property": "name"
+                }
+              },
               "queryRef": "dim_sales_rep.name",
               "nativeQueryRef": "name",
               "displayName": "Vendedor"
             },
             {
-              "field": { "Measure": { "Expression": { "SourceRef": { "Entity": "Key Measures" } }, "Property": "Net Sales With Target" } },
+              "field": {
+                "Measure": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "Key Measures"
+                    }
+                  },
+                  "Property": "Net Sales"
+                }
+              },
+              "queryRef": "Key Measures.Net Sales",
+              "nativeQueryRef": "Net Sales",
+              "displayName": "Vendas"
+            },
+            {
+              "field": {
+                "Measure": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "Key Measures"
+                    }
+                  },
+                  "Property": "Net Sales With Target"
+                }
+              },
               "queryRef": "Key Measures.Net Sales With Target",
               "nativeQueryRef": "Net Sales With Target",
               "displayName": "Com meta"
             },
             {
-              "field": { "Measure": { "Expression": { "SourceRef": { "Entity": "Key Measures" } }, "Property": "Net Sales Without Target" } },
-              "queryRef": "Key Measures.Net Sales Without Target",
-              "nativeQueryRef": "Net Sales Without Target",
-              "displayName": "Sem meta"
-            },
-            {
-              "field": { "Measure": { "Expression": { "SourceRef": { "Entity": "Key Measures" } }, "Property": "Product Net Sales" } },
-              "queryRef": "Key Measures.Product Net Sales",
-              "nativeQueryRef": "Product Net Sales",
-              "displayName": "Do produto"
-            },
-            {
-              "field": { "Measure": { "Expression": { "SourceRef": { "Entity": "Key Measures" } }, "Property": "Target" } },
+              "field": {
+                "Measure": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "Key Measures"
+                    }
+                  },
+                  "Property": "Target"
+                }
+              },
               "queryRef": "Key Measures.Target",
               "nativeQueryRef": "Target",
               "displayName": "Meta"
             },
             {
-              "field": { "Measure": { "Expression": { "SourceRef": { "Entity": "Key Measures" } }, "Property": "Achievement" } },
+              "field": {
+                "Measure": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "Key Measures"
+                    }
+                  },
+                  "Property": "Achievement"
+                }
+              },
               "queryRef": "Key Measures.Achievement",
               "nativeQueryRef": "Achievement",
               "displayName": "Atingimento"
             },
             {
-              "field": { "Measure": { "Expression": { "SourceRef": { "Entity": "Key Measures" } }, "Property": "Gap Signed" } },
+              "field": {
+                "Measure": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "Key Measures"
+                    }
+                  },
+                  "Property": "Gap Signed"
+                }
+              },
               "queryRef": "Key Measures.Gap Signed",
               "nativeQueryRef": "Gap Signed",
               "displayName": "Diferença"
             },
             {
-              "field": { "Measure": { "Expression": { "SourceRef": { "Entity": "Key Measures" } }, "Property": "Rep Status" } },
+              "field": {
+                "Measure": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "Key Measures"
+                    }
+                  },
+                  "Property": "Rep Status"
+                }
+              },
               "queryRef": "Key Measures.Rep Status",
               "nativeQueryRef": "Rep Status",
               "displayName": "Situação"
@@ -62,13 +126,82 @@
       "sortDefinition": {
         "sort": [
           {
-            "field": { "Measure": { "Expression": { "SourceRef": { "Entity": "Key Measures" } }, "Property": "Gap Signed" } },
+            "field": {
+              "Measure": {
+                "Expression": {
+                  "SourceRef": {
+                    "Entity": "Key Measures"
+                  }
+                },
+                "Property": "Gap Signed"
+              }
+            },
             "direction": "Ascending"
+          },
+          {
+            "field": {
+              "Measure": {
+                "Expression": {
+                  "SourceRef": {
+                    "Entity": "Key Measures"
+                  }
+                },
+                "Property": "Net Sales"
+              }
+            },
+            "direction": "Descending"
           }
         ]
       }
     },
     "objects": {
+      "columnFormatting": [
+        {
+          "properties": {
+            "alignment": { "expr": { "Literal": { "Value": "'Right'" } } },
+            "styleHeader": { "expr": { "Literal": { "Value": "true" } } },
+            "styleValues": { "expr": { "Literal": { "Value": "true" } } },
+            "styleTotal": { "expr": { "Literal": { "Value": "true" } } }
+          },
+          "selector": { "metadata": "Key Measures.Net Sales" }
+        },
+        {
+          "properties": {
+            "alignment": { "expr": { "Literal": { "Value": "'Right'" } } },
+            "styleHeader": { "expr": { "Literal": { "Value": "true" } } },
+            "styleValues": { "expr": { "Literal": { "Value": "true" } } },
+            "styleTotal": { "expr": { "Literal": { "Value": "true" } } }
+          },
+          "selector": { "metadata": "Key Measures.Net Sales With Target" }
+        },
+        {
+          "properties": {
+            "alignment": { "expr": { "Literal": { "Value": "'Right'" } } },
+            "styleHeader": { "expr": { "Literal": { "Value": "true" } } },
+            "styleValues": { "expr": { "Literal": { "Value": "true" } } },
+            "styleTotal": { "expr": { "Literal": { "Value": "true" } } }
+          },
+          "selector": { "metadata": "Key Measures.Target" }
+        },
+        {
+          "properties": {
+            "alignment": { "expr": { "Literal": { "Value": "'Right'" } } },
+            "styleHeader": { "expr": { "Literal": { "Value": "true" } } },
+            "styleValues": { "expr": { "Literal": { "Value": "true" } } },
+            "styleTotal": { "expr": { "Literal": { "Value": "true" } } }
+          },
+          "selector": { "metadata": "Key Measures.Achievement" }
+        },
+        {
+          "properties": {
+            "alignment": { "expr": { "Literal": { "Value": "'Right'" } } },
+            "styleHeader": { "expr": { "Literal": { "Value": "true" } } },
+            "styleValues": { "expr": { "Literal": { "Value": "true" } } },
+            "styleTotal": { "expr": { "Literal": { "Value": "true" } } }
+          },
+          "selector": { "metadata": "Key Measures.Gap Signed" }
+        }
+      ],
       "values": [
         {
           "properties": {
@@ -76,13 +209,29 @@
               "solid": {
                 "color": {
                   "expr": {
-                    "Measure": { "Expression": { "SourceRef": { "Entity": "Key Measures" } }, "Property": "Rep Status Color" }
+                    "Measure": {
+                      "Expression": {
+                        "SourceRef": {
+                          "Entity": "Key Measures"
+                        }
+                      },
+                      "Property": "Rep Status Color"
+                    }
                   }
                 }
               }
             }
           },
-          "selector": { "data": [{ "dataViewWildcard": { "matchingOption": 1 } }], "metadata": "Key Measures.Rep Status" }
+          "selector": {
+            "data": [
+              {
+                "dataViewWildcard": {
+                  "matchingOption": 1
+                }
+              }
+            ],
+            "metadata": "Key Measures.Rep Status"
+          }
         }
       ]
     },
@@ -90,15 +239,38 @@
       "title": [
         {
           "properties": {
-            "show": { "expr": { "Literal": { "Value": "true" } } },
-            "text": { "expr": { "Literal": { "Value": "'Vendedores, maior falta primeiro'" } } }
+            "show": {
+              "expr": {
+                "Literal": {
+                  "Value": "true"
+                }
+              }
+            },
+            "text": {
+              "expr": {
+                "Measure": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "Key Measures"
+                    }
+                  },
+                  "Property": "Rep Table Title"
+                }
+              }
+            }
           }
         }
       ],
       "general": [
         {
           "properties": {
-            "altText": { "expr": { "Literal": { "Value": "'Tabela por vendedor com vendas com meta, vendas sem meta, vendas do produto selecionado, meta, atingimento, diferença e situação, da maior falta para a menor'" } } }
+            "altText": {
+              "expr": {
+                "Literal": {
+                  "Value": "'Tabela por vendedor com vendas, vendas com meta, meta, atingimento, diferença e situação, da maior falta para a menor; com um produto selecionado, mostra as vendas do produto, da maior para a menor'"
+                }
+              }
+            }
           }
         }
       ]

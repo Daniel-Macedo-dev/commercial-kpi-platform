@@ -15,7 +15,8 @@ EXPRESSIONS = f"{MODEL}/expressions.tmdl"
 
 
 def copy_project(folder: Path) -> Path:
-    shutil.copytree(REPOSITORY / "powerbi", folder / "powerbi", ignore=shutil.ignore_patterns("__pycache__", ".pbi"))
+    ignored = shutil.ignore_patterns("__pycache__", ".pbi", "*.pbix")  # a test that needs a .pbix writes its own
+    shutil.copytree(REPOSITORY / "powerbi", folder / "powerbi", ignore=ignored)
     return folder
 
 

@@ -15,6 +15,16 @@ table dim_reason
 		lineageTag: ecdfe657-3364-491a-9b06-a3672e38228d
 		summarizeBy: none
 		sourceColumn: reason_pt
+		sortByColumn: reason_order
+
+	/// The place of the reason in the list typed below: the unexplained one is last
+	column reason_order
+		dataType: int64
+		isHidden
+		formatString: 0
+		lineageTag: 5b9e2c71-d083-4a6f-9c14-e7a3b0f8d265
+		summarizeBy: none
+		sourceColumn: reason_order
 
 	partition dim_reason = m
 		mode: import
@@ -31,8 +41,9 @@ table dim_reason
 							{"NO_DEAL", "Nota sem negócio ganho"},
 							{"AMOUNT_DIFFERS", "Valor diferente, motivo desconhecido"}
 						}
-					)
+					),
+					Ordered = Table.AddIndexColumn(Source, "reason_order", 1, 1, Int64.Type)
 				in
-					Source
+					Ordered
 
 	annotation PBI_ResultType = Table

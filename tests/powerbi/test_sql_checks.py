@@ -206,4 +206,21 @@ def test_the_what_if_workbook_has_the_layout():
     march_april = {(row[0], row[1]) for row in rows if row[4] and row[5]}
     assert {("R16", "MEDICAL_DEVICES"), ("R16", "HOSPITAL_SOLUTIONS")} <= march_april
     assert "R01" in {row[0] for row in rows}
-    assert sql_checks.read_workbook(sql_checks.WORKBOOK)[date(2026, 3, 1)][("R16", "MEDICAL_DEVICES")] == 2500
+
+
+def test_the_what_if_workbook_holds_every_official_target_raised_by_the_same_percentage():
+    official = maker.official_targets()
+    header, *rows = cells(load_workbook(sql_checks.WORKBOOK))
+    assert [(row[0], row[1]) for row in rows] == list(official)
+    for row in rows:
+        expected = [None if amount is None else amount * Decimal("1.10") for amount in official[(row[0], row[1])]]
+        for value, amount in zip(row[2:], expected, strict=True):
+            if amount is None:
+                assert value is None, row[:2]
+            else:
+                assert abs(Decimal(str(value)) - amount) <= Decimal("0.005"), row[:2]
+    # The official totals of the simulated data, as in powerbi/checks.md: January, and July after the revision.
+    read = sql_checks.read_workbook(sql_checks.WORKBOOK)
+    for month, total in ((1, Decimal("1289715.00")), (7, Decimal("1225229.25"))):
+        amounts = read[date(2026, month, 1)]
+        assert abs(sum(amounts.values()) - total * Decimal("1.10")) <= len(amounts) * Decimal("0.005"), month
