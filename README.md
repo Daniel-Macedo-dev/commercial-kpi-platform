@@ -15,37 +15,42 @@
 
 ## Capturas do Dashboard
 
-As imagens abaixo mostram o dashboard em português rodando com dados fictícios de amostra.
+As imagens abaixo mostram o dashboard em português rodando com dados fictícios.
 
-### Visão geral do dashboard
+O dashboard tem duas fontes, escolhidas na barra lateral:
 
-KPIs principais, filtros laterais, fonte de dados e sumário executivo com leitura automática da performance comercial.
+- **Data warehouse** (padrão): os dados publicados pelo pipeline no PostgreSQL, com os mesmos números do relatório Excel e da página pública.
+- **Arquivo Excel**: o dataset de exemplo ou o seu próprio `.xlsx`.
 
-![Visão geral do dashboard](assets/screenshot.png)
+### Data warehouse: situação dos dados e indicadores
 
-### Tendência de receita e detalhamento por região/canal
+Meses mostrados (abertos ou fechados), data dos dados, verificações com falha na última execução e os indicadores: venda líquida, meta, atingimento, diferença para a meta, venda sem meta, acumulado do ano, mesmo mês do ano anterior, crescimento, taxa de desconto, devoluções, ticket médio e preço médio por unidade.
 
-Visualização da evolução mensal da receita, comparação entre receita e meta, além da distribuição por região e canal comercial.
+![Data warehouse: situação dos dados e indicadores](assets/screenshot.png)
 
-![Tendência de receita e detalhamento por região e canal](assets/screenshot2.png)
+### Data warehouse: resultados por mês e por região
 
-### Análise por linha de produto e eficiência comercial
+Venda líquida e meta dos 13 meses até o último selecionado, e as tabelas por região, canal, linha de produto e representante.
 
-Gráficos de receita por linha de produto, ranking dos produtos com maior receita e taxa de conversão por canal.
+![Data warehouse: resultados por mês e por região](assets/screenshot2.png)
 
-![Análise por linha de produto e eficiência comercial](assets/screenshot3.png)
+### Data warehouse: CRM contra ERP
 
-### Diagnóstico por dimensão e insights automáticos
+Valor ganho no CRM, valor faturado, a diferença explicada e a sem explicação, a diferença por motivo e as linhas que a formam, com negócio e nota.
 
-Diagnóstico comparando receita, meta, atingimento e gap por dimensão, acompanhado de insights automáticos para apoiar a análise.
+![Data warehouse: CRM contra ERP](assets/screenshot3.png)
 
-![Diagnóstico por dimensão e insights automáticos](assets/screenshot4.png)
+### Data warehouse: fechamento do mês e verificações
 
-### Exportações e dados filtrados
+Venda líquida no fechamento, hoje e a mudança após o fechamento, seguidas de todas as verificações da última execução.
 
-Área de exportação em CSV e tabela com os dados filtrados conforme as seleções feitas no dashboard.
+![Data warehouse: fechamento do mês e verificações](assets/screenshot4.png)
 
-![Exportações e dados filtrados](assets/screenshot5.png)
+### Arquivo Excel
+
+A segunda fonte: indicadores, sumário executivo, gráficos, diagnósticos, insights e exportações do arquivo Excel.
+
+![Modo de arquivo Excel](assets/screenshot5.png)
 
 ---
 
@@ -60,11 +65,21 @@ streamlit run app.py                      # 3. abrir http://localhost:8501
 python -m pytest -v                       # 4. rodar os testes
 ```
 
+Sem o banco de dados, o dashboard abre, informa que o banco não responde e mostra o exemplo em Excel. Para abrir com o data warehouse, siga [docs/running-locally.md](docs/running-locally.md):
+
+```powershell
+docker compose up -d --wait                  # 1. iniciar o PostgreSQL
+python -m simulator --faults all             # 2. escrever os arquivos de origem
+python -m simulator.crm_api --faults all     # 3. iniciar o CRM simulado (deixe rodando)
+python -m pipeline                           # 4. em outro terminal: carregar, verificar e publicar
+streamlit run app.py                         # 5. abrir o dashboard
+```
+
 O que explorar no dashboard:
-- Use os **filtros na barra lateral** para segmentar por período, Região, Canal ou Linha de Produto
-- Leia o **Resumo Executivo** com diagnósticos em cores (verde/amarelo/vermelho)
-- Acesse as abas de **Diagnóstico de Performance** por região, canal e linha de produto
-- Clique nos **botões de exportação** para baixar os dados filtrados como CSV
+- No data warehouse, filtre por **mês, região, canal, representante, linha de produto e produto**
+- Compare o **CRM com o ERP** e veja o motivo de cada diferença
+- No modo Arquivo Excel, leia o **Resumo Executivo** com diagnósticos em cores (verde/amarelo/vermelho)
+- No modo Arquivo Excel, acesse as abas de **Diagnóstico de Performance** e os **botões de exportação** em CSV
 - Envie seu próprio arquivo `.xlsx` pela barra lateral (veja o [esquema esperado](#usando-seu-próprio-arquivo-excel) abaixo)
 
 ---
@@ -102,6 +117,8 @@ Este dashboard transforma uma planilha Excel em uma ferramenta de análise inter
 
 ## O que o Dashboard Analisa
 
+No modo Arquivo Excel:
+
 - **Receita vs. Meta** — performance total e gap para qualquer subconjunto filtrado
 - **% de Atingimento de Meta** — visão geral, por região, por canal e por linha de produto
 - **Taxa de Conversão** — de oportunidade para venda fechada, por canal
@@ -113,15 +130,18 @@ Este dashboard transforma uma planilha Excel em uma ferramenta de análise inter
 
 ## Funcionalidades
 
+As linhas sobre cards, resumo, gráficos, insights, exportação e tabela descrevem o modo Arquivo Excel.
+
 | Funcionalidade | Descrição |
 |----------------|-----------|
-| Cards de KPI | 8 métricas principais com moeda formatada (R$), percentuais e delta colorido no Atingimento de Meta |
+| Duas fontes de dados | Data warehouse (padrão) e Arquivo Excel; sem banco, o app informa o motivo e mostra o exemplo |
+| Cards de KPI | 8 métricas principais com moeda formatada (R$), percentuais e delta colorido no Atingimento de Meta; um nono card aparece quando há vendas sem meta |
 | Resumo Executivo | Diagnósticos narrativos com cores (receita, motores, conversão, desconto) |
 | 8 gráficos Plotly | Tendência mensal, Receita vs. Meta, breakdowns por Região/Canal/Linha, Top Produtos, Conversão por Canal |
 | Diagnóstico de Performance | Tabelas por abas com Receita, Meta, Atingimento % e Gap por Região, Canal e Linha de Produto |
 | Insights automáticos | 5–6 comentários de negócio gerados por regras a partir dos dados filtrados |
 | Filtros na barra lateral | Período, Região, Canal, Linha de Produto, Produto — todos reativos |
-| Upload de Excel | Use seu próprio arquivo `.xlsx`; o dataset fictício é carregado por padrão |
+| Upload de Excel | Use seu próprio arquivo `.xlsx`; o dataset fictício é carregado por padrão neste modo |
 | Exportação CSV | Dados filtrados, resumo de KPIs e diagnósticos — todos refletem os filtros aplicados |
 | Tabela formatada | Desconto, Atingimento % e Taxa de Conversão exibidos como percentual |
 | Interface bilíngue | Alternância completa entre Inglês e Português — rótulos, filtros, gráficos, diagnósticos e insights |
@@ -165,7 +185,9 @@ commercial-kpi-platform/
 │   ├── charts.py                    # Construtores de gráficos Plotly
 │   ├── display_map.py               # Mapeamento de nomes para interface bilíngue
 │   ├── i18n.py                      # Strings de internacionalização (EN / PT)
-│   └── insights.py                  # Insights, resumo executivo e diagnósticos
+│   ├── insights.py                  # Insights, resumo executivo e diagnósticos
+│   ├── warehouse_source.py          # Leituras do data warehouse (somente leitura)
+│   └── warehouse_view.py            # Tela do data warehouse
 ├── tests/
 │   ├── test_kpi_calculator.py       # Testes unitários para lógica de KPI
 │   ├── test_insights.py             # Testes para resumo executivo e diagnósticos
@@ -173,13 +195,15 @@ commercial-kpi-platform/
 │   ├── test_display_map.py          # Testes para mapeamento de exibição
 │   ├── test_data_cleaning.py        # Testes para limpeza e colunas derivadas
 │   ├── test_data_loader.py          # Testes para carga e validação do schema
+│   ├── test_charts.py               # Testes para os gráficos
+│   ├── test_warehouse_source.py     # Dashboard sobre o data warehouse
 │   └── test_baseline.py             # KPIs de referência e inicialização do app
 ├── assets/
-│   ├── screenshot.png               # Captura 1 — visão geral com filtros e KPIs
-│   ├── screenshot2.png              # Captura 2 — atingimento e indicadores
-│   ├── screenshot3.png              # Captura 3 — gráficos de receita e meta
-│   ├── screenshot4.png              # Captura 4 — diagnósticos por dimensão
-│   └── screenshot5.png              # Captura 5 — tabela filtrada e exportações
+│   ├── screenshot.png               # Captura 1 — data warehouse: situação e indicadores
+│   ├── screenshot2.png              # Captura 2 — resultados por mês e região
+│   ├── screenshot3.png              # Captura 3 — CRM contra ERP
+│   ├── screenshot4.png              # Captura 4 — fechamento do mês e verificações
+│   └── screenshot5.png              # Captura 5 — modo Arquivo Excel
 └── docs/
 ```
 
@@ -227,7 +251,7 @@ Isso cria `data/sample_commercial_data.xlsx` com 400 linhas de dados comerciais 
 streamlit run app.py
 ```
 
-Abra `http://localhost:8501` no navegador. O dataset fictício carrega automaticamente.
+Abra `http://localhost:8501` no navegador. O dashboard abre no data warehouse. Sem o banco de dados (veja [docs/running-locally.md](docs/running-locally.md)), ele informa o motivo e mostra o dataset fictício; a opção **Arquivo Excel** na barra lateral usa só o Excel.
 
 ### 5. Rodar os testes
 
@@ -240,7 +264,7 @@ python -m pytest -v
 
 ## Usando o Dataset de Exemplo
 
-Quando nenhum arquivo é enviado, o dashboard carrega `data/sample_commercial_data.xlsx` automaticamente. Esse dataset contém:
+No modo Arquivo Excel, quando nenhum arquivo é enviado, o dashboard carrega `data/sample_commercial_data.xlsx` automaticamente. Esse dataset contém:
 
 - ~17 meses de registros fictícios de vendas (jan/2025 – mai/2026)
 - 5 regiões, 5 canais, 5 linhas de produto, 20 produtos, 10 representantes fictícios
@@ -250,7 +274,7 @@ Quando nenhum arquivo é enviado, o dashboard carrega `data/sample_commercial_da
 
 ## Usando Seu Próprio Arquivo Excel
 
-Envie qualquer arquivo `.xlsx` pelo painel **Fonte de Dados** na barra lateral. O arquivo deve conter estas colunas (nomes exatos, sensíveis a maiúsculas/minúsculas):
+Selecione **Arquivo Excel** no painel **Fonte de Dados** da barra lateral e envie qualquer arquivo `.xlsx`. O arquivo deve conter estas colunas (nomes exatos, sensíveis a maiúsculas/minúsculas):
 
 > Os nomes das colunas devem estar **em inglês** exatamente como listados abaixo, pois o aplicativo valida o schema automaticamente.
 
@@ -275,7 +299,7 @@ Se alguma coluna obrigatória estiver ausente, o aplicativo exibe um erro listan
 
 ## Validação e Testes
 
-O projeto inclui testes unitários com pytest em sete arquivos:
+O projeto inclui testes unitários com pytest, entre eles:
 
 - **`tests/test_kpi_calculator.py`** — as funções de KPI, incluindo casos extremos de divisão por zero
 - **`tests/test_insights.py`** — `build_dimension_diagnostics` (agregação, atingimento, gap, ordenação) e `generate_executive_summary` (estrutura, lógica de status, caso extremo de região única)
@@ -283,9 +307,11 @@ O projeto inclui testes unitários com pytest em sete arquivos:
 - **`tests/test_display_map.py`** — mapeamento de valores (regiões, canais, linhas de produto), mapeamento reverso, fallback para valor desconhecido, round-trip de filtro e tradução de cabeçalhos de coluna
 - **`tests/test_data_cleaning.py`** — limpeza dos dados e colunas derivadas
 - **`tests/test_data_loader.py`** — carga do Excel e validação das colunas obrigatórias
+- **`tests/test_charts.py`** — os gráficos Plotly
+- **`tests/test_warehouse_source.py`** — os três estados do banco e os números da tela do data warehouse
 - **`tests/test_baseline.py`** — KPIs de referência do dataset de exemplo e inicialização do app em inglês e português
 
-A lógica de negócio vive inteiramente nos módulos de `src/` sem dependência do Streamlit — pode ser importada, testada e reutilizada de forma independente.
+A lógica de negócio do modo Excel vive em módulos de `src/` sem dependência do Streamlit — pode ser importada, testada e reutilizada de forma independente.
 
 ```powershell
 pip install -r requirements-dev.txt
