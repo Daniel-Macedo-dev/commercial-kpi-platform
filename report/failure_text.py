@@ -33,10 +33,13 @@ def _pipeline_failure(summary_path) -> tuple[str, dict[str, list[str]]] | None:
         summary = json.loads(Path(summary_path).read_text(encoding="utf-8"))
         if summary["status"] != "failed":
             return None
+        step, checks = _one_line(summary["step"]), summary["failed_checks"]
+        if not step or not isinstance(checks, list):
+            return None
         subjects_by_code: dict[str, list[str]] = {}
-        for check in summary["failed_checks"]:
+        for check in checks:
             subjects_by_code.setdefault(_one_line(check["check_code"]), []).append(_one_line(check["subject"]))
-        return _one_line(summary["step"]), subjects_by_code
+        return step, subjects_by_code
     except (OSError, ValueError, KeyError, TypeError, RecursionError):
         return None
 
