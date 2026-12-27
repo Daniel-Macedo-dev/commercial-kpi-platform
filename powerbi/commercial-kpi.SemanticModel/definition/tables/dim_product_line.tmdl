@@ -1,19 +1,23 @@
 table dim_product_line
+	lineageTag: c5632171-b6e7-43e8-b638-cda9394b42a1
 
 	column product_line_code
 		dataType: string
-		isKey
 		isHidden
+		isKey
+		lineageTag: 27fb25ac-d023-4fe0-9369-c70382ef0b1e
 		summarizeBy: none
 		sourceColumn: product_line_code
 
 	column name_en
 		dataType: string
+		lineageTag: ec1d76fb-11f3-4f56-9a62-4ea554db08d2
 		summarizeBy: none
 		sourceColumn: name_en
 
 	column name_pt
 		dataType: string
+		lineageTag: 35054ddf-6dc6-454f-aa75-4fdee187f33f
 		summarizeBy: none
 		sourceColumn: name_pt
 

@@ -10,10 +10,190 @@
       "nodes": [
         {
           "location": {
-            "x": 0,
-            "y": 0
+            "x": 2656.3642485487885,
+            "y": 538.05126458044879
           },
           "nodeIndex": "dim_product",
+          "size": {
+            "height": 176,
+            "width": 234
+          },
+          "zIndex": 0
+        },
+        {
+          "location": {
+            "x": 2138.3642485487885,
+            "y": 476.05126458044879
+          },
+          "nodeIndex": "Key Measures",
+          "size": {
+            "height": 300,
+            "width": 234
+          },
+          "zIndex": 0
+        },
+        {
+          "location": {
+            "x": 2422.3642485487885,
+            "y": 562.05126458044879
+          },
+          "nodeIndex": "Chart Month",
+          "size": {
+            "height": 128,
+            "width": 234
+          },
+          "zIndex": 0
+        },
+        {
+          "location": {
+            "x": 1904.3642485487885,
+            "y": 512.05126458044879
+          },
+          "nodeIndex": "dim_check",
+          "size": {
+            "height": 128,
+            "width": 234
+          },
+          "zIndex": 0
+        },
+        {
+          "location": {
+            "x": 898.62146559701364,
+            "y": 303.52915881056072
+          },
+          "nodeIndex": "dim_date",
+          "size": {
+            "height": 272,
+            "width": 234
+          },
+          "zIndex": 0
+        },
+        {
+          "location": {
+            "x": 50,
+            "y": 424.0341851189271
+          },
+          "nodeIndex": "dim_product_line",
+          "size": {
+            "height": 152,
+            "width": 234
+          },
+          "zIndex": 0
+        },
+        {
+          "location": {
+            "x": 1336.3642485487885,
+            "y": 987.84802397020985
+          },
+          "nodeIndex": "dim_reason",
+          "size": {
+            "height": 128,
+            "width": 234
+          },
+          "zIndex": 0
+        },
+        {
+          "location": {
+            "x": 619.02483644944732,
+            "y": 628.81861110439274
+          },
+          "nodeIndex": "dim_sales_rep",
+          "size": {
+            "height": 272,
+            "width": 234
+          },
+          "zIndex": 0
+        },
+        {
+          "location": {
+            "x": 1049.2788581682455,
+            "y": 766.2458888453973
+          },
+          "nodeIndex": "fct_crm_erp_match",
+          "size": {
+            "height": 272,
+            "width": 234
+          },
+          "zIndex": 0
+        },
+        {
+          "location": {
+            "x": 672.30401607007775,
+            "y": -50
+          },
+          "nodeIndex": "fct_invoice_line",
+          "size": {
+            "height": 300,
+            "width": 234
+          },
+          "zIndex": 0
+        },
+        {
+          "location": {
+            "x": 1185.6791760796284,
+            "y": 54.666166758931695
+          },
+          "nodeIndex": "fct_month_close",
+          "size": {
+            "height": 224,
+            "width": 234
+          },
+          "zIndex": 0
+        },
+        {
+          "location": {
+            "x": 762.23676283038867,
+            "y": 954.10252916089769
+          },
+          "nodeIndex": "fct_opportunity",
+          "size": {
+            "height": 248,
+            "width": 234
+          },
+          "zIndex": 0
+        },
+        {
+          "location": {
+            "x": 1620.3642485487885,
+            "y": 426.05126458044879
+          },
+          "nodeIndex": "fct_quality_check",
+          "size": {
+            "height": 300,
+            "width": 234
+          },
+          "zIndex": 0
+        },
+        {
+          "location": {
+            "x": 371.85437656538647,
+            "y": 275.27366696169327
+          },
+          "nodeIndex": "fct_return_line",
+          "size": {
+            "height": 300,
+            "width": 234
+          },
+          "zIndex": 0
+        },
+        {
+          "location": {
+            "x": 399.01220882843006,
+            "y": 952.60445756410513
+          },
+          "nodeIndex": "fct_target_month",
+          "size": {
+            "height": 176,
+            "width": 234
+          },
+          "zIndex": 0
+        },
+        {
+          "location": {
+            "x": 262.69680829986339,
+            "y": 628.29543261677281
+          },
+          "nodeIndex": "what_if_target",
           "size": {
             "height": 176,
             "width": 234

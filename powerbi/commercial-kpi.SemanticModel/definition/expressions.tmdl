@@ -3,6 +3,12 @@ expression Server = "127.0.0.1:36432" meta [IsParameterQuery=true, Type="Text", 
 
 	annotation PBI_ResultType = Text
 
+/// Full path of a what-if workbook, such as a copy of powerbi/what_if_targets.xlsx. Empty: no what-if targets.
+expression WhatIfWorkbook = "" meta [IsParameterQuery=true, Type="Text", IsParameterQueryRequired=false]
+	lineageTag: 5d0a3c8e-2f4b-4a19-9c6d-7e1b8a4f2c53
+
+	annotation PBI_ResultType = Text
+
 expression Database = "kpi" meta [IsParameterQuery=true, Type="Text", IsParameterQueryRequired=true]
 	lineageTag: 3c67ad31-739e-4ca4-9e6e-c0d16c2e9564
 

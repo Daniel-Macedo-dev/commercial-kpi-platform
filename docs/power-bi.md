@@ -102,6 +102,53 @@ under the MIT licence, Copyright (c) 2016 Microsoft. The rule objects are unchan
 > CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 > DEALINGS IN THE SOFTWARE.
 
+## Open the model in Power BI Desktop
+
+From a clean clone:
+
+1. Start the database with `docker compose up -d --wait` and run the pipeline as in
+   [running locally](running-locally.md).
+2. Open `powerbi/commercial-kpi.pbip` and refresh. When Desktop asks for the database credentials, sign in with the
+   local throwaway user `kpi` and the password given in [running locally](running-locally.md).
+3. The what-if targets are optional. To load them, set the parameter `WhatIfWorkbook` (Transform data, Edit
+   parameters) to the full path of `powerbi/what_if_targets.xlsx` or of a copy of it, and refresh. Desktop may ask
+   for access to the file. When it asks for privacy levels, choose Organizational for both the workbook's drive and
+   the database server. Do not save that path into the project: the value in Git is empty.
+
+Every run that the pipeline publishes has check rows, and the "as of" date of the model comes from them. A database
+filled by hand without them shows an empty selected month and empty month measures, and the three page sentences
+(result, CRM and trust) say "sem dados". The comparison with SQL below then checks those sentences too.
+
+### The what-if workbook
+
+Sheet `WhatIf`, with the text headers `sales_rep_code`, `product_line_code` and the 12 months of one year
+(`2026-01` to `2026-12`). An empty cell is no target and a completely empty row is skipped. The refresh stops with a
+message for a cell that is neither empty nor a number of at least 0.01, an unknown rep or product line, a missing,
+repeated or unexpected column, or a repeated rep and product line. It also stops for a filled cell whose month is not
+in the calendar of the model (`dim_date`, which starts in November 2024 and ends with the year of the data); an empty
+cell of such a month is fine. The sample is written by `python tests/powerbi/make_what_if_workbook.py`.
+
+The codes in a what-if workbook must exist in the loaded data. The sample workbook fits the simulated data. With
+other data an unknown code stops the refresh, so leave the parameter empty.
+
+## Compare DAX with SQL
+
+1. Run `powerbi/checks.dax` in the DAX query view and save the whole result as a CSV file outside the repository.
+2. With the same database running:
+
+```
+python -m tests.powerbi.sql_checks report --dax <csv> --dataset worked_example --workbook none
+```
+
+It writes `powerbi/checks.md` and exits with code 1 on any difference: amounts to the cent, ratios to 4 decimals,
+empty where empty. `--dataset simulated` leaves `expected.json` out, `--append` adds a second section to the file, and
+`sql --out <csv> --dataset <name>` writes the SQL side alone. The texts of the pages have no SQL side and are only
+listed.
+
+The command expects Desktop to have read the sample workbook. Give `--workbook <path>` for another one, or
+`--workbook none` when the parameter was empty. `--label <text>` adds a text to the section heading, to tell several
+runs of one dataset apart.
+
 ## Map of the model
 
 The model imports the `marts` tables of the [warehouse](warehouse.md), with the same names. It does not import
@@ -111,6 +158,8 @@ The model imports the `marts` tables of the [warehouse](warehouse.md), with the 
 |---|---|
 | `dim_date` | The date table. `month_label` names the last closed month "Último mês fechado", the others as `fev/2026` |
 | `dim_product_line`, `dim_product`, `dim_sales_rep` | The other dimensions |
+| `dim_reason`, `dim_check` | The Portuguese words of the difference reasons and of the checks, typed in the model |
+| `what_if_target` | The targets of the what-if workbook; empty without the parameter |
 | `fct_invoice_line`, `fct_return_line`, `fct_target_month`, `fct_opportunity`, `fct_crm_erp_match`, `fct_month_close` | The facts |
 | `fct_quality_check` | Only the rows of the last run and of the last published run |
 | `Chart Month` | One row per month, for the axis of the monthly chart. No relationship |
@@ -120,10 +169,14 @@ Relationships are one to many and filter in one direction:
 
 | Dimension | Filters |
 |---|---|
-| `dim_date` | `fct_invoice_line` (invoice date), `fct_return_line` (posting date), `fct_opportunity` (closing date), `fct_target_month`, `fct_crm_erp_match`, `fct_month_close` (month) |
-| `dim_sales_rep` | invoices, returns, targets, deals, comparison rows |
+| `dim_date` | `fct_invoice_line` (invoice date), `fct_return_line` (posting date), `fct_opportunity` (closing date), `fct_target_month`, `what_if_target`, `fct_crm_erp_match`, `fct_month_close` (month) |
+| `dim_sales_rep` | invoices, returns, targets, what-if targets, deals, comparison rows |
 | `dim_product` | invoices, returns |
-| `dim_product_line` | invoices, returns, targets |
+| `dim_product_line` | invoices, returns, targets, what-if targets |
+| `dim_reason` | comparison rows |
+| `dim_check` | checks |
+
+`fct_opportunity` holds only the deals with a closing date.
 
 There is no relationship between `dim_product` and `dim_product_line`, and Desktop is set not to detect or import
 relationships.
@@ -133,7 +186,10 @@ relationships.
 | Sales | Gross Sales, Discount, Discount Rate, Tax, Returns, Net Sales, Invoiced Amount, Valid Invoices, Units, Average Order Value, Average Price per Unit |
 | Targets | Target, Net Sales With Target, Achievement, Gap to Target, Net Sales Without Target |
 | CRM and ERP | Deals Won, Deals Lost, Win Rate, CRM Won Amount, CRM Minus ERP, Explained Difference, Unexplained Difference |
-| Time | Year to Date, Same Month Last Year, Growth % |
+| Time | Selected Month, Year to Date, Same Month Last Year, Growth % |
+| Messages | Month State, Rep Status, Closing Text, Result Message, CRM Message, Trust Message |
+| Quality | All Checks, Failed Checks, Quarantined Rows, Missing Files, Replaced Files |
+| What if | What-if Target, What-if Achievement |
 | Month close | Net Sales at Close, Change After Close |
 | Monthly chart | Chart Net Sales With Target, Chart Net Sales Without Target, Chart Target |
 | Run | As Of |

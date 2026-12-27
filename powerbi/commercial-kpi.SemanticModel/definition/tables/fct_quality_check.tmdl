@@ -1,51 +1,62 @@
 /// The checks of the last run and of the last published run
 table fct_quality_check
+	lineageTag: 1c6a61ab-0184-404d-9785-84a00fdb1315
 
 	column run_id
 		dataType: int64
 		isHidden
 		formatString: 0
+		lineageTag: 9f997e76-e904-4904-aeed-0415ebbe2a2a
 		summarizeBy: none
 		sourceColumn: run_id
 
 	column check_code
 		dataType: string
+		isHidden
+		lineageTag: f04f2577-3bcf-4568-9904-834b831a5715
 		summarizeBy: none
 		sourceColumn: check_code
 
 	column subject
 		dataType: string
+		lineageTag: 238fc02b-8095-4561-a404-3952ca9d2fa8
 		summarizeBy: none
 		sourceColumn: subject
 
 	column severity
 		dataType: string
+		lineageTag: ed4fc279-2b4e-4129-ae14-187e3c6dae16
 		summarizeBy: none
 		sourceColumn: severity
 
 	column expected
 		dataType: decimal
+		lineageTag: 5aa58beb-6971-442a-8939-0204532321b4
 		summarizeBy: none
 		sourceColumn: expected
 
 	column found
 		dataType: decimal
+		lineageTag: e662955b-61c7-4417-8783-0fbe2f493bc8
 		summarizeBy: none
 		sourceColumn: found
 
 	column status
 		dataType: string
+		lineageTag: f2c7464b-8cd8-49b1-b6e4-9c287dc3cc08
 		summarizeBy: none
 		sourceColumn: status
 
 	column detail
 		dataType: string
+		lineageTag: 213ba21c-35ef-4d5f-9b83-99c87c592124
 		summarizeBy: none
 		sourceColumn: detail
 
 	column run_status
 		dataType: string
 		isHidden
+		lineageTag: 3a03a469-58dd-4ed1-a1d3-529e41065f4e
 		summarizeBy: none
 		sourceColumn: run_status
 
@@ -53,19 +64,24 @@ table fct_quality_check
 		dataType: dateTime
 		isHidden
 		formatString: dd/mm/yyyy
+		lineageTag: b88959b9-7a4c-460d-94e5-df774dd9a85d
 		summarizeBy: none
 		sourceColumn: as_of
+
+		annotation UnderlyingDateTimeDataType = Date
 
 	column started_at
 		dataType: dateTime
 		isHidden
 		formatString: dd/mm/yyyy hh:nn
+		lineageTag: 7b158a6c-7a1c-46ad-b504-83b28fb93aac
 		summarizeBy: none
 		sourceColumn: started_at
 
 	column is_latest_run
 		dataType: boolean
 		isHidden
+		lineageTag: 503ef0a9-b195-49a8-a0f2-d6e94f41b666
 		summarizeBy: none
 		sourceColumn: is_latest_run
 
@@ -76,8 +92,9 @@ table fct_quality_check
 					Source = PostgreSQL.Database(Server, Database),
 					Checks = Source{[Schema = "marts", Item = "fct_quality_check"]}[Data],
 					LastPublished = List.Max(Table.SelectRows(Checks, each [run_status] = "published")[run_id]),
-					Kept = Table.SelectRows(Checks, each [is_latest_run] = true or [run_id] = LastPublished)
+					Kept = Table.SelectRows(Checks, each [is_latest_run] = true or [run_id] = LastPublished),
+					Typed = Table.TransformColumnTypes(Kept, {{"expected", Currency.Type}, {"found", Currency.Type}})
 				in
-					Kept
+					Typed
 
 	annotation PBI_ResultType = Table

@@ -8,8 +8,8 @@ table dim_product
 
 	column product_code
 		dataType: string
-		isKey
 		isHidden
+		isKey
 		lineageTag: 3df3e1ef-c5a0-4b36-8815-9d48ba3a6b40
 		summarizeBy: none
 		sourceColumn: product_code
@@ -37,4 +37,3 @@ table dim_product
 					DimProduct
 
 	annotation PBI_ResultType = Table
-

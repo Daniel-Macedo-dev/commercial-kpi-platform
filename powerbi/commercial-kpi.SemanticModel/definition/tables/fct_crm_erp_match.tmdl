@@ -1,8 +1,10 @@
 table fct_crm_erp_match
+	lineageTag: 64844d30-4d0e-47de-920e-e539a11dd0ab
 
 	column match_key
 		dataType: string
 		isHidden
+		lineageTag: ef064631-bcf3-4e31-bc44-e19f828e452e
 		summarizeBy: none
 		sourceColumn: match_key
 
@@ -10,38 +12,48 @@ table fct_crm_erp_match
 		dataType: dateTime
 		isHidden
 		formatString: dd/mm/yyyy
+		lineageTag: ad9d7715-eaa7-43d6-8f1c-b12254a6c806
 		summarizeBy: none
 		sourceColumn: month_start
 
+		annotation UnderlyingDateTimeDataType = Date
+
 	column opportunity_id
 		dataType: string
+		lineageTag: d4cce3af-8de2-45b3-be43-545ac209e21e
 		summarizeBy: none
 		sourceColumn: opportunity_id
 
 	column invoice_number
 		dataType: string
+		lineageTag: f450c03c-7b35-4b8c-8530-7637a2e8d1ec
 		summarizeBy: none
 		sourceColumn: invoice_number
 
 	column sales_rep_code
 		dataType: string
 		isHidden
+		lineageTag: ededa5ea-3828-4027-9e0e-c1248b79c5e6
 		summarizeBy: none
 		sourceColumn: sales_rep_code
 
 	column reason_code
 		dataType: string
+		isHidden
+		lineageTag: 0128374e-5527-48d1-8dbd-4e12867460f0
 		summarizeBy: none
 		sourceColumn: reason_code
 
 	column difference_amount
 		dataType: decimal
 		isHidden
+		lineageTag: 3c61706e-c961-437a-962d-4086dcac010f
 		summarizeBy: none
 		sourceColumn: difference_amount
 
 	column is_explained
 		dataType: boolean
+		lineageTag: 022b5556-82b4-45a8-8422-1b6dd0831b05
 		summarizeBy: none
 		sourceColumn: is_explained
 
@@ -50,8 +62,9 @@ table fct_crm_erp_match
 		source =
 				let
 					Source = PostgreSQL.Database(Server, Database),
-					FctCrmErpMatch = Source{[Schema = "marts", Item = "fct_crm_erp_match"]}[Data]
+					FctCrmErpMatch = Source{[Schema = "marts", Item = "fct_crm_erp_match"]}[Data],
+					Typed = Table.TransformColumnTypes(FctCrmErpMatch, {{"difference_amount", Currency.Type}})
 				in
-					FctCrmErpMatch
+					Typed
 
 	annotation PBI_ResultType = Table

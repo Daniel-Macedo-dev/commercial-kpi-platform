@@ -5,6 +5,9 @@ import json
 import os
 import re
 
+import pytest
+
+from pipeline import labels
 from tests.powerbi import project as p
 
 spec = importlib.util.spec_from_file_location("check_references", p.REPOSITORY / "powerbi" / "check_references.py")
@@ -39,6 +42,9 @@ COLUMNS = {
                             net_sales_now=DEC, change_after_close=DEC),
     "fct_quality_check": dict(run_id=INT, check_code=STR, subject=STR, severity=STR, expected=DEC, found=DEC,
                               status=STR, detail=STR, run_status=STR, as_of=DAY, started_at=DAY, is_latest_run=BOOL),
+    "dim_reason": dict(reason_code=STR, reason_pt=STR),
+    "dim_check": dict(check_code=STR, check_pt=STR),
+    "what_if_target": dict(month_start=DAY, sales_rep_code=STR, product_line_code=STR, target_amount=DEC),
 }
 OTHER_TABLES = {"Chart Month": dict(month_start=DAY, month_label=STR), "Key Measures": dict(placeholder=STR)}
 
@@ -60,6 +66,11 @@ RELATIONSHIPS = {
     ("fct_invoice_line.product_line_code", "dim_product_line.product_line_code"),
     ("fct_return_line.product_line_code", "dim_product_line.product_line_code"),
     ("fct_target_month.product_line_code", "dim_product_line.product_line_code"),
+    ("fct_crm_erp_match.reason_code", "dim_reason.reason_code"),
+    ("fct_quality_check.check_code", "dim_check.check_code"),
+    ("what_if_target.month_start", "dim_date.date_day"),
+    ("what_if_target.sales_rep_code", "dim_sales_rep.sales_rep_code"),
+    ("what_if_target.product_line_code", "dim_product_line.product_line_code"),
 }
 
 MEASURES = [
@@ -68,7 +79,9 @@ MEASURES = [
     "Average Order Value", "Average Price per Unit", "Deals Won", "Deals Lost", "Win Rate", "CRM Won Amount",
     "CRM Minus ERP", "Explained Difference", "Unexplained Difference", "Year to Date", "Same Month Last Year",
     "Growth %", "Net Sales at Close", "Change After Close", "As Of", "Chart Net Sales With Target",
-    "Chart Net Sales Without Target", "Chart Target",
+    "Chart Net Sales Without Target", "Chart Target", "Selected Month", "Month State", "Rep Status", "Closing Text",
+    "Result Message", "CRM Message", "Trust Message", "All Checks", "Failed Checks", "Quarantined Rows",
+    "Missing Files", "Replaced Files", "What-if Target", "What-if Achievement",
 ]  # fmt: skip
 
 
@@ -149,6 +162,89 @@ def test_each_measure_exists_once_with_format_description_and_folder():
     ((table, written, _),) = found["products"]
     assert table == "dim_product"
     assert written.get("formatString")
+
+
+@pytest.mark.parametrize(("table", "names"), [("dim_reason", labels.REASONS), ("dim_check", labels.CHECKS)])
+def test_typed_tables_hold_the_words_of_pipeline_labels(table, names):
+    text = (SEMANTIC_MODEL / "definition" / "tables" / f"{table}.tmdl").read_text(encoding="utf-8-sig")
+    rows = re.findall(r'\{"([A-Z_]+)", "([^"]+)"\}', text)
+    assert rows == [(code, name["pt"]) for code, name in names.items()]
+
+
+def test_official_measures_never_read_the_what_if_targets():
+    (measures_table,) = [table for table in nodes("table") if table.name == "Key Measures"]
+    reading = {
+        node.name
+        for node in measures_table.children
+        if node.keyword == "measure" and re.search(r"what_if_target|\[What-if", node.expression)
+    }
+    assert reading == {"What-if Target", "What-if Achievement"}
+
+
+def test_decimal_columns_are_fixed_decimal_in_power_query():
+    # Without the type, Power Query hands over a plain number and Desktop saves the column as double.
+    money_tables = 0
+    for table in nodes("table"):
+        decimals = {name for name, column in columns_of(table).items() if column["dataType"] == DEC}
+        for partition in (node for node in table.children if node.keyword == "partition" and node.expression == "m"):
+            (source,) = [node.expression for node in partition.children if node.keyword == "source"]
+            typed = re.findall(r'\{"(\w+)", Currency\.Type\}|\b(\w+) = Currency\.Type\b', source)
+            assert {name for pair in typed for name in pair if name} == decimals, table.name
+            money_tables += bool(decimals)
+    assert money_tables == len([columns for columns in COLUMNS.values() if DEC in columns.values()])
+
+
+@pytest.mark.parametrize("name", ["Result Message", "CRM Message", "Trust Message"])
+def test_a_page_sentence_says_sem_dados_before_anything_else_without_an_as_of_date(name):
+    (measures_table,) = [table for table in nodes("table") if table.name == "Key Measures"]
+    (expression,) = [node.expression for node in measures_table.children if node.name == name]
+    assert re.search(r'\bRETURN\s+SWITCH\(\s*TRUE\(\),\s*ISBLANK\(\[As Of\]\), "sem dados",', expression)
+
+
+def on_one_line(table, measure=None):
+    """The text of a measure of Key Measures, or of a whole table file, with single spaces."""
+    text = (SEMANTIC_MODEL / "definition" / "tables" / f"{table}.tmdl").read_text(encoding="utf-8-sig")
+    if measure:
+        (measures_table,) = [node for node in nodes("table") if node.name == table]
+        (text,) = [node.expression for node in measures_table.children if node.name == measure]
+    return " ".join(text.split())
+
+
+MONTH_SALES = "VAR MonthSales = CALCULATE([Net Sales], REMOVEFILTERS(dim_sales_rep), REMOVEFILTERS(dim_product_line))"
+
+
+def test_a_missed_target_without_a_sale_in_a_month_with_data_is_not_sem_dados():
+    text = on_one_line("Key Measures", "Result Message")
+    assert MONTH_SALES in text
+    assert 'ISBLANK(SalesTotal) && (ISBLANK(Reached) || ISBLANK(MonthSales)), "sem dados",' in text
+    assert 'ISBLANK(SalesTotal), "sem dados"' not in text
+
+
+def test_rep_status_is_empty_in_a_month_without_sales_of_anyone():
+    text = on_one_line("Key Measures", "Rep Status")
+    assert MONTH_SALES in text
+    assert "IF( NOT ISCROSSFILTERED(dim_product) && NOT ISBLANK(MonthSales), SWITCH(" in text
+
+
+def test_the_trust_sentence_looks_for_data_of_the_whole_month():
+    text = on_one_line("Key Measures", "Trust Message")
+    month = "REMOVEFILTERS(dim_date), dim_date[month_start] = SelectedMonth"
+    everyone = "REMOVEFILTERS(dim_sales_rep), REMOVEFILTERS(dim_product_line), REMOVEFILTERS(dim_product)"
+    assert f"VAR SalesTotal = CALCULATE( [Net Sales], {month}, {everyone} )" in text
+    assert f"VAR CrmZero = CALCULATE( [CRM and ERP Zero], {month}, {everyone} )" in text
+    # The amount changed after close keeps following the filters.
+    assert f"VAR Change = CALCULATE([Change After Close], {month}) " in text
+
+
+def test_a_filled_what_if_cell_of_a_month_outside_the_calendar_is_refused():
+    text = on_one_line("what_if_target")
+    days = 'Warehouse{[Schema = "marts", Item = "dim_date"]}[Data][date_day]'
+    assert f"Days = List.Buffer(List.Transform({days}, Date.From))" in text
+    assert (
+        "not row[Cells]{At(month)}[Blank] and not List.Contains(Days, "
+        "#date(Number.FromText(Year), Number.FromText(Text.End(month, 2)), 1))" in text
+    )
+    assert '", month " & month & " is filled, but the month is not in the calendar (dim_date)"' in text
 
 
 def test_desktop_does_not_add_relationships():
