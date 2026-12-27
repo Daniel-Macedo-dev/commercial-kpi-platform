@@ -73,6 +73,17 @@ def test_git_keeps_the_bytes_of_the_report_to_download():
     assert text.endswith(": text: unset") and diff.endswith(": diff: unset"), done.stdout
 
 
+def test_a_copy_of_the_project_leaves_the_pbix_out(tmp_path, monkeypatch):
+    # A test that plants a name differing only in case would overwrite a copied .pbix on Windows and keep its name.
+    download = tmp_path / "source" / "powerbi" / "download"
+    download.mkdir(parents=True)
+    (download / "commercial-kpi.pbix").write_bytes(b"PK")
+    (download / "kept.txt").write_bytes(b"kept")
+    monkeypatch.setattr(p, "REPOSITORY", tmp_path / "source")
+    copy = p.copy_project(tmp_path / "copy")
+    assert [path.name for path in (copy / "powerbi" / "download").iterdir()] == ["kept.txt"]
+
+
 @pytest.fixture
 def root(tmp_path):
     return p.copy_project(tmp_path)
