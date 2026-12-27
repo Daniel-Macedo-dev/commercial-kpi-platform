@@ -155,7 +155,18 @@ The report has one page, "Resultado contra a meta", 1920 x 1080. From the top: t
 "aberto" or "fechado" and the date of the data; the product and month slicers, with the month opening on the last
 closed one; one sentence with the result; one card visual with five numbers and their comparisons; sales and target by
 month, by region and by channel; a table of sales reps, ordered by the gap to target; and a note that the data is
-fictitious. Every number, sentence and state is a measure of the model.
+fictitious. Every number, sentence and state is a measure of the model. The text measures write percentages and
+amounts with two decimals, as the cards do.
+
+The table has the columns Vendedor, Com meta, Sem meta, Meta, Atingimento, Diferença and Situação. Atingimento is Com
+meta divided by Meta, and Diferença is Com meta minus Meta.
+
+A click on a region, a channel or a sales rep filters the card, the other charts and the table; it does not highlight
+them.
+
+With one open month selected, the sentence says where the month stands up to the date of the data, for example
+"Dezembro está em 63,78% da meta até 21/12/2026: faltam R$ 443.815,17.", or "já superou em" or "já bateu a meta".
+For a closed month or several months it says "ficou em", with "faltaram", "superou em" or "bateu a meta".
 
 The look comes from the Fluent 2 base theme and a small theme of the project,
 `commercial-kpi.Report/StaticResources/RegisteredResources/CommercialKpi-7c1e4a92.json`. It holds text sizes and the
@@ -163,7 +174,8 @@ colours, and no visual sets either one, except the status word in the table, who
 
 | Colour | Meaning |
 |---|---|
-| `#2563EB` blue | Net sales with a target; sales of the filtered product in the charts |
+| `#2563EB` blue | Net sales with a target |
+| `#60A5FA` light blue | Sales of the filtered product in the charts |
 | `#B45309` amber | Sales without a target; warning (`neutral`) |
 | `#64748B` grey | Target, last year |
 | `#0F766E` teal | On target (`good`) |
