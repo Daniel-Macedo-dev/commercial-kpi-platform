@@ -88,7 +88,7 @@
               },
               "queryRef": "Key Measures.Files With Warning",
               "nativeQueryRef": "Files With Warning",
-              "displayName": "Arquivos faltando ou substituídos na última execução"
+              "displayName": "Arquivos faltando ou substituídos"
             }
           ]
         }
