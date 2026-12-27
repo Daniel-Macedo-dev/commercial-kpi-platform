@@ -1,0 +1,148 @@
+name: Weekly run
+
+# Every Monday: the whole pipeline on an empty database, then the Excel report. See docs/weekly-run.md.
+on:
+  schedule:
+    - cron: "0 9 * * 1" # 09:00 UTC, 06:00 in São Paulo
+  workflow_dispatch:
+    inputs:
+      plant_broken_file:
+        description: "plant a broken file (F4)"
+        type: boolean
+        default: false
+
+# Each job asks for what it needs.
+permissions: {}
+
+concurrency:
+  group: weekly-run
+  cancel-in-progress: false
+
+jobs:
+  run:
+    name: Pipeline and report
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    permissions:
+      contents: read
+    services:
+      db:
+        image: postgres:18.7-alpine3.24
+        env:
+          POSTGRES_DB: kpi
+          POSTGRES_USER: kpi
+          # Throwaway password of a database that lives only for this job.
+          POSTGRES_PASSWORD: kpi_local
+        ports:
+          - 36435:5432
+        options: >-
+          --health-cmd "pg_isready -h 127.0.0.1 -U kpi -d kpi"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 20
+    env:
+      KPI_DB_PORT: "36435"
+      # `all` is every fault except F4, the broken file; only a manual run can add it.
+      FAULTS: ${{ inputs.plant_broken_file && 'F1,F2,F3,F4,F5,F6,F7,F9,F10,F11,F12,F13,F14' || 'all' }}
+    outputs:
+      as_of: ${{ steps.result.outputs.as_of }}
+      failure_text: ${{ steps.result.outputs.failure_text }}
+    # The id of a step is the name the Issue gives it.
+    steps:
+      - id: check-out
+        uses: actions/checkout@v7
+      - id: set-up-python
+        uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+      # Early, so that the date is known even when a later step fails.
+      - id: choose-the-date
+        name: Choose the date
+        run: |
+          as_of="$(python -m report.as_of)"
+          echo "as_of=$as_of" >> "$GITHUB_OUTPUT"
+      - id: install
+        name: Install dependencies
+        run: pip install -r requirements.txt
+      - id: write-the-source-files
+        name: Write the source files
+        env:
+          AS_OF: ${{ steps.choose-the-date.outputs.as_of }}
+        run: python -m simulator --as-of "$AS_OF" --faults "$FAULTS"
+      - id: start-the-crm
+        name: Start the CRM
+        env:
+          AS_OF: ${{ steps.choose-the-date.outputs.as_of }}
+        run: |
+          nohup python -m simulator.crm_api --as-of "$AS_OF" --faults "$FAULTS" > "$RUNNER_TEMP/crm_api.log" 2>&1 &
+      - id: wait-for-the-crm
+        name: Wait for the CRM
+        run: |
+          for attempt in $(seq 1 60); do
+              if curl --silent --fail --max-time 2 http://127.0.0.1:36433/health; then
+                  exit 0
+              fi
+              sleep 2
+          done
+          echo "The CRM did not answer."
+          cat "$RUNNER_TEMP/crm_api.log"
+          exit 1
+      - id: pipeline
+        name: Run the pipeline
+        timeout-minutes: 15
+        run: python -m pipeline --summary-file "$RUNNER_TEMP/summary.json"
+      - id: build-the-report
+        name: Build the report
+        run: |
+          python -m report --output site
+      - id: upload-the-report
+        name: Upload the report
+        uses: actions/upload-artifact@v7
+        with:
+          name: weekly-report
+          path: site/
+          if-no-files-found: error
+      - id: result
+        name: Say how the run ended
+        if: always()
+        env:
+          AS_OF: ${{ steps.choose-the-date.outputs.as_of }}
+          JOB_STATUS: ${{ job.status }}
+          STEPS: ${{ toJSON(steps) }}
+        run: |
+          echo "as_of=$AS_OF" >> "$GITHUB_OUTPUT"
+          if [[ "$JOB_STATUS" == "success" ]]; then
+              exit 0
+          fi
+          step="$(jq -r '[to_entries[] | select(.value.outcome == "failure" or .value.outcome == "cancelled") | .key]
+              | first // "start of the job"' <<<"$STEPS")"
+          # Without a checkout or Python there is no module to ask.
+          text="$(python -m report.failure_text --summary-file "$RUNNER_TEMP/summary.json" --workflow-step "$step")" \
+              || text="The run failed at workflow step '$step'."
+          delimiter="end-$(openssl rand -hex 16)"
+          {
+              echo "failure_text<<$delimiter"
+              echo "$text"
+              echo "$delimiter"
+          } >> "$GITHUB_OUTPUT"
+
+  alert:
+    name: Issue about the run
+    needs: run
+    if: always()
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      issues: write
+    steps:
+      - uses: actions/checkout@v7
+      - name: Open, comment or close the Issue
+        env:
+          RUN_RESULT: ${{ needs.run.result }}
+          AS_OF: ${{ needs.run.outputs.as_of }}
+          FAILURE_TEXT: ${{ needs.run.outputs.failure_text }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GH_REPO: ${{ github.repository }}
+        run: bash report/alert.sh
