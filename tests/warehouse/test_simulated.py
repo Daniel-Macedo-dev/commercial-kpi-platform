@@ -56,6 +56,21 @@ def exact(value):
     return None if value is None else Decimal(value)
 
 
+def test_without_faults_every_comparison_row_of_a_closed_month_is_matched(simulated):
+    connection, _ = simulated
+
+    build_as_of(AS_OF)
+
+    found = connection.execute(
+        "select reason_code, count(*), sum(difference_amount) from marts.fct_crm_erp_match "
+        "where to_char(month_start, 'YYYY-MM') = any(%s) group by 1",
+        [list(CLOSING_DAYS)],
+    ).fetchall()
+    [(reason_code, rows, amount)] = found
+    assert (reason_code, amount) == ("MATCHED", Decimal("0.00"))
+    assert rows > 100
+
+
 def test_net_sales_equal_the_truth_and_the_value_at_close_that_of_its_day(simulated):
     connection, truth = simulated
 
