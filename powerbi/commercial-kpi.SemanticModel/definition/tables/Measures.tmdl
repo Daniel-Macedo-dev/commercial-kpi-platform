@@ -1,0 +1,346 @@
+table Measures
+
+	/// Sum of units times unit price on the valid invoice lines
+	measure 'Gross Sales' = CALCULATE(SUM(fct_invoice_line[gross_amount]), KEEPFILTERS(fct_invoice_line[status] = "valid"))
+		formatString: "R$" #,0.00;-"R$" #,0.00;"R$" 0.00
+		displayFolder: Sales
+
+	/// Discount written on the valid invoice lines
+	measure Discount = CALCULATE(SUM(fct_invoice_line[discount_amount]), KEEPFILTERS(fct_invoice_line[status] = "valid"))
+		formatString: "R$" #,0.00;-"R$" #,0.00;"R$" 0.00
+		displayFolder: Sales
+
+	/// Discount divided by gross sales
+	measure 'Discount Rate' = DIVIDE([Discount], [Gross Sales])
+		formatString: 0.00%
+		displayFolder: Sales
+
+	/// Tax written by the ERP on the valid invoice lines
+	measure Tax = CALCULATE(SUM(fct_invoice_line[tax_amount]), KEEPFILTERS(fct_invoice_line[status] = "valid"))
+		formatString: "R$" #,0.00;-"R$" #,0.00;"R$" 0.00
+		displayFolder: Sales
+
+	/// Gross minus discount minus tax of the returned lines, in the month the return is posted
+	measure Returns = SUM(fct_return_line[net_amount])
+		formatString: "R$" #,0.00;-"R$" #,0.00;"R$" 0.00
+		displayFolder: Sales
+
+	/// Gross sales minus discount, tax and returns
+	measure 'Net Sales' = [Gross Sales] - [Discount] - [Tax] - [Returns]
+		formatString: "R$" #,0.00;-"R$" #,0.00;"R$" 0.00
+		displayFolder: Sales
+
+	/// Gross sales minus discount, before tax and returns
+	measure 'Invoiced Amount' = [Gross Sales] - [Discount]
+		formatString: "R$" #,0.00;-"R$" #,0.00;"R$" 0.00
+		displayFolder: Sales
+
+	/// Invoices that are not cancelled
+	measure 'Valid Invoices' = CALCULATE(DISTINCTCOUNT(fct_invoice_line[invoice_number]), KEEPFILTERS(fct_invoice_line[status] = "valid"))
+		formatString: #,0
+		displayFolder: Sales
+
+	/// Units on the valid invoice lines; returned units are not subtracted
+	measure Units = CALCULATE(SUM(fct_invoice_line[units]), KEEPFILTERS(fct_invoice_line[status] = "valid"))
+		formatString: #,0
+		displayFolder: Sales
+
+	/// Invoiced amount per valid invoice
+	measure 'Average Order Value' = DIVIDE([Invoiced Amount], [Valid Invoices])
+		formatString: "R$" #,0.00;-"R$" #,0.00;"R$" 0.00
+		displayFolder: Sales
+
+	/// Invoiced amount per unit invoiced
+	measure 'Average Price per Unit' = DIVIDE([Invoiced Amount], [Units])
+		formatString: "R$" #,0.00;-"R$" #,0.00;"R$" 0.00
+		displayFolder: Sales
+
+	/// Target of the months in the selection. Empty when a product is filtered.
+	measure Target =
+			IF(
+				NOT ISCROSSFILTERED(dim_product),
+				SUMX(
+					VALUES(dim_date[month_start]),
+					VAR MonthStart = dim_date[month_start]
+					RETURN
+						CALCULATE(
+							SUM(fct_target_month[target_amount]),
+							REMOVEFILTERS(dim_date),
+							dim_date[date_day] = MonthStart
+						)
+				)
+			)
+		formatString: "R$" #,0.00;-"R$" #,0.00;"R$" 0.00
+		displayFolder: Targets
+
+	/// Net sales of the month, rep and product line combinations that have a target
+	measure 'Net Sales With Target' =
+			IF(
+				NOT ISCROSSFILTERED(dim_product),
+				SUMX(
+					VALUES(dim_date[month_start]),
+					VAR MonthStart = dim_date[month_start]
+					VAR WithTarget =
+						CALCULATETABLE(
+							SUMMARIZE(fct_target_month, fct_target_month[sales_rep_code], fct_target_month[product_line_code]),
+							REMOVEFILTERS(dim_date),
+							dim_date[date_day] = MonthStart
+						)
+					RETURN
+						CALCULATE(
+							[Net Sales],
+							KEEPFILTERS(TREATAS(WithTarget, dim_sales_rep[sales_rep_code], dim_product_line[product_line_code]))
+						)
+				)
+			)
+		formatString: "R$" #,0.00;-"R$" #,0.00;"R$" 0.00
+		displayFolder: Targets
+
+	/// Net sales with a target divided by the target
+	measure Achievement =
+			VAR TargetAmount = [Target]
+			RETURN
+				IF(NOT ISBLANK(TargetAmount), DIVIDE([Net Sales With Target] + 0, TargetAmount))
+		formatString: 0.00%
+		displayFolder: Targets
+
+	/// Net sales with a target minus the target
+	measure 'Gap to Target' =
+			VAR TargetAmount = [Target]
+			RETURN
+				IF(NOT ISBLANK(TargetAmount), [Net Sales With Target] - TargetAmount)
+		formatString: "R$" #,0.00;-"R$" #,0.00;"R$" 0.00
+		displayFolder: Targets
+
+	/// Net sales of the combinations that have no target
+	measure 'Net Sales Without Target' = IF(NOT ISCROSSFILTERED(dim_product), [Net Sales] - [Net Sales With Target])
+		formatString: "R$" #,0.00;-"R$" #,0.00;"R$" 0.00
+		displayFolder: Targets
+
+	/// Won deals, by closing date. Empty when a product or product line is filtered.
+	measure 'Deals Won' =
+			IF(
+				NOT (ISCROSSFILTERED(dim_product) || ISCROSSFILTERED(dim_product_line)),
+				CALCULATE(COUNTROWS(fct_opportunity), KEEPFILTERS(fct_opportunity[stage] = "won"))
+			)
+		formatString: #,0
+		displayFolder: CRM and ERP
+
+	/// Lost deals, by closing date. Empty when a product or product line is filtered.
+	measure 'Deals Lost' =
+			IF(
+				NOT (ISCROSSFILTERED(dim_product) || ISCROSSFILTERED(dim_product_line)),
+				CALCULATE(COUNTROWS(fct_opportunity), KEEPFILTERS(fct_opportunity[stage] = "lost"))
+			)
+		formatString: #,0
+		displayFolder: CRM and ERP
+
+	/// Won deals divided by won and lost deals
+	measure 'Win Rate' =
+			VAR Won = [Deals Won]
+			VAR Lost = [Deals Lost]
+			RETURN
+				DIVIDE(Won + 0, Won + Lost)
+		formatString: 0.00%
+		displayFolder: CRM and ERP
+
+	/// Amount of the won deals, by closing date
+	measure 'CRM Won Amount' =
+			IF(
+				NOT (ISCROSSFILTERED(dim_product) || ISCROSSFILTERED(dim_product_line)),
+				CALCULATE(SUM(fct_opportunity[amount]), KEEPFILTERS(fct_opportunity[stage] = "won"))
+			)
+		formatString: "R$" #,0.00;-"R$" #,0.00;"R$" 0.00
+		displayFolder: CRM and ERP
+
+	/// CRM won amount minus invoiced amount
+	measure 'CRM Minus ERP' =
+			IF(
+				NOT (ISCROSSFILTERED(dim_product) || ISCROSSFILTERED(dim_product_line)),
+				[CRM Won Amount] - [Invoiced Amount]
+			)
+		formatString: "R$" #,0.00;-"R$" #,0.00;"R$" 0.00
+		displayFolder: CRM and ERP
+
+	/// Differences with a known cause
+	measure 'Explained Difference' =
+			IF(
+				NOT (ISCROSSFILTERED(dim_product) || ISCROSSFILTERED(dim_product_line)),
+				CALCULATE(
+					SUM(fct_crm_erp_match[difference_amount]),
+					KEEPFILTERS(fct_crm_erp_match[reason_code] <> "AMOUNT_DIFFERS")
+				)
+			)
+		formatString: "R$" #,0.00;-"R$" #,0.00;"R$" 0.00
+		displayFolder: CRM and ERP
+
+	/// Differences with no known cause
+	measure 'Unexplained Difference' =
+			IF(
+				NOT (ISCROSSFILTERED(dim_product) || ISCROSSFILTERED(dim_product_line)),
+				CALCULATE(
+					SUM(fct_crm_erp_match[difference_amount]),
+					KEEPFILTERS(fct_crm_erp_match[reason_code] = "AMOUNT_DIFFERS")
+				)
+			)
+		formatString: "R$" #,0.00;-"R$" #,0.00;"R$" 0.00
+		displayFolder: CRM and ERP
+
+	/// The date the data of the last published run stands for, whatever is filtered
+	measure 'As Of' =
+			CALCULATE(
+				MAX(fct_quality_check[as_of]),
+				REMOVEFILTERS(fct_quality_check),
+				fct_quality_check[run_status] = "published"
+			)
+		formatString: dd/mm/yyyy
+		displayFolder: Run
+
+	/// The last month of the selection that is not after the month of As Of
+	measure 'Selected Month' =
+			VAR AsOfDate = [As Of]
+			VAR AsOfMonth = DATE(YEAR(AsOfDate), MONTH(AsOfDate), 1)
+			RETURN
+				MAXX(
+					FILTER(
+						VALUES(dim_date[month_start]),
+						NOT ISBLANK(AsOfDate) && dim_date[month_start] <= AsOfMonth
+					),
+					dim_date[month_start]
+				)
+		isHidden
+		formatString: dd/mm/yyyy
+		displayFolder: Time
+
+	/// Net sales from 1 January to the end of the selected month
+	measure 'Year to Date' =
+			VAR SelectedMonth = [Selected Month]
+			VAR FirstDay = DATE(YEAR(SelectedMonth), 1, 1)
+			VAR LastDay = DATE(YEAR(SelectedMonth), MONTH(SelectedMonth) + 1, 1) - 1
+			RETURN
+				IF(
+					NOT ISBLANK(SelectedMonth),
+					CALCULATE(
+						[Net Sales],
+						REMOVEFILTERS(dim_date),
+						dim_date[date_day] >= FirstDay && dim_date[date_day] <= LastDay
+					)
+				)
+		formatString: "R$" #,0.00;-"R$" #,0.00;"R$" 0.00
+		displayFolder: Time
+
+	/// Net sales of the selected month one year before
+	measure 'Same Month Last Year' =
+			VAR SelectedMonth = [Selected Month]
+			VAR LastYearMonth = DATE(YEAR(SelectedMonth) - 1, MONTH(SelectedMonth), 1)
+			RETURN
+				IF(
+					NOT ISBLANK(SelectedMonth),
+					CALCULATE([Net Sales], REMOVEFILTERS(dim_date), dim_date[month_start] = LastYearMonth)
+				)
+		formatString: "R$" #,0.00;-"R$" #,0.00;"R$" 0.00
+		displayFolder: Time
+
+	/// Net sales of the selected month against the same month last year
+	measure 'Growth %' =
+			VAR SelectedMonth = [Selected Month]
+			VAR CurrentSales = CALCULATE([Net Sales], REMOVEFILTERS(dim_date), dim_date[month_start] = SelectedMonth)
+			VAR PreviousSales = [Same Month Last Year]
+			RETURN
+				IF(
+					NOT ISBLANK(CurrentSales) && PreviousSales > 0,
+					DIVIDE(CurrentSales - PreviousSales, PreviousSales)
+				)
+		formatString: 0.00%
+		displayFolder: Time
+
+	/// True when nothing but whole days of one month is filtered
+	measure 'One Whole Month Only' =
+			HASONEVALUE(dim_date[month_start])
+				&& COUNTROWS(dim_date) = CALCULATE(COUNTROWS(dim_date), REMOVEFILTERS(dim_date), VALUES(dim_date[month_start]))
+				&& NOT (
+					ISCROSSFILTERED(dim_sales_rep)
+						|| ISCROSSFILTERED(dim_product)
+						|| ISCROSSFILTERED(dim_product_line)
+						|| ISFILTERED(fct_invoice_line[invoice_number])
+						|| ISFILTERED(fct_invoice_line[status])
+						|| ISFILTERED(fct_invoice_line[cancelled_on])
+						|| ISFILTERED(fct_invoice_line[deal_ref])
+						|| ISFILTERED(fct_return_line[return_number])
+						|| ISFILTERED(fct_return_line[invoice_number])
+						|| ISFILTERED(fct_return_line[invoice_found])
+						|| ISFILTERED(fct_opportunity[opportunity_id])
+						|| ISFILTERED(fct_opportunity[stage])
+						|| ISFILTERED(fct_opportunity[created_on])
+						|| ISFILTERED(fct_crm_erp_match[opportunity_id])
+						|| ISFILTERED(fct_crm_erp_match[invoice_number])
+						|| ISFILTERED(fct_crm_erp_match[reason_code])
+						|| ISFILTERED(fct_crm_erp_match[is_explained])
+				)
+		isHidden
+		displayFolder: Month close
+
+	/// Net sales with the files received up to the closing day of one closed month
+	measure 'Net Sales at Close' = IF([One Whole Month Only], SUM(fct_month_close[net_sales_at_close]))
+		formatString: "R$" #,0.00;-"R$" #,0.00;"R$" 0.00
+		displayFolder: Month close
+
+	/// Net sales now minus net sales at close of one closed month
+	measure 'Change After Close' = IF([One Whole Month Only], SUM(fct_month_close[change_after_close]))
+		formatString: "R$" #,0.00;-"R$" #,0.00;"R$" 0.00
+		displayFolder: Month close
+
+	/// Net sales with target in the 12 months that end in the selected month
+	measure 'Chart Net Sales With Target' =
+			VAR SelectedMonth = [Selected Month]
+			VAR AxisMonth = SELECTEDVALUE('Chart Month'[month_start])
+			VAR WindowStart = DATE(YEAR(SelectedMonth), MONTH(SelectedMonth) - 11, 1)
+			RETURN
+				IF(
+					NOT ISBLANK(SelectedMonth) && AxisMonth >= WindowStart && AxisMonth <= SelectedMonth,
+					CALCULATE([Net Sales With Target], REMOVEFILTERS(dim_date), dim_date[month_start] = AxisMonth)
+				)
+		formatString: "R$" #,0.00;-"R$" #,0.00;"R$" 0.00
+		displayFolder: Monthly chart
+
+	/// Net sales without target in the 12 months that end in the selected month
+	measure 'Chart Net Sales Without Target' =
+			VAR SelectedMonth = [Selected Month]
+			VAR AxisMonth = SELECTEDVALUE('Chart Month'[month_start])
+			VAR WindowStart = DATE(YEAR(SelectedMonth), MONTH(SelectedMonth) - 11, 1)
+			RETURN
+				IF(
+					NOT ISBLANK(SelectedMonth) && AxisMonth >= WindowStart && AxisMonth <= SelectedMonth,
+					CALCULATE([Net Sales Without Target], REMOVEFILTERS(dim_date), dim_date[month_start] = AxisMonth)
+				)
+		formatString: "R$" #,0.00;-"R$" #,0.00;"R$" 0.00
+		displayFolder: Monthly chart
+
+	/// Target in the 12 months that end in the selected month
+	measure 'Chart Target' =
+			VAR SelectedMonth = [Selected Month]
+			VAR AxisMonth = SELECTEDVALUE('Chart Month'[month_start])
+			VAR WindowStart = DATE(YEAR(SelectedMonth), MONTH(SelectedMonth) - 11, 1)
+			RETURN
+				IF(
+					NOT ISBLANK(SelectedMonth) && AxisMonth >= WindowStart && AxisMonth <= SelectedMonth,
+					CALCULATE([Target], REMOVEFILTERS(dim_date), dim_date[month_start] = AxisMonth)
+				)
+		formatString: "R$" #,0.00;-"R$" #,0.00;"R$" 0.00
+		displayFolder: Monthly chart
+
+	column placeholder
+		dataType: string
+		isHidden
+		summarizeBy: none
+		sourceColumn: placeholder
+
+	partition Measures = m
+		mode: import
+		source =
+				let
+					Source = #table(type table [placeholder = text], {})
+				in
+					Source
+
+	annotation PBI_ResultType = Table
