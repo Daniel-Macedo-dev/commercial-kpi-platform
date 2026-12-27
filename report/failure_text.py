@@ -20,6 +20,10 @@ def failure_text(summary_path, workflow_step: str) -> str:
         return "\n".join(lines)
     lines.append("Failed blocking checks:")
     for code, subjects in subjects_by_code.items():
+        if not code:
+            # A dbt test without a code in the list of checks: its subject is the name of the test.
+            lines += [f"- test {name} (not in the list of checks)" for name in subjects]
+            continue
         count = f"{len(subjects)} subject{'' if len(subjects) == 1 else 's'}"
         if len(subjects) > SUBJECTS_SHOWN:
             count += f", the first {SUBJECTS_SHOWN}"

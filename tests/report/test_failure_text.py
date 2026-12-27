@@ -49,6 +49,18 @@ def test_every_failed_code_gets_one_line(tmp_path):
     assert lines[2:] == ["- ROW_BALANCE: 2 subjects: a, d e", "- ORPHAN_KEY: 2 subjects: b, c"]
 
 
+def test_a_failed_test_without_a_check_code_is_named_on_its_own_line(tmp_path):
+    failed = checks("", "unique_dim_date_date_day", "not_null_dim_date_year") + checks("ROW_BALANCE", "a")
+    path = write_summary(tmp_path, failed, step="build")
+
+    assert failure_text(path, WORKFLOW_STEP).splitlines()[1:] == [
+        "Failed blocking checks:",
+        "- test unique_dim_date_date_day (not in the list of checks)",
+        "- test not_null_dim_date_year (not in the list of checks)",
+        "- ROW_BALANCE: 1 subject: a",
+    ]
+
+
 def test_a_step_that_failed_without_a_check(tmp_path):
     path = write_summary(tmp_path, [], step="load")
 
