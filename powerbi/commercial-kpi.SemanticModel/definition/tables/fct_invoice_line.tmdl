@@ -1,0 +1,116 @@
+table fct_invoice_line
+
+	column invoice_number
+		dataType: string
+		summarizeBy: none
+		sourceColumn: invoice_number
+
+	column line_number
+		dataType: int64
+		isHidden
+		formatString: 0
+		summarizeBy: none
+		sourceColumn: line_number
+
+	column invoice_date
+		dataType: dateTime
+		isHidden
+		formatString: dd/mm/yyyy
+		summarizeBy: none
+		sourceColumn: invoice_date
+
+	column customer_key
+		dataType: string
+		isHidden
+		summarizeBy: none
+		sourceColumn: customer_key
+
+	column product_code
+		dataType: string
+		isHidden
+		summarizeBy: none
+		sourceColumn: product_code
+
+	column product_line_code
+		dataType: string
+		isHidden
+		summarizeBy: none
+		sourceColumn: product_line_code
+
+	column sales_rep_code
+		dataType: string
+		isHidden
+		summarizeBy: none
+		sourceColumn: sales_rep_code
+
+	column units
+		dataType: int64
+		isHidden
+		formatString: #,0
+		summarizeBy: none
+		sourceColumn: units
+
+	column unit_price
+		dataType: decimal
+		isHidden
+		summarizeBy: none
+		sourceColumn: unit_price
+
+	column gross_amount
+		dataType: decimal
+		isHidden
+		summarizeBy: none
+		sourceColumn: gross_amount
+
+	column discount_amount
+		dataType: decimal
+		isHidden
+		summarizeBy: none
+		sourceColumn: discount_amount
+
+	column tax_amount
+		dataType: decimal
+		isHidden
+		summarizeBy: none
+		sourceColumn: tax_amount
+
+	column status
+		dataType: string
+		summarizeBy: none
+		sourceColumn: status
+
+	column cancelled_on
+		dataType: dateTime
+		formatString: dd/mm/yyyy
+		summarizeBy: none
+		sourceColumn: cancelled_on
+
+	column deal_ref
+		dataType: string
+		summarizeBy: none
+		sourceColumn: deal_ref
+
+	column received_on
+		dataType: dateTime
+		isHidden
+		formatString: dd/mm/yyyy
+		summarizeBy: none
+		sourceColumn: received_on
+
+	column file_version
+		dataType: int64
+		isHidden
+		formatString: 0
+		summarizeBy: none
+		sourceColumn: file_version
+
+	partition fct_invoice_line = m
+		mode: import
+		source =
+				let
+					Source = PostgreSQL.Database(Server, Database),
+					FctInvoiceLine = Source{[Schema = "marts", Item = "fct_invoice_line"]}[Data]
+				in
+					FctInvoiceLine
+
+	annotation PBI_ResultType = Table

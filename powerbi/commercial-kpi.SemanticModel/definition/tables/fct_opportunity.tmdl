@@ -1,0 +1,53 @@
+table fct_opportunity
+
+	column opportunity_id
+		dataType: string
+		summarizeBy: none
+		sourceColumn: opportunity_id
+
+	column customer_key
+		dataType: string
+		isHidden
+		summarizeBy: none
+		sourceColumn: customer_key
+
+	column sales_rep_code
+		dataType: string
+		isHidden
+		summarizeBy: none
+		sourceColumn: sales_rep_code
+
+	column stage
+		dataType: string
+		summarizeBy: none
+		sourceColumn: stage
+
+	column created_on
+		dataType: dateTime
+		formatString: dd/mm/yyyy
+		summarizeBy: none
+		sourceColumn: created_on
+
+	column closed_on
+		dataType: dateTime
+		isHidden
+		formatString: dd/mm/yyyy
+		summarizeBy: none
+		sourceColumn: closed_on
+
+	column amount
+		dataType: decimal
+		isHidden
+		summarizeBy: none
+		sourceColumn: amount
+
+	partition fct_opportunity = m
+		mode: import
+		source =
+				let
+					Source = PostgreSQL.Database(Server, Database),
+					FctOpportunity = Source{[Schema = "marts", Item = "fct_opportunity"]}[Data]
+				in
+					FctOpportunity
+
+	annotation PBI_ResultType = Table

@@ -1,11 +1,15 @@
 table dim_product
 	lineageTag: da6df010-61c8-4f12-9c2b-a428db961b8c
 
+	/// Products in the selection
 	measure Products = COUNTROWS(dim_product)
+		formatString: #,0
 		lineageTag: 11ddd0d8-5d16-4153-829e-583510bf13ce
 
 	column product_code
 		dataType: string
+		isKey
+		isHidden
 		lineageTag: 3df3e1ef-c5a0-4b36-8815-9d48ba3a6b40
 		summarizeBy: none
 		sourceColumn: product_code
@@ -18,6 +22,7 @@ table dim_product
 
 	column product_line_code
 		dataType: string
+		isHidden
 		lineageTag: 57ca5b5a-0a86-439f-8f99-1ded01c64b64
 		summarizeBy: none
 		sourceColumn: product_line_code

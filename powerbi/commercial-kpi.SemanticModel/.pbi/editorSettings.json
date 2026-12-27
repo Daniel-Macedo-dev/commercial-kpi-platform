@@ -1,8 +1,8 @@
 {
   "version": "1.0",
-  "autodetectRelationships": true,
+  "autodetectRelationships": false,
   "parallelQueryLoading": true,
   "typeDetectionEnabled": true,
-  "relationshipImportEnabled": true,
+  "relationshipImportEnabled": false,
   "shouldNotifyUserOfNameConflictResolution": true
 }

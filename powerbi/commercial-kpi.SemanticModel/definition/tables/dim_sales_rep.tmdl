@@ -1,0 +1,56 @@
+table dim_sales_rep
+
+	column sales_rep_code
+		dataType: string
+		isKey
+		isHidden
+		summarizeBy: none
+		sourceColumn: sales_rep_code
+
+	column name
+		dataType: string
+		summarizeBy: none
+		sourceColumn: name
+
+	column region_code
+		dataType: string
+		isHidden
+		summarizeBy: none
+		sourceColumn: region_code
+
+	column region_en
+		dataType: string
+		summarizeBy: none
+		sourceColumn: region_en
+
+	column region_pt
+		dataType: string
+		summarizeBy: none
+		sourceColumn: region_pt
+
+	column channel_code
+		dataType: string
+		isHidden
+		summarizeBy: none
+		sourceColumn: channel_code
+
+	column channel_en
+		dataType: string
+		summarizeBy: none
+		sourceColumn: channel_en
+
+	column channel_pt
+		dataType: string
+		summarizeBy: none
+		sourceColumn: channel_pt
+
+	partition dim_sales_rep = m
+		mode: import
+		source =
+				let
+					Source = PostgreSQL.Database(Server, Database),
+					DimSalesRep = Source{[Schema = "marts", Item = "dim_sales_rep"]}[Data]
+				in
+					DimSalesRep
+
+	annotation PBI_ResultType = Table

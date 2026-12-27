@@ -1,6 +1,7 @@
 model Model
 	culture: en-US
 	defaultPowerBIDataSourceVersion: powerBI_V3
+	discourageImplicitMeasures
 	sourceQueryCulture: en-US
 	dataAccessOptions
 		legacyRedirects
@@ -8,9 +9,21 @@ model Model
 
 annotation __PBI_TimeIntelligenceEnabled = 0
 
-annotation PBI_QueryOrder = ["dim_product","Server","Database"]
+annotation PBI_QueryOrder = ["dim_date","dim_product_line","dim_product","dim_sales_rep","fct_invoice_line","fct_return_line","fct_target_month","fct_opportunity","fct_crm_erp_match","fct_month_close","fct_quality_check","Chart Month","Key Measures","Server","Database"]
 
 annotation PBI_ProTooling = ["DevMode"]
 
+ref table dim_date
+ref table dim_product_line
 ref table dim_product
+ref table dim_sales_rep
+ref table fct_invoice_line
+ref table fct_return_line
+ref table fct_target_month
+ref table fct_opportunity
+ref table fct_crm_erp_match
+ref table fct_month_close
+ref table fct_quality_check
+ref table 'Chart Month'
+ref table 'Key Measures'
 

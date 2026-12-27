@@ -1,0 +1,37 @@
+table fct_target_month
+
+	column month_start
+		dataType: dateTime
+		isHidden
+		formatString: dd/mm/yyyy
+		summarizeBy: none
+		sourceColumn: month_start
+
+	column sales_rep_code
+		dataType: string
+		isHidden
+		summarizeBy: none
+		sourceColumn: sales_rep_code
+
+	column product_line_code
+		dataType: string
+		isHidden
+		summarizeBy: none
+		sourceColumn: product_line_code
+
+	column target_amount
+		dataType: decimal
+		isHidden
+		summarizeBy: none
+		sourceColumn: target_amount
+
+	partition fct_target_month = m
+		mode: import
+		source =
+				let
+					Source = PostgreSQL.Database(Server, Database),
+					FctTargetMonth = Source{[Schema = "marts", Item = "fct_target_month"]}[Data]
+				in
+					FctTargetMonth
+
+	annotation PBI_ResultType = Table

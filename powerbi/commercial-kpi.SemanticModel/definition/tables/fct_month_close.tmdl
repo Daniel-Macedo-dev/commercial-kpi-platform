@@ -1,0 +1,50 @@
+table fct_month_close
+
+	column month_start
+		dataType: dateTime
+		isHidden
+		formatString: dd/mm/yyyy
+		summarizeBy: none
+		sourceColumn: month_start
+
+	column closes_on
+		dataType: dateTime
+		isHidden
+		formatString: dd/mm/yyyy
+		summarizeBy: none
+		sourceColumn: closes_on
+
+	column is_closed
+		dataType: boolean
+		isHidden
+		summarizeBy: none
+		sourceColumn: is_closed
+
+	column net_sales_at_close
+		dataType: decimal
+		isHidden
+		summarizeBy: none
+		sourceColumn: net_sales_at_close
+
+	column net_sales_now
+		dataType: decimal
+		isHidden
+		summarizeBy: none
+		sourceColumn: net_sales_now
+
+	column change_after_close
+		dataType: decimal
+		isHidden
+		summarizeBy: none
+		sourceColumn: change_after_close
+
+	partition fct_month_close = m
+		mode: import
+		source =
+				let
+					Source = PostgreSQL.Database(Server, Database),
+					FctMonthClose = Source{[Schema = "marts", Item = "fct_month_close"]}[Data]
+				in
+					FctMonthClose
+
+	annotation PBI_ResultType = Table

@@ -1,0 +1,63 @@
+relationship invoice_line_date
+	fromColumn: fct_invoice_line.invoice_date
+	toColumn: dim_date.date_day
+
+relationship return_line_date
+	fromColumn: fct_return_line.posted_on
+	toColumn: dim_date.date_day
+
+relationship opportunity_date
+	fromColumn: fct_opportunity.closed_on
+	toColumn: dim_date.date_day
+
+relationship target_month_date
+	fromColumn: fct_target_month.month_start
+	toColumn: dim_date.date_day
+
+relationship crm_erp_match_date
+	fromColumn: fct_crm_erp_match.month_start
+	toColumn: dim_date.date_day
+
+relationship month_close_date
+	fromColumn: fct_month_close.month_start
+	toColumn: dim_date.date_day
+
+relationship invoice_line_sales_rep
+	fromColumn: fct_invoice_line.sales_rep_code
+	toColumn: dim_sales_rep.sales_rep_code
+
+relationship return_line_sales_rep
+	fromColumn: fct_return_line.sales_rep_code
+	toColumn: dim_sales_rep.sales_rep_code
+
+relationship target_month_sales_rep
+	fromColumn: fct_target_month.sales_rep_code
+	toColumn: dim_sales_rep.sales_rep_code
+
+relationship opportunity_sales_rep
+	fromColumn: fct_opportunity.sales_rep_code
+	toColumn: dim_sales_rep.sales_rep_code
+
+relationship crm_erp_match_sales_rep
+	fromColumn: fct_crm_erp_match.sales_rep_code
+	toColumn: dim_sales_rep.sales_rep_code
+
+relationship invoice_line_product
+	fromColumn: fct_invoice_line.product_code
+	toColumn: dim_product.product_code
+
+relationship return_line_product
+	fromColumn: fct_return_line.product_code
+	toColumn: dim_product.product_code
+
+relationship invoice_line_product_line
+	fromColumn: fct_invoice_line.product_line_code
+	toColumn: dim_product_line.product_line_code
+
+relationship return_line_product_line
+	fromColumn: fct_return_line.product_line_code
+	toColumn: dim_product_line.product_line_code
+
+relationship target_month_product_line
+	fromColumn: fct_target_month.product_line_code
+	toColumn: dim_product_line.product_line_code

@@ -4,35 +4,35 @@ from pathlib import Path
 
 from tests.powerbi import project as p
 
-INVOICES = r"""table fct_invoice_line
+INVOICES = r"""table plain_invoice
 	lineageTag: 11111111-0000-0000-0000-000000000001
 
 	/// Gross minus discount
-	measure 'Net sales' =
+	measure 'Plain sales' =
 			
-			VAR gross = SUM(fct_invoice_line[gross_amount])
-			VAR discount = SUM(fct_invoice_line[discount_amount])
+			VAR gross = SUM(plain_invoice[gross_amount])
+			VAR discount = SUM(plain_invoice[discount_amount])
 			RETURN
 				gross - discount
 		formatString: "R$"\ #,0.00;-"R$"\ #,0.00;"R$"\ #,0.00
 		displayFolder: Sales
 		lineageTag: 11111111-0000-0000-0000-000000000002
 
-	measure YTD = TOTALYTD([Net sales], dim_date[date_day])
+	measure 'Plain YTD' = TOTALYTD([Plain sales], plain_date[date_day])
 		formatString: #,0.00
 
-	measure LY = CALCULATE([Net sales], SAMEPERIODLASTYEAR(dim_date[date_day]), REMOVEFILTERS(dim_product))
+	measure LY = CALCULATE([Plain sales], SAMEPERIODLASTYEAR(plain_date[date_day]), REMOVEFILTERS(dim_product))
 		formatString: #,0.00
 
-	measure 'Growth %' = DIVIDE([Net sales], [LY]) - 1
+	measure 'Plain growth %' = DIVIDE([Plain sales], [LY]) - 1
 		formatString: 0.00%;-0.00%;0.00%
 
-	measure Ranked = RANKX(ALL(dim_product[name]), [Net sales],, DESC, Dense)
+	measure Ranked = RANKX(ALL(dim_product[name]), [Plain sales],, DESC, Dense)
 		formatString: 0
 
 	measure Hidden = IF(ISFILTERED(dim_product) || NOT ISBLANK([LY]), BLANK(), SWITCH(TRUE(), [LY] > 0, "up", "down"))
 
-	measure Best = VAR t = ADDCOLUMNS(VALUES(dim_product[name]), "@n", [Net sales]) RETURN MAXX(TOPN(1, t, [@n]), [@n])
+	measure Best = VAR t = ADDCOLUMNS(VALUES(dim_product[name]), "@n", [LY]) RETURN MAXX(TOPN(1, t, [@n]), [@n])
 
 	/// Date of the invoice
 	column invoice_date
@@ -71,7 +71,7 @@ INVOICES = r"""table fct_invoice_line
 		summarizeBy: none
 		sourceColumn: discount_amount
 
-	partition fct_invoice_line = m
+	partition plain_invoice = m
 		mode: import
 		source =
 				let
@@ -82,7 +82,7 @@ INVOICES = r"""table fct_invoice_line
 					#"Changed Type"
 """
 
-DATES = """table dim_date
+DATES = """table plain_date
 	dataCategory: Time
 
 	column date_day
@@ -112,7 +112,7 @@ DATES = """table dim_date
 		level Day
 			column: date_day
 
-	partition dim_date = m
+	partition plain_date = m
 		mode: import
 		source =
 				let
@@ -188,18 +188,18 @@ ENTERED = """table reasons
 """
 
 RELATIONSHIPS = """relationship 22222222-0000-0000-0000-000000000001
-	fromColumn: fct_invoice_line.product_code
+	fromColumn: plain_invoice.product_code
 	toColumn: dim_product.product_code
 
 relationship 22222222-0000-0000-0000-000000000002
 	joinOnDateBehavior: datePartOnly
-	fromColumn: fct_invoice_line.invoice_date
-	toColumn: dim_date.date_day
+	fromColumn: plain_invoice.invoice_date
+	toColumn: plain_date.date_day
 
 relationship 22222222-0000-0000-0000-000000000003
 	isActive: false
 	crossFilteringBehavior: bothDirections
-	fromColumn: fct_invoice_line.product_code
+	fromColumn: plain_invoice.product_code
 	toColumn: dim_product.product_code
 """
 
@@ -224,14 +224,17 @@ expression WhatIfFile = "" meta [IsParameterQuery=true, Type="Text", IsParameter
 
 def plant(root: Path) -> None:
     for table, text in [
-        ("fct_invoice_line", INVOICES),
-        ("dim_date", DATES),
+        ("plain_invoice", INVOICES),
+        ("plain_date", DATES),
         ("what_if", WHAT_IF),
         ("calc", CALCULATED),
         ("reasons", ENTERED),
     ]:
-        p.write(root, f"{p.MODEL}/tables/{table}.tmdl", text)
-        p.replace(root, f"{p.MODEL}/model.tmdl", "ref table dim_product", f"ref table dim_product\nref table {table}")
-    p.write(root, f"{p.MODEL}/relationships.tmdl", RELATIONSHIPS)
+        name = f"{p.MODEL}/tables/{table}.tmdl"
+        assert not (root / name).exists(), f"{name} belongs to the project"
+        p.write(root, name, text)
+        first = "ref table dim_product\n"
+        p.replace(root, f"{p.MODEL}/model.tmdl", first, f"{first}ref table {table}\n")
+    p.append_relationships(root, RELATIONSHIPS)
     p.write(root, f"{p.MODEL}/cultures/en-US.tmdl", CULTURE)
     p.write(root, p.EXPRESSIONS, p.read(root, p.EXPRESSIONS) + PARAMETER)
