@@ -17,7 +17,7 @@ from pathlib import Path
 from urllib.parse import urlsplit
 
 REPOSITORY = Path(__file__).resolve().parents[1]
-EXPECTED_PAGES = ["Connection check"]
+EXPECTED_PAGES = ["Resultado contra a meta"]
 ALLOWED_SERVER = "127.0.0.1"
 # The files of the project that Power BI Desktop does not write.
 OWN_FILES = {"powerbi/check.py", "powerbi/check_references.py", "powerbi/model_rules.json"}

@@ -115,14 +115,14 @@ def test_relationship_with_a_missing_name(root):
 
 @with_tools
 def test_visual_with_a_missing_name(root):
-    p.replace(root, p.CARD, '"Property": "Products"', '"Property": "Ghost"')
-    assert_fails(root, "references: FAILED", "uses a measure that does not exist: 'dim_product.Ghost'")
+    p.replace(root, p.CARD, '"Property": "Year to Date"', '"Property": "Ghost"')
+    assert_fails(root, "references: FAILED", "uses a measure that does not exist: 'Key Measures.Ghost'")
 
 
 @with_tools
 def test_missing_page(root):
     shutil.rmtree(root / p.PAGE)
-    assert_fails(root, "report: FAILED", "missing page 'Connection check'")
+    assert_fails(root, "report: FAILED", "missing page 'Resultado contra a meta'")
 
 
 @with_tools

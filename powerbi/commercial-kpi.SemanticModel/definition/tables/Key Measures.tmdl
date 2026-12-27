@@ -666,6 +666,103 @@ table 'Key Measures'
 		displayFolder: What if
 		lineageTag: db57330f-d3c6-47de-96df-378e78240145
 
+	/// Selected month, whether it is open or closed, and the date of the data, for the line under the page name
+	measure 'Page Subtitle' =
+			VAR SelectedMonth = [Selected Month]
+			VAR State = [Month State]
+			VAR AsOfDate = [As Of]
+			RETURN
+				IF(
+					ISBLANK(SelectedMonth),
+					"sem dados",
+					FORMAT(SelectedMonth, "mmmm", "pt-BR") & " de " & FORMAT(SelectedMonth, "yyyy") & " · " & State
+						& " · dados até " & FORMAT(AsOfDate, "dd/MM/yyyy", "pt-BR")
+				)
+		formatString: General
+		displayFolder: Messages
+		lineageTag: 0b6f1f0a-5a2e-4f55-9a53-1d2c7e8a4b11
+
+	/// Gap to target with its sign, for display
+	measure 'Gap Signed' = [Gap to Target]
+		formatString: +"R$" #,0.00;−"R$" #,0.00;"R$" 0.00
+		displayFolder: Targets
+		lineageTag: 5d0c2a91-7f43-4c8b-8a16-2e9b4f60c733
+
+	/// Net sales of the same month last year as a short text; a dash without data
+	measure 'Last Year Text' =
+			VAR Amount = [Same Month Last Year]
+			RETURN
+				SWITCH(
+					TRUE(),
+					ISBLANK(Amount), "—",
+					ABS(Amount) >= 1000000, "R$ " & FORMAT(Amount / 1000000, "#,##0.0", "pt-BR") & " mi",
+					ABS(Amount) >= 1000, "R$ " & FORMAT(Amount / 1000, "#,##0.0", "pt-BR") & " mil",
+					"R$ " & FORMAT(Amount, "#,##0.00", "pt-BR")
+				)
+		formatString: General
+		displayFolder: Time
+		lineageTag: 9a7e3c15-2b84-4d06-b1f9-6c5a0e2d8f47
+
+	/// Growth over the same month last year with its sign; a dash when it cannot be computed
+	measure 'Growth Text' =
+			VAR Growth = [Growth %]
+			RETURN
+				IF(
+					ISBLANK(Growth),
+					"—",
+					IF(Growth < 0, "−", IF(Growth > 0, "+", "")) & FORMAT(ABS(Growth), "0.0%", "pt-BR")
+				)
+		formatString: General
+		displayFolder: Time
+		lineageTag: c4182d6b-93fa-4e27-a0c5-7b1e9f3a5d28
+
+	/// Theme colour of the status word: bad below target, good on target, neutral without target
+	measure 'Rep Status Color' =
+			VAR Status = [Rep Status]
+			RETURN
+				SWITCH(Status, "abaixo", "bad", "na meta", "good", "sem meta", "neutral")
+		formatString: General
+		displayFolder: Messages
+		lineageTag: e37b9c02-4d1a-4f68-85b3-0a6c2e7d9f54
+
+	/// Net sales without target as a sentence, for a chart that leaves them out of its bars
+	measure 'Without Target Text' =
+			VAR Amount = [Net Sales Without Target]
+			RETURN
+				IF(
+					NOT ISBLANK(Amount),
+					"Vendas sem meta, fora das barras: R$ " & FORMAT(Amount, "#,##0.00", "pt-BR")
+				)
+		formatString: General
+		displayFolder: Messages
+		lineageTag: 2f95a8d3-6c70-4b1e-9e42-8d3f1a0b7c69
+
+	/// Net sales only while a product is filtered, for the series that replaces the split by target in a chart
+	measure 'Product Net Sales' = IF(ISCROSSFILTERED(dim_product), [Net Sales])
+		formatString: "R$" #,0.00;-"R$" #,0.00;"R$" 0.00
+		displayFolder: Sales
+		lineageTag: 7a2d9e14-3c58-4f0b-a6d1-95b8c4e27f30
+
+	/// Product net sales in the 12 months that end in the selected month
+	measure 'Chart Product Net Sales' =
+			VAR SelectedMonth = [Selected Month]
+			VAR AxisMonth = SELECTEDVALUE('Chart Month'[month_start])
+			VAR WindowStart = DATE(YEAR(SelectedMonth), MONTH(SelectedMonth) - 11, 1)
+			RETURN
+				IF(
+					NOT ISBLANK(SelectedMonth) && AxisMonth >= WindowStart && AxisMonth <= SelectedMonth,
+					CALCULATE([Product Net Sales], REMOVEFILTERS(dim_date), dim_date[month_start] = AxisMonth)
+				)
+		formatString: "R$" #,0.00;-"R$" #,0.00;"R$" 0.00
+		displayFolder: Monthly chart
+		lineageTag: b84f1c6a-0d93-4e72-8c25-1a7e6f9d4b58
+
+	/// Net sales blue for the product series of a chart that has no series for sales without target
+	measure 'Product Sales Color' = "#2563EB"
+		formatString: General
+		displayFolder: Messages
+		lineageTag: 4e9c7b21-58a6-4d3f-b0e7-2f1d8a6c9035
+
 	column placeholder
 		dataType: string
 		isHidden

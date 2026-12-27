@@ -81,7 +81,9 @@ MEASURES = [
     "Growth %", "Net Sales at Close", "Change After Close", "As Of", "Chart Net Sales With Target",
     "Chart Net Sales Without Target", "Chart Target", "Selected Month", "Month State", "Rep Status", "Closing Text",
     "Result Message", "CRM Message", "Trust Message", "All Checks", "Failed Checks", "Quarantined Rows",
-    "Missing Files", "Replaced Files", "What-if Target", "What-if Achievement",
+    "Missing Files", "Replaced Files", "What-if Target", "What-if Achievement", "Page Subtitle", "Gap Signed",
+    "Last Year Text", "Growth Text", "Rep Status Color", "Without Target Text",
+    "Product Net Sales", "Chart Product Net Sales", "Product Sales Color",
 ]  # fmt: skip
 
 
@@ -159,9 +161,9 @@ def test_each_measure_exists_once_with_format_description_and_folder():
         assert written.get("formatString"), name
         assert written.get("displayFolder"), name
         assert described, name
-    ((table, written, _),) = found["products"]
-    assert table == "dim_product"
-    assert written.get("formatString")
+    # Every measure of the model is listed above or is one of the hidden helpers.
+    helpers = {"sales zero", "crm and erp zero", "one whole month only"}
+    assert set(found) == {name.casefold() for name in MEASURES} | helpers
 
 
 @pytest.mark.parametrize(("table", "names"), [("dim_reason", labels.REASONS), ("dim_check", labels.CHECKS)])

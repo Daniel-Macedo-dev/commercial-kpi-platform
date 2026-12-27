@@ -1,0 +1,28 @@
+{
+  "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/visualContainer/2.11.0/schema.json",
+  "name": "10d9f2b4c6e8a0d2f4b6",
+  "position": { "x": 32, "y": 1032, "z": 10000, "height": 32, "width": 1856, "tabOrder": 10000 },
+  "visual": {
+    "visualType": "textbox",
+    "objects": {
+      "general": [
+        {
+          "properties": {
+            "paragraphs": [
+              {
+                "textRuns": [
+                  { "value": "Dados fictícios · Fonte: banco de dados do projeto, com vendas e devoluções do ERP, negócios do CRM e planilha de metas" }
+                ]
+              }
+            ]
+          }
+        }
+      ]
+    },
+    "visualContainerObjects": {
+      "general": [
+        { "properties": { "altText": { "expr": { "Literal": { "Value": "'Nota: os dados são fictícios; fonte no banco de dados do projeto'" } } } } }
+      ]
+    }
+  }
+}

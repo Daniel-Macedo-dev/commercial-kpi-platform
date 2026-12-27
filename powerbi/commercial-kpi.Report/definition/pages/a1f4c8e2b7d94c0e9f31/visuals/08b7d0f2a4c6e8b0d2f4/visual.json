@@ -1,0 +1,101 @@
+{
+  "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/visualContainer/2.11.0/schema.json",
+  "name": "08b7d0f2a4c6e8b0d2f4",
+  "position": { "x": 584, "y": 720, "z": 8000, "height": 296, "width": 528, "tabOrder": 8000 },
+  "visual": {
+    "visualType": "lineStackedColumnComboChart",
+    "query": {
+      "queryState": {
+        "Category": {
+          "projections": [
+            {
+              "field": { "Column": { "Expression": { "SourceRef": { "Entity": "dim_sales_rep" } }, "Property": "channel_pt" } },
+              "queryRef": "dim_sales_rep.channel_pt",
+              "nativeQueryRef": "channel_pt",
+              "displayName": "Canal",
+              "active": true
+            }
+          ]
+        },
+        "Y": {
+          "projections": [
+            {
+              "field": { "Measure": { "Expression": { "SourceRef": { "Entity": "Key Measures" } }, "Property": "Net Sales With Target" } },
+              "queryRef": "Key Measures.Net Sales With Target",
+              "nativeQueryRef": "Net Sales With Target",
+              "displayName": "Vendas com meta"
+            },
+            {
+              "field": { "Measure": { "Expression": { "SourceRef": { "Entity": "Key Measures" } }, "Property": "Net Sales Without Target" } },
+              "queryRef": "Key Measures.Net Sales Without Target",
+              "nativeQueryRef": "Net Sales Without Target",
+              "displayName": "Vendas sem meta"
+            },
+            {
+              "field": { "Measure": { "Expression": { "SourceRef": { "Entity": "Key Measures" } }, "Property": "Product Net Sales" } },
+              "queryRef": "Key Measures.Product Net Sales",
+              "nativeQueryRef": "Product Net Sales",
+              "displayName": "Vendas do produto"
+            }
+          ]
+        },
+        "Y2": {
+          "projections": [
+            {
+              "field": { "Measure": { "Expression": { "SourceRef": { "Entity": "Key Measures" } }, "Property": "Target" } },
+              "queryRef": "Key Measures.Target",
+              "nativeQueryRef": "Target",
+              "displayName": "Meta"
+            }
+          ]
+        },
+        "Tooltips": {
+          "projections": [
+            {
+              "field": { "Measure": { "Expression": { "SourceRef": { "Entity": "Key Measures" } }, "Property": "Net Sales" } },
+              "queryRef": "Key Measures.Net Sales",
+              "nativeQueryRef": "Net Sales",
+              "displayName": "Vendas líquidas"
+            }
+          ]
+        }
+      },
+      "sortDefinition": {
+        "sort": [
+          {
+            "field": { "Measure": { "Expression": { "SourceRef": { "Entity": "Key Measures" } }, "Property": "Net Sales" } },
+            "direction": "Descending"
+          }
+        ]
+      }
+    },
+    "objects": {
+      "lineStyles": [
+        {
+          "properties": {
+            "strokeShow": { "expr": { "Literal": { "Value": "false" } } },
+            "showMarker": { "expr": { "Literal": { "Value": "true" } } }
+          }
+        }
+      ]
+    },
+    "visualContainerObjects": {
+      "title": [
+        {
+          "properties": {
+            "show": { "expr": { "Literal": { "Value": "true" } } },
+            "text": { "expr": { "Literal": { "Value": "'Vendas e meta por canal'" } } }
+          }
+        }
+      ],
+      "general": [
+        {
+          "properties": {
+            "altText": { "expr": { "Literal": { "Value": "'Vendas líquidas com e sem meta e a meta de cada canal, da maior venda para a menor'" } } }
+          }
+        }
+      ]
+    },
+    "drillFilterOtherVisuals": true
+  }
+}
