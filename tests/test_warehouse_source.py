@@ -4,6 +4,8 @@ import io
 import json
 import socket
 import time
+from contextlib import contextmanager
+from datetime import date
 from decimal import Decimal
 from pathlib import Path
 
@@ -11,8 +13,11 @@ import pandas as pd
 import psycopg
 import pytest
 import streamlit as st
+from streamlit.proto.WidgetStates_pb2 import WidgetState
 from streamlit.testing.v1 import AppTest
+from streamlit.testing.v1.element_tree import Radio
 
+from src import warehouse_view
 from src.i18n import t
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -64,7 +69,7 @@ def _table(app: AppTest, column: str) -> pd.DataFrame:
 
 
 def _amount(text: str) -> Decimal:
-    return Decimal(text.replace("R$ ", "").replace(",", ""))
+    return Decimal(text.replace("\u2060", "").replace("R$ ", "").replace(",", ""))
 
 
 def _assert_example(app: AppTest, lang: str, notice: str) -> None:
@@ -173,14 +178,25 @@ def test_uploaded_file_survives_a_change_of_language_and_of_source() -> None:
     assert _metrics(app)["Total Revenue"] == "R$ 1,234"
 
 
-def test_source_survives_every_change_of_language() -> None:
+def test_source_survives_every_change_of_language(monkeypatch) -> None:
     app = _upload()
+    # A browser keeps the text of the choice until the server sends another one. AppTest would translate it by itself.
+    held = t("en", "source_upload")
+    monkeypatch.setattr(Radio, "_widget_state", property(lambda radio: WidgetState(id=radio.id, string_value=held)))
+
+    def after_a_run() -> None:
+        nonlocal held
+        assert not app.exception
+        radio = app.sidebar.radio(key="source_selector")
+        if radio.proto.set_value:
+            held = radio.proto.raw_value
+        assert radio.value == "upload"
 
     for lang in ("pt", "en", "pt"):
         app.sidebar.selectbox(key="lang_selector").set_value(lang).run()
-
-        assert not app.exception
-        assert app.sidebar.radio(key="source_selector").value == "upload"
+        after_a_run()
+        app.run()
+        after_a_run()
 
 
 def test_removing_the_file_returns_to_the_example() -> None:
@@ -302,7 +318,7 @@ def test_difference_by_reason_adds_up_to_the_difference(worked_example_marts) ->
 
     # Static tables, which wrap on a phone; their money never breaks after the currency.
     [reasons] = [table.value for table in app.table if "Kind" in table.value.columns]
-    assert all(amount.lstrip("-").startswith("R$\u00a0") and " " not in amount for amount in reasons["Amount"])
+    assert all(amount.lstrip("-\u2060").startswith("R$\u00a0") and " " not in amount for amount in reasons["Amount"])
 
     amounts = [_amount(amount.replace("\u00a0", " ")) for amount in reasons["Amount"]]
     assert sum(amounts) == Decimal(EXPECTED["cases"]["march_total"]["crm_minus_erp"])
@@ -330,12 +346,159 @@ def test_every_check_of_the_last_run_is_listed_and_a_failed_run_is_said(worked_e
         table = _table(app, "Check")
         [count] = connection.execute("select count(*) from ops.quality_check where run_id = %s", [run_id]).fetchone()
         assert len(table) == count == 4
-        assert list(table["Status"]) == ["Failed", "Failed", "Failed", "Passed"]
+        assert list(table["Status"]) == ["Failure", "Warning", "Warning", "Passed"]
         assert table["Check"].iloc[0] == "File refused"
         assert any("The last run failed on" in error.value and "2026-04-27" in error.value for error in app.error)
     finally:
         connection.execute("delete from ops.quality_check where run_id = %s", [run_id])
         connection.execute("delete from ops.run where run_id = %s", [run_id])
+
+
+@contextmanager
+def _run(connection, status: str | None, findings: dict | None = None, as_of: date | None = None):
+    """A run after the one of the worked example, with its checks; ``status`` None leaves it running."""
+    from pipeline import checks
+    from pipeline.files import finish_run, start_run
+    from tests.conftest import WORKED_EXAMPLE_AS_OF
+
+    run_id = start_run(connection, as_of or WORKED_EXAMPLE_AS_OF)
+    try:
+        for code, subjects in (findings or {}).items():
+            checks.write(connection, run_id, code, [(f"S{number}", 1, None) for number in range(subjects)])
+        if status:
+            finish_run(connection, run_id, status)
+        yield run_id
+    finally:
+        connection.execute("delete from ops.quality_check where run_id = %s", [run_id])
+        connection.execute("delete from ops.run where run_id = %s", [run_id])
+
+
+_WARNINGS = {"NO_TAX_ID": 2, "DUPLICATE_LINES": 6, "SHARED_TAX_ID": 1, "NO_TARGET": 3}
+
+
+@pytest.mark.parametrize("lang,status,findings,blocking,warnings,words", [
+    pytest.param(
+        "en", "published", _WARNINGS, [],
+        [
+            "Warnings in the last run: 12 (Same line sent twice: 6, Sale without a target: 3, "
+            "Customer without a tax ID: 2). None of them stops publication. Details at the end of the page."
+        ],
+        ["Warning"] * 12,
+        id="only_warnings",
+    ),
+    pytest.param(
+        "en", "failed", {"FILE_REJECTED": 1, "ROW_BALANCE": 0},
+        ["Blocking failures in the last run: 1 (File refused: 1). Details at the end of the page."],
+        [],
+        ["Failure", "Passed"],
+        id="only_blocking",
+    ),
+    pytest.param(
+        "pt", "failed", {"FILE_REJECTED": 1, "NO_TAX_ID": 2},
+        [
+            "Falhas que bloqueiam a publicação na última execução: 1 (Arquivo recusado: 1). "
+            "Detalhes no fim da página."
+        ],
+        [
+            "Avisos na última execução: 2 (Cliente sem CNPJ: 2). Nenhum deles impede a publicação. "
+            "Detalhes no fim da página."
+        ],
+        ["Falha", "Aviso", "Aviso"],
+        id="both",
+    ),
+    pytest.param("en", "published", {"ROW_BALANCE": 0, "NO_TAX_ID": 0}, [], [], ["Passed"] * 2, id="none"),
+])
+def test_warnings_are_told_apart_from_failures(
+    worked_example_marts, lang: str, status: str, findings: dict, blocking: list, warnings: list, words: list
+) -> None:
+    with _run(worked_example_marts, status, findings):
+        app = _app(lang)
+
+        assert not app.exception
+        run_failed = t(lang, "wh_run_failed").split("{")[0]
+        assert [error.value for error in app.error if not error.value.startswith(run_failed)] == blocking
+        assert [warning.value for warning in app.warning] == warnings
+        column = "Status" if lang == "en" else "Situação"
+        assert list(_table(app, column)[column]) == words
+
+
+def test_a_failed_run_is_still_said_while_a_new_one_is_running(worked_example_marts) -> None:
+    with _run(worked_example_marts, "failed"), _run(worked_example_marts, None):
+        app = _app()
+
+        assert any("The last run failed on" in error.value for error in app.error)
+
+
+def test_a_publication_between_two_reads_shows_the_new_date(worked_example_marts) -> None:
+    app = _app()
+    assert "2026-04-27" in _texts(app)
+
+    with _run(worked_example_marts, "published", as_of=date(2026, 5, 4)):
+        _select(app, "wh_months", [date(2026, 4, 1)])
+
+        assert "2026-04 (open)" in _texts(app)
+        assert "2026-05-04" in _texts(app)
+        assert "2026-04-27" not in _texts(app)
+
+
+@pytest.mark.parametrize("read", ["last_closed_month", "measures"])
+def test_a_publication_during_a_read_shows_the_new_date(worked_example_marts, monkeypatch, read: str) -> None:
+    from pipeline import measures
+    from pipeline.files import finish_run, start_run
+
+    connection = worked_example_marts
+    original = getattr(measures, read)
+    published = []
+
+    def publishing(*arguments, **options):
+        if not published:
+            published.append(start_run(connection, date(2026, 5, 4)))
+            finish_run(connection, published[0], "published")
+        return original(*arguments, **options)
+
+    monkeypatch.setattr(measures, read, publishing)
+    try:
+        app = _app()
+
+        assert not app.exception
+        assert "2026-05-04" in _texts(app)
+        assert "2026-04-27" not in _texts(app)
+    finally:
+        for run_id in published:
+            connection.execute("delete from ops.run where run_id = %s", [run_id])
+
+
+def test_a_code_without_a_name_shows_the_code(worked_example_marts) -> None:
+    connection = worked_example_marts
+    [line] = connection.execute("select min(product_line_code) from marts.fct_invoice_line").fetchone()
+    rename = "update marts.dim_product_line set product_line_code = %s where product_line_code = %s"
+    connection.execute(rename, ["GONE", line])
+    try:
+        app = _app()
+
+        assert not app.exception
+        assert line in list(_table(app, "Product Line")["Product Line"])
+    finally:
+        connection.execute(rename, [line, "GONE"])
+
+
+@pytest.mark.parametrize("lang,stems", [("en", ("fictiti", "fictional")), ("pt", ("fictíci",))])
+def test_the_page_says_once_that_the_data_is_fictitious(worked_example_marts, lang: str, stems: tuple) -> None:
+    def times() -> int:
+        return sum(_texts(app).lower().count(stem) for stem in stems)
+
+    app = _app(lang)
+    assert times() == 1
+
+    _select(app, "wh_months", [])
+    assert times() == 1
+
+
+def test_the_minus_sign_of_an_amount_stays_with_it(worked_example_marts) -> None:
+    app = _app()
+
+    assert _metrics(app)["Gap to target"] == "-\u2060R$ 181.20"
+    assert warehouse_view._unbroken_money(Decimal("-5"), "no data", "en") == "-\u2060R$\u00a05.00"
 
 
 def test_database_that_stops_while_reading_the_figures(worked_example_marts, monkeypatch) -> None:

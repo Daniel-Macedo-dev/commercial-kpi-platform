@@ -1,5 +1,6 @@
 """The warehouse screen of the dashboard. It draws what ``src.warehouse_source`` reads and calculates nothing."""
 
+from collections import Counter
 from datetime import date
 
 import pandas as pd
@@ -87,9 +88,14 @@ def _static_table(rows: list[dict], columns: list[str], tints: dict | None = Non
     st.table(_frame(rows, columns, tints), hide_index=True)
 
 
+def _unbroken_minus(text: str) -> str:
+    """A browser may wrap between "-" and "R$"; a word joiner keeps the sign with its amount."""
+    return "-\u2060" + text[1:] if text.startswith("-R$") else text
+
+
 def _unbroken_money(value, missing: str, lang: str) -> str:
-    """Money for a static table: it never wraps between the currency and the number."""
-    return _money(value, missing, lang).replace(" ", "\u00a0") if value is not None else missing
+    """Money for a static table: it never wraps after the sign or between the currency and the number."""
+    return _unbroken_minus(_money(value, missing, lang).replace(" ", "\u00a0")) if value is not None else missing
 
 
 # ── Sidebar ───────────────────────────────────────────────────────────────────
@@ -133,19 +139,20 @@ def _status(overview: dict, months: list[date], lang: str) -> None:
         for month in months
     )
     as_of = _day(overview["as_of"], lang)
-    if months:
-        st.markdown(t(lang, "wh_status", months=states, as_of=as_of))
+    st.markdown(t(lang, "wh_status", months=states or _DASH, as_of=as_of))
     if overview["failed_on"]:
         st.error(t(lang, "wh_run_failed", failed_on=_day(overview["failed_on"], lang), as_of=as_of))
-    failed = [row for row in overview["checks"] if row[5] == "fail"]
-    if failed:
-        names = ", ".join(dict.fromkeys(label("check", row[1], lang) for row in failed))
-        show = st.error if any(row[0] == "block" for row in failed) else st.warning
-        show(escape_markdown(t(lang, "wh_failed_checks", n=format_number(len(failed), lang), names=names)))
+    for severity, text, show in (("block", "wh_blocking_failures", st.error), ("warn", "wh_warnings", st.warning)):
+        failed = Counter(row[1] for row in overview["checks"] if row[5] == "fail" and row[0] == severity)
+        if failed:
+            names = ", ".join(
+                f"{label('check', code, lang)}: {format_number(count, lang)}" for code, count in failed.most_common(3)
+            )
+            show(escape_markdown(t(lang, text, n=format_number(failed.total(), lang), names=names)))
 
 
 def _metric(column, name: str, value: str, lang: str, *, reason: str | None = None, **options) -> None:
-    column.metric(label("term", name, lang), escape_markdown(value), border=True, **options)
+    column.metric(label("term", name, lang), escape_markdown(_unbroken_minus(value)), border=True, **options)
     if reason:
         column.caption(reason)
 
@@ -235,7 +242,9 @@ def _results(results: dict, options: dict, filters: dict, lang: str) -> None:
                     _money(group["gap_to_target"], no_target, lang),
                     _money(group["net_sales_without_target"], no_data, lang),
                 ]
-            values = [options[name][group[name]][lang], _money(group["net_sales"], no_data, lang), *of_target]
+            code = group[name]
+            shown = options[name].get(code, {}).get(lang, code)  # A code without a master record has no name.
+            values = [shown, _money(group["net_sales"], no_data, lang), *of_target]
             rows.append(dict(zip(columns, values, strict=True)))
             tints.append(None if achievement is None else ("passed" if achievement >= 1 else "failed"))
         with tab:
@@ -346,18 +355,28 @@ def _checks(checks: list[tuple], lang: str) -> None:
             subject,
             _plain_number(expected, lang),
             _plain_number(found, lang),
-            label("status", status, lang),
+            label("status", status, lang) if status != "fail"
+            else t(lang, "wh_result_warning" if severity == "warn" else "wh_result_failure"),
         ], strict=True))
         for severity, code, subject, expected, found, status in checks
     ]
-    statuses = ["failed" if row[5] == "fail" else "passed" for row in checks]
+    statuses = ["passed" if row[5] != "fail" else "warning" if row[0] == "warn" else "failed" for row in checks]
     severities = ["warning" if row[5] == "fail" and row[0] == "warn" else None for row in checks]
     _table(rows, columns, columns[3:5], {columns[5]: statuses, columns[0]: severities})
 
 
+def _read_again() -> None:
+    """A new run published between two reads: start over, so that date and figures come from the same one."""
+    source.load_overview.clear()
+    st.rerun()
+
+
 def render(lang: str) -> None:
     """Draw the warehouse screen. Raises ``source.Unavailable``, before anything is left on the screen."""
-    overview = source.load_overview()
+    try:
+        overview = source.load_overview()
+    except source.Republished:
+        _read_again()
     sidebar = st.sidebar.empty()
     with sidebar.container():
         months, filters = _filters(overview, lang)
@@ -365,10 +384,12 @@ def render(lang: str) -> None:
     if months:
         key = tuple((name, tuple(sorted(codes))) for name, codes in filters.items())
         try:
-            results = source.load_results(tuple(months), key)
+            results = source.load_results(overview["run_id"], tuple(months), key)
         except source.Unavailable:
             sidebar.empty()
             raise
+        except source.Republished:
+            _read_again()
 
     _status(overview, months, lang)
     if results is None:

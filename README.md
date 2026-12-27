@@ -24,7 +24,7 @@ O dashboard tem duas fontes, escolhidas na barra lateral:
 
 ### Data warehouse: situação dos dados e indicadores
 
-Meses mostrados (abertos ou fechados), data dos dados, verificações com falha na última execução e os indicadores: venda líquida, meta, atingimento, diferença para a meta, venda sem meta, acumulado do ano, mesmo mês do ano anterior, crescimento, taxa de desconto, devoluções, ticket médio e preço médio por unidade.
+Meses mostrados (abertos ou fechados), data dos dados, falhas que bloqueiam a publicação e avisos da última execução e os indicadores: venda líquida, meta, atingimento, diferença para a meta, venda sem meta, acumulado do ano, mesmo mês do ano anterior, crescimento, taxa de desconto, devoluções, ticket médio e preço médio por unidade.
 
 ![Data warehouse: situação dos dados e indicadores](assets/screenshot.png)
 

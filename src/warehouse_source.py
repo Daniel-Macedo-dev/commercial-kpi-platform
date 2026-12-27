@@ -29,6 +29,10 @@ class Unavailable(Exception):
         self.state = state
 
 
+class Republished(Exception):
+    """Another run was published since the screen started to be read: its date and figures would not match."""
+
+
 @contextmanager
 def _reading():
     try:
@@ -43,22 +47,32 @@ def _rows(connection, query: str, parameters=()) -> list[tuple]:
     return connection.execute(query, parameters).fetchall()
 
 
-def _published(connection) -> date:
-    """The ``as_of`` of the published data; without any, the warehouse has nothing to show."""
+def _published(connection) -> tuple[int, date]:
+    """The run that published the data and its ``as_of``; without any, the warehouse has nothing to show."""
     [found] = connection.execute(
         "select to_regclass('ops.run') is not null and to_regclass('marts.fct_month_close') is not null"
     ).fetchone()
-    as_of = kpi.published_as_of(connection) if found else None
-    if as_of is None:
+    run = None
+    if found:
+        # Publication is atomic with this status, so the run identifies the published tables.
+        run = connection.execute(
+            "select run_id, as_of from ops.run where status = 'published' order by run_id desc limit 1"
+        ).fetchone()
+    if run is None:
         raise Unavailable(NO_MARTS)
-    return as_of
+    return run
+
+
+def _still_published(connection, run_id: int) -> None:
+    if _published(connection)[0] != run_id:
+        raise Republished
 
 
 @st.cache_data(ttl=CACHE_SECONDS, show_spinner=False)
 def load_overview() -> dict:
     """What does not depend on the filters: months, filter options, the last run and its checks."""
     with _reading() as connection:
-        as_of = _published(connection)
+        run_id, as_of = _published(connection)
         months = dict(_rows(
             connection,
             "select distinct month_start, month_is_closed from marts.dim_date where month_start <= %s order by 1",
@@ -83,7 +97,7 @@ def load_overview() -> dict:
         }
         run = connection.execute(
             "select status, cast(coalesce(finished_at, started_at) at time zone 'America/Sao_Paulo' as date) "
-            "from ops.run order by run_id desc limit 1"
+            "from ops.run where status <> 'running' order by run_id desc limit 1"
         ).fetchone()
         checks = _rows(
             connection,
@@ -91,7 +105,8 @@ def load_overview() -> dict:
             "where run_id = (select max(run_id) from ops.run where status <> 'running') "
             "order by (status = 'fail') desc, (severity = 'block') desc, check_code, subject",
         )
-        return {
+        overview = {
+            "run_id": run_id,
             "as_of": as_of,
             "months": months,
             "last_closed_month": kpi.last_closed_month(connection),
@@ -99,6 +114,8 @@ def load_overview() -> dict:
             "failed_on": run[1] if run[0] == "failed" else None,
             "checks": checks,
         }
+        _still_published(connection, run_id)
+        return overview
 
 
 def _months_up_to(last: date, count: int) -> list[date]:
@@ -139,12 +156,15 @@ def _comparison(connection, months: list[date], filters: dict) -> tuple[list[tup
 
 
 @st.cache_data(ttl=CACHE_SECONDS, show_spinner=False)
-def load_results(months: tuple, filters: tuple) -> dict:
-    """The figures of ``months`` under ``filters``, pairs of a name of ``measures.FILTERS`` and its codes."""
+def load_results(run_id: int, months: tuple, filters: tuple) -> dict:
+    """The figures of ``months`` under ``filters``, pairs of a name of ``measures.FILTERS`` and its codes.
+
+    ``run_id`` is the publication they must come from; with another one published, raises ``Republished``.
+    """
     months = sorted(months)
     filters = {name: list(values) for name, values in filters}
     with _reading() as connection:
-        _published(connection)
+        _still_published(connection, run_id)
         [totals] = kpi.measures(connection, months, filters=filters)
         trend = _months_up_to(months[-1], 13)
         by_month = {row["month"]: row for row in kpi.measures(connection, trend, ("month",), filters)}
@@ -160,6 +180,7 @@ def load_results(months: tuple, filters: tuple) -> dict:
                 [months],
             )
         }
+        _still_published(connection, run_id)
     return {
         "totals": totals,
         "trend": [(month, by_month.get(month, {})) for month in trend],
