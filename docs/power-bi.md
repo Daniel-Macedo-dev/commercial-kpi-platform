@@ -71,8 +71,7 @@ reported as something the check cannot vouch for. A new one that is safe has to 
 `powerbi/model_rules.json` is a selection of
 [`BestPracticeRules/BPARules.json`](https://github.com/microsoft/Analysis-Services/blob/50e8ce5028dd7046e73974ec69cb79af225e41b0/BestPracticeRules/BPARules.json)
 from Microsoft's repository `microsoft/Analysis-Services`, commit `50e8ce5028dd7046e73974ec69cb79af225e41b0`,
-under the MIT licence, Copyright (c) 2016 Microsoft. The rule objects are unchanged, except for the
-severity named below.
+under the MIT licence, Copyright (c) 2016 Microsoft. The rule objects are unchanged.
 
 ### Rules left out
 
@@ -81,12 +80,6 @@ severity named below.
 | `FIRST_LETTER_OF_OBJECTS_MUST_BE_CAPITALIZED` | Names in the data are in lower case, such as `dim_product` |
 | `RELATIONSHIP_COLUMNS_SHOULD_BE_OF_INTEGER_DATA_TYPE` | The keys of the warehouse are text |
 | `PERCENTAGE_FORMATTING` | It asks for 1 decimal; this project shows percentages with 2 |
-
-### Rules lowered to a warning
-
-| Rule | Severity | Reason |
-|---|---|---|
-| `PROVIDE_FORMAT_STRING_FOR_MEASURES` | 3 → 2 | The measure `Products` has no format string yet. Raise it again when every measure has one |
 
 ### MIT licence of the rules
 
@@ -108,3 +101,47 @@ severity named below.
 > THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF
 > CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 > DEALINGS IN THE SOFTWARE.
+
+## Map of the model
+
+The model imports the `marts` tables of the [warehouse](warehouse.md), with the same names. It does not import
+`dim_customer`. It is written as TMDL under `powerbi/commercial-kpi.SemanticModel/`.
+
+| Table | Content |
+|---|---|
+| `dim_date` | The date table. `month_label` names the last closed month "Último mês fechado", the others as `fev/2026` |
+| `dim_product_line`, `dim_product`, `dim_sales_rep` | The other dimensions |
+| `fct_invoice_line`, `fct_return_line`, `fct_target_month`, `fct_opportunity`, `fct_crm_erp_match`, `fct_month_close` | The facts |
+| `fct_quality_check` | Only the rows of the last run and of the last published run |
+| `Chart Month` | One row per month, for the axis of the monthly chart. No relationship |
+| `Measures` | Every business measure. `Products` stays on `dim_product` |
+
+Relationships are one to many and filter in one direction:
+
+| Dimension | Filters |
+|---|---|
+| `dim_date` | `fct_invoice_line` (invoice date), `fct_return_line` (posting date), `fct_opportunity` (closing date), `fct_target_month`, `fct_crm_erp_match`, `fct_month_close` (month) |
+| `dim_sales_rep` | invoices, returns, targets, deals, comparison rows |
+| `dim_product` | invoices, returns |
+| `dim_product_line` | invoices, returns, targets |
+
+There is no relationship between `dim_product` and `dim_product_line`, and Desktop is set not to detect or import
+relationships.
+
+| Measure folder | Measures |
+|---|---|
+| Sales | Gross Sales, Discount, Discount Rate, Tax, Returns, Net Sales, Invoiced Amount, Valid Invoices, Units, Average Order Value, Average Price per Unit |
+| Targets | Target, Net Sales With Target, Achievement, Gap to Target, Net Sales Without Target |
+| CRM and ERP | Deals Won, Deals Lost, Win Rate, CRM Won Amount, CRM Minus ERP, Explained Difference, Unexplained Difference |
+| Time | Year to Date, Same Month Last Year, Growth % |
+| Month close | Net Sales at Close, Change After Close |
+| Monthly chart | Chart Net Sales With Target, Chart Net Sales Without Target, Chart Target |
+| Run | As Of |
+
+- Targets are set per month, rep and product line, so a selection of some days of a month compares with the target
+  of the whole month. A filter on a product empties the target measures.
+- The three time measures use the last selected month that is not after the month of As Of. The idea of writing
+  them with explicit date filters comes from
+  [Standard time-related calculations](https://www.daxpatterns.com/standard-time-related-calculations/)
+  of DAX Patterns; no code was copied.
+- The chart measures show the 12 months of `Chart Month` that end in that same month.
