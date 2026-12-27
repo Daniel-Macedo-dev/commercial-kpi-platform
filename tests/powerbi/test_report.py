@@ -279,11 +279,12 @@ def test_the_rep_table_shows_all_sales_and_the_part_that_counts_for_the_gap():
         ("Gap Signed", "Diferença"),
         ("Rep Status", "Situação"),
     ]
-    assert sorted_by(table) == [("Gap Signed", "Ascending")]
+    # With a product selected every gap is empty, so the second key orders the reps by their sales.
+    assert sorted_by(table) == [("Gap Signed", "Ascending"), ("Net Sales", "Descending")]
     assert title_of(table) == "Rep Table Title"
     assert alt_text(table) == (
         "Tabela por vendedor com vendas, vendas com meta, meta, atingimento, diferença e situação, "
-        "da maior falta para a menor; com um produto selecionado, mostra as vendas do produto"
+        "da maior falta para a menor; com um produto selecionado, mostra as vendas do produto, da maior para a menor"
     )
     assert "columnWidth" not in table["objects"]
 
@@ -342,10 +343,11 @@ def test_the_cards_of_trust_say_which_counts_are_of_the_last_run():
         ("Quarantined Rows", "Linhas em quarentena na última execução", []),
         (
             "Files With Warning",
-            "Arquivos com aviso na última execução",
+            "Arquivos faltando ou substituídos na última execução",
             [("Missing Files", "Faltando"), ("Replaced Files", "Substituídos")],
         ),
     ]
+    assert alt_text(one_of_type(TRUST, "cardVisual")).endswith("arquivos faltando ou substituídos")
 
 
 def test_the_chart_of_the_reasons_has_portuguese_names_values_and_a_colour_by_rule():
@@ -359,6 +361,37 @@ def test_the_chart_of_the_reasons_has_portuguese_names_values_and_a_colour_by_ru
     assert point["selector"] == {"data": [{"dataViewWildcard": {"matchingOption": 1}}]}
     (labels,) = chart["objects"]["labels"]
     assert labels["properties"]["show"]["expr"]["Literal"]["Value"] == "true"
+
+
+def test_the_bar_labels_of_the_reasons_are_full_reais_with_cents():
+    # Left to choose, Desktop writes a small difference in thousands: R$ 82,00 reads "R$ 0 Mil".
+    (labels,) = one_of_type(CRM, "clusteredBarChart")["objects"]["labels"]
+    written = {key: value["expr"]["Literal"]["Value"] for key, value in labels["properties"].items()}
+    assert written == {"show": "true", "labelDisplayUnits": "1D", "labelPrecision": "2L"}  # 1: no unit
+
+
+@pytest.mark.parametrize(
+    ("page", "measures"),
+    [
+        (RESULT, ["Net Sales", "Net Sales With Target", "Target", "Achievement", "Gap Signed"]),
+        (CRM, ["Reason Difference"]),
+        (TRUST, ["Check Expected", "Check Found"]),
+    ],
+    ids=["reps", "reasons", "checks"],
+)
+def test_the_headers_of_number_columns_are_aligned_right_like_their_values(page, measures):
+    found = {}
+    for item in one_of_type(page, "tableEx")["objects"]["columnFormatting"]:
+        written = {key: value["expr"]["Literal"]["Value"] for key, value in item["properties"].items()}
+        found[item["selector"]["metadata"]] = written
+    right = {"alignment": "'Right'", "styleHeader": "true", "styleValues": "true", "styleTotal": "true"}
+    assert found == {f"Key Measures.{measure}": right for measure in measures}
+
+
+def test_only_the_table_of_checks_has_no_total_row():
+    totals = {page: one_of_type(page, "tableEx").get("objects", {}).get("total") for page in TITLES}
+    off = [{"properties": {"totals": {"expr": {"Literal": {"Value": "false"}}}}}]
+    assert totals == {RESULT: None, CRM: None, TRUST: off}
 
 
 def test_the_list_behind_the_difference_has_the_largest_amount_first():

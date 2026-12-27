@@ -155,6 +155,27 @@
       }
     },
     "objects": {
+      "columnFormatting": [
+        {
+          "properties": {
+            "alignment": { "expr": { "Literal": { "Value": "'Right'" } } },
+            "styleHeader": { "expr": { "Literal": { "Value": "true" } } },
+            "styleValues": { "expr": { "Literal": { "Value": "true" } } },
+            "styleTotal": { "expr": { "Literal": { "Value": "true" } } }
+          },
+          "selector": { "metadata": "Key Measures.Check Expected" }
+        },
+        {
+          "properties": {
+            "alignment": { "expr": { "Literal": { "Value": "'Right'" } } },
+            "styleHeader": { "expr": { "Literal": { "Value": "true" } } },
+            "styleValues": { "expr": { "Literal": { "Value": "true" } } },
+            "styleTotal": { "expr": { "Literal": { "Value": "true" } } }
+          },
+          "selector": { "metadata": "Key Measures.Check Found" }
+        }
+      ],
+      "total": [{ "properties": { "totals": { "expr": { "Literal": { "Value": "false" } } } } }],
       "values": [
         {
           "properties": {

@@ -269,10 +269,76 @@ def test_the_sentence_knows_an_open_month_only_when_one_month_is_selected():
     text = on_one_line("Key Measures", "Result Message")
     assert 'VAR IsOpenMonth = COUNTROWS(VALUES(dim_date[month_start])) = 1 && [Month State] = "aberto"' in text
     assert 'VAR DataDate = FORMAT([As Of], "dd/MM/yyyy", "pt-BR")' in text
+    assert 'VAR ReachedText = IF(Reached < 0, "−", "") & FORMAT(ABS(Reached), "0.00%", "pt-BR")' in text
     assert (
-        'VAR Opening = Heading & IF(IsOpenMonth, " está em ", " ficou em ") & FORMAT(Reached, "0.00%", "pt-BR") '
+        'VAR Opening = Heading & IF(IsOpenMonth, " está em ", " ficou em ") & ReachedText '
         '& " da meta" & IF(IsOpenMonth, " até " & DataDate) & ": "'
     ) in text
+
+
+@pytest.mark.parametrize(
+    ("variable", "column"),
+    [("RegionName", "region_pt"), ("ChannelName", "channel_pt"), ("RepName", "name")],
+    ids=["one region", "one channel", "one sales rep"],
+)
+def test_the_sentence_starts_with_the_name_of_the_one_selected(variable, column):
+    # The filter on the column itself: a click on a rep does not select the region of that rep.
+    column = f"dim_sales_rep[{column}]"
+    assert (
+        f'VAR {variable} = IF(HASONEFILTER({column}), CONCATENATEX(FILTERS({column}), {column}) & " · ")'
+    ) in on_one_line("Key Measures", "Result Message")
+
+
+def test_names_of_more_than_one_kind_are_joined_in_front_of_every_sentence_that_has_data():
+    text = on_one_line("Key Measures", "Result Message")
+    assert "VAR Selection = RegionName & ChannelName & RepName" in text
+    assert re.search(r'\bISBLANK\(\[As Of\]\), "sem dados", Selection & SWITCH\(', text)
+
+
+def test_without_a_selection_the_sentence_has_no_prefix():
+    text = on_one_line("Key Measures", "Result Message")
+    # The separator is only written inside the three conditions, and none of them has another branch.
+    condition = r'VAR \w+Name = IF\(HASONEFILTER\([^()]*\), CONCATENATEX\(FILTERS\([^()]*\), [^()]*\) & " · "\)(?= VAR)'
+    assert len(re.findall(condition, text)) == text.count('" · "') == 3
+
+
+def test_the_text_measures_write_mi_and_mil_as_the_cards_do():
+    text = on_one_line("Key Measures", "Last Year Text")
+    assert '& " Mi",' in text and '& " Mil",' in text
+    assert not re.search(r'" mil?"', on_one_line("Key Measures"))
+
+
+# Counts of rows, invoices, units, deals and files, and the values of checks, which are counts and file versions: never
+# negative, and the model rules ask for exactly this format.
+COUNTS = {
+    "Valid Invoices", "Units", "Deals Won", "Deals Lost", "Deals Closed", "All Checks", "Failed Checks",
+    "Warning Checks", "Blocking Failures", "Quarantined Rows", "Missing Files", "Replaced Files", "Files With Warning",
+    "Check Expected", "Check Found",
+}  # fmt: skip
+
+
+def test_a_negative_number_is_formatted_with_the_minus_sign():
+    shown = {
+        node.name: properties(node)["formatString"]
+        for table in nodes("table")
+        for node in table.children
+        if node.keyword == "measure" and "isHidden" not in properties(node)
+    }
+    numbers = {name: form for name, form in shown.items() if re.search("[#0]", form)}  # not General, not a date
+    assert {name for name, form in numbers.items() if form == "#,0"} == COUNTS
+    for name, form in numbers.items():
+        if name in COUNTS:
+            continue
+        assert "-" not in form, name
+        assert len(form.split(";")) == 3 and "−" in form.split(";")[1], name
+
+
+def test_the_text_measures_write_the_minus_sign_themselves():
+    # FORMAT writes a hyphen, so it only gets absolute values; Warnings is a count of rows.
+    text = on_one_line("Key Measures")
+    values = re.findall(r'FORMAT\(((?:ABS\()?\w+)[^"]*?, "[#0][#0,.]*%?", "pt-BR"\)', text)
+    assert values and all(value.startswith("ABS(") or value == "Warnings" for value in values), values
+    assert 'IF(Amount < 0, "−", "") & "R$ "' in on_one_line("Key Measures", "Last Year Text")
 
 
 @pytest.mark.parametrize(

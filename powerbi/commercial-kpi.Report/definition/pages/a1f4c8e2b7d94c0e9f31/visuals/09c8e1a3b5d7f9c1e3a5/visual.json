@@ -137,11 +137,71 @@
               }
             },
             "direction": "Ascending"
+          },
+          {
+            "field": {
+              "Measure": {
+                "Expression": {
+                  "SourceRef": {
+                    "Entity": "Key Measures"
+                  }
+                },
+                "Property": "Net Sales"
+              }
+            },
+            "direction": "Descending"
           }
         ]
       }
     },
     "objects": {
+      "columnFormatting": [
+        {
+          "properties": {
+            "alignment": { "expr": { "Literal": { "Value": "'Right'" } } },
+            "styleHeader": { "expr": { "Literal": { "Value": "true" } } },
+            "styleValues": { "expr": { "Literal": { "Value": "true" } } },
+            "styleTotal": { "expr": { "Literal": { "Value": "true" } } }
+          },
+          "selector": { "metadata": "Key Measures.Net Sales" }
+        },
+        {
+          "properties": {
+            "alignment": { "expr": { "Literal": { "Value": "'Right'" } } },
+            "styleHeader": { "expr": { "Literal": { "Value": "true" } } },
+            "styleValues": { "expr": { "Literal": { "Value": "true" } } },
+            "styleTotal": { "expr": { "Literal": { "Value": "true" } } }
+          },
+          "selector": { "metadata": "Key Measures.Net Sales With Target" }
+        },
+        {
+          "properties": {
+            "alignment": { "expr": { "Literal": { "Value": "'Right'" } } },
+            "styleHeader": { "expr": { "Literal": { "Value": "true" } } },
+            "styleValues": { "expr": { "Literal": { "Value": "true" } } },
+            "styleTotal": { "expr": { "Literal": { "Value": "true" } } }
+          },
+          "selector": { "metadata": "Key Measures.Target" }
+        },
+        {
+          "properties": {
+            "alignment": { "expr": { "Literal": { "Value": "'Right'" } } },
+            "styleHeader": { "expr": { "Literal": { "Value": "true" } } },
+            "styleValues": { "expr": { "Literal": { "Value": "true" } } },
+            "styleTotal": { "expr": { "Literal": { "Value": "true" } } }
+          },
+          "selector": { "metadata": "Key Measures.Achievement" }
+        },
+        {
+          "properties": {
+            "alignment": { "expr": { "Literal": { "Value": "'Right'" } } },
+            "styleHeader": { "expr": { "Literal": { "Value": "true" } } },
+            "styleValues": { "expr": { "Literal": { "Value": "true" } } },
+            "styleTotal": { "expr": { "Literal": { "Value": "true" } } }
+          },
+          "selector": { "metadata": "Key Measures.Gap Signed" }
+        }
+      ],
       "values": [
         {
           "properties": {
@@ -207,7 +267,7 @@
             "altText": {
               "expr": {
                 "Literal": {
-                  "Value": "'Tabela por vendedor com vendas, vendas com meta, meta, atingimento, diferença e situação, da maior falta para a menor; com um produto selecionado, mostra as vendas do produto'"
+                  "Value": "'Tabela por vendedor com vendas, vendas com meta, meta, atingimento, diferença e situação, da maior falta para a menor; com um produto selecionado, mostra as vendas do produto, da maior para a menor'"
                 }
               }
             }

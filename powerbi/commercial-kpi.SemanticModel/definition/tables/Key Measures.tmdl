@@ -15,43 +15,43 @@ table 'Key Measures'
 
 	/// Sum of units times unit price on the valid invoice lines
 	measure 'Gross Sales' = CALCULATE(SUM(fct_invoice_line[gross_amount]), KEEPFILTERS(fct_invoice_line[status] = "valid")) + [Sales Zero]
-		formatString: "R$" #,0.00;-"R$" #,0.00;"R$" 0.00
+		formatString: "R$" #,0.00;−"R$" #,0.00;"R$" 0.00
 		displayFolder: Sales
 		lineageTag: 85d4f991-86a3-41c5-90db-8746518c25bc
 
 	/// Discount written on the valid invoice lines
 	measure Discount = CALCULATE(SUM(fct_invoice_line[discount_amount]), KEEPFILTERS(fct_invoice_line[status] = "valid")) + [Sales Zero]
-		formatString: "R$" #,0.00;-"R$" #,0.00;"R$" 0.00
+		formatString: "R$" #,0.00;−"R$" #,0.00;"R$" 0.00
 		displayFolder: Sales
 		lineageTag: 90aa43be-5f95-470e-8bc5-1e92c23a0489
 
 	/// Discount divided by gross sales
 	measure 'Discount Rate' = DIVIDE([Discount], [Gross Sales])
-		formatString: 0.00%
+		formatString: 0.00%;−0.00%;0.00%
 		displayFolder: Sales
 		lineageTag: c7029490-8559-49e5-a500-ee2163153488
 
 	/// Tax written by the ERP on the valid invoice lines
 	measure Tax = CALCULATE(SUM(fct_invoice_line[tax_amount]), KEEPFILTERS(fct_invoice_line[status] = "valid")) + [Sales Zero]
-		formatString: "R$" #,0.00;-"R$" #,0.00;"R$" 0.00
+		formatString: "R$" #,0.00;−"R$" #,0.00;"R$" 0.00
 		displayFolder: Sales
 		lineageTag: ce0e86b9-863c-4b47-9b93-c0b20321c203
 
 	/// Gross minus discount minus tax of the returned lines, in the month the return is posted
 	measure Returns = SUM(fct_return_line[net_amount]) + [Sales Zero]
-		formatString: "R$" #,0.00;-"R$" #,0.00;"R$" 0.00
+		formatString: "R$" #,0.00;−"R$" #,0.00;"R$" 0.00
 		displayFolder: Sales
 		lineageTag: a0fa8bff-62dc-4154-9315-dc65d4727e58
 
 	/// Gross sales minus discount, tax and returns
 	measure 'Net Sales' = [Gross Sales] - [Discount] - [Tax] - [Returns]
-		formatString: "R$" #,0.00;-"R$" #,0.00;"R$" 0.00
+		formatString: "R$" #,0.00;−"R$" #,0.00;"R$" 0.00
 		displayFolder: Sales
 		lineageTag: 376a0a23-51fe-4bb1-a9ad-821d3e8b0320
 
 	/// Gross sales minus discount, before tax and returns
 	measure 'Invoiced Amount' = [Gross Sales] - [Discount]
-		formatString: "R$" #,0.00;-"R$" #,0.00;"R$" 0.00
+		formatString: "R$" #,0.00;−"R$" #,0.00;"R$" 0.00
 		displayFolder: Sales
 		lineageTag: 99e61307-d470-41c6-8ea9-8250c157cc99
 
@@ -69,13 +69,13 @@ table 'Key Measures'
 
 	/// Invoiced amount per valid invoice
 	measure 'Average Order Value' = DIVIDE([Invoiced Amount], [Valid Invoices])
-		formatString: "R$" #,0.00;-"R$" #,0.00;"R$" 0.00
+		formatString: "R$" #,0.00;−"R$" #,0.00;"R$" 0.00
 		displayFolder: Sales
 		lineageTag: 9a1223e4-b861-471d-977d-d3a25457bd24
 
 	/// Invoiced amount per unit invoiced
 	measure 'Average Price per Unit' = DIVIDE([Invoiced Amount], [Units])
-		formatString: "R$" #,0.00;-"R$" #,0.00;"R$" 0.00
+		formatString: "R$" #,0.00;−"R$" #,0.00;"R$" 0.00
 		displayFolder: Sales
 		lineageTag: 779ebdd7-72cf-45f7-8fa4-38abee8992a4
 
@@ -94,7 +94,7 @@ table 'Key Measures'
 						)
 				)
 			)
-		formatString: "R$" #,0.00;-"R$" #,0.00;"R$" 0.00
+		formatString: "R$" #,0.00;−"R$" #,0.00;"R$" 0.00
 		displayFolder: Targets
 		lineageTag: ba0392e1-5200-4f07-99cf-d0a2cdf54f4d
 
@@ -120,7 +120,7 @@ table 'Key Measures'
 							)
 					) + 0
 				)
-		formatString: "R$" #,0.00;-"R$" #,0.00;"R$" 0.00
+		formatString: "R$" #,0.00;−"R$" #,0.00;"R$" 0.00
 		displayFolder: Targets
 		lineageTag: bd4c5c5d-4a09-45b3-8e40-b818f9050294
 
@@ -129,7 +129,7 @@ table 'Key Measures'
 			VAR TargetAmount = [Target]
 			RETURN
 				IF(NOT ISBLANK(TargetAmount), DIVIDE([Net Sales With Target] + 0, TargetAmount))
-		formatString: 0.00%
+		formatString: 0.00%;−0.00%;0.00%
 		displayFolder: Targets
 		lineageTag: c105d7a1-10eb-47f0-9d63-9e73f06fb2c9
 
@@ -138,7 +138,7 @@ table 'Key Measures'
 			VAR TargetAmount = [Target]
 			RETURN
 				IF(NOT ISBLANK(TargetAmount), [Net Sales With Target] - TargetAmount)
-		formatString: "R$" #,0.00;-"R$" #,0.00;"R$" 0.00
+		formatString: "R$" #,0.00;−"R$" #,0.00;"R$" 0.00
 		displayFolder: Targets
 		lineageTag: 5c32e24b-f9c7-448a-b574-fcf73ce29cc7
 
@@ -147,7 +147,7 @@ table 'Key Measures'
 			VAR SalesTotal = [Net Sales]
 			RETURN
 				IF(NOT ISCROSSFILTERED(dim_product) && NOT ISBLANK(SalesTotal), SalesTotal - [Net Sales With Target])
-		formatString: "R$" #,0.00;-"R$" #,0.00;"R$" 0.00
+		formatString: "R$" #,0.00;−"R$" #,0.00;"R$" 0.00
 		displayFolder: Targets
 		lineageTag: e8a078fd-8b04-4a16-8dcc-78ead4307441
 
@@ -190,7 +190,7 @@ table 'Key Measures'
 			VAR Lost = [Deals Lost]
 			RETURN
 				DIVIDE(Won + 0, Won + Lost)
-		formatString: 0.00%
+		formatString: 0.00%;−0.00%;0.00%
 		displayFolder: CRM and ERP
 		lineageTag: 6a781b41-79ac-4d72-a974-8fde5673d3a8
 
@@ -200,7 +200,7 @@ table 'Key Measures'
 				NOT (ISCROSSFILTERED(dim_product) || ISCROSSFILTERED(dim_product_line)),
 				CALCULATE(SUM(fct_opportunity[amount]), KEEPFILTERS(fct_opportunity[stage] = "won")) + [CRM and ERP Zero]
 			)
-		formatString: "R$" #,0.00;-"R$" #,0.00;"R$" 0.00
+		formatString: "R$" #,0.00;−"R$" #,0.00;"R$" 0.00
 		displayFolder: CRM and ERP
 		lineageTag: eea0be85-c3f9-4054-8dc3-e3b1765c0ea5
 
@@ -209,7 +209,7 @@ table 'Key Measures'
 			VAR WonAmount = [CRM Won Amount]
 			RETURN
 				IF(NOT ISBLANK(WonAmount), WonAmount - [Invoiced Amount])
-		formatString: "R$" #,0.00;-"R$" #,0.00;"R$" 0.00
+		formatString: "R$" #,0.00;−"R$" #,0.00;"R$" 0.00
 		displayFolder: CRM and ERP
 		lineageTag: b3079885-f8c4-4082-9aef-e1f9379a585e
 
@@ -222,7 +222,7 @@ table 'Key Measures'
 					KEEPFILTERS(fct_crm_erp_match[reason_code] <> "AMOUNT_DIFFERS")
 				) + [CRM and ERP Zero]
 			)
-		formatString: "R$" #,0.00;-"R$" #,0.00;"R$" 0.00
+		formatString: "R$" #,0.00;−"R$" #,0.00;"R$" 0.00
 		displayFolder: CRM and ERP
 		lineageTag: 78e2a38a-6262-4a4b-bdd3-3e924d7db73f
 
@@ -235,7 +235,7 @@ table 'Key Measures'
 					KEEPFILTERS(fct_crm_erp_match[reason_code] = "AMOUNT_DIFFERS")
 				) + [CRM and ERP Zero]
 			)
-		formatString: "R$" #,0.00;-"R$" #,0.00;"R$" 0.00
+		formatString: "R$" #,0.00;−"R$" #,0.00;"R$" 0.00
 		displayFolder: CRM and ERP
 		lineageTag: 7798d0a7-6144-4766-b9d9-cfb48915d355
 
@@ -280,7 +280,7 @@ table 'Key Measures'
 						dim_date[date_day] >= FirstDay && dim_date[date_day] <= LastDay
 					)
 				)
-		formatString: "R$" #,0.00;-"R$" #,0.00;"R$" 0.00
+		formatString: "R$" #,0.00;−"R$" #,0.00;"R$" 0.00
 		displayFolder: Time
 		lineageTag: 02317de9-0eb4-4f0e-baad-0534889772cb
 
@@ -293,7 +293,7 @@ table 'Key Measures'
 					NOT ISBLANK(SelectedMonth),
 					CALCULATE([Net Sales], REMOVEFILTERS(dim_date), dim_date[month_start] = LastYearMonth)
 				)
-		formatString: "R$" #,0.00;-"R$" #,0.00;"R$" 0.00
+		formatString: "R$" #,0.00;−"R$" #,0.00;"R$" 0.00
 		displayFolder: Time
 		lineageTag: 7d9ca1c2-a352-4e70-b740-be3ac7602cd0
 
@@ -304,7 +304,7 @@ table 'Key Measures'
 			VAR PreviousSales = [Same Month Last Year]
 			RETURN
 				IF(PreviousSales > 0, DIVIDE(CurrentSales - PreviousSales, PreviousSales))
-		formatString: 0.00%
+		formatString: 0.00%;−0.00%;0.00%
 		displayFolder: Time
 		lineageTag: ee9bfd3a-7e56-41e0-b20d-4c98d59dc57b
 
@@ -339,13 +339,13 @@ table 'Key Measures'
 
 	/// Net sales with the files received up to the closing day of one closed month
 	measure 'Net Sales at Close' = IF([One Whole Month Only], SUM(fct_month_close[net_sales_at_close]))
-		formatString: "R$" #,0.00;-"R$" #,0.00;"R$" 0.00
+		formatString: "R$" #,0.00;−"R$" #,0.00;"R$" 0.00
 		displayFolder: Month close
 		lineageTag: 3df2b923-4942-4803-8f6f-e3f10b300c08
 
 	/// Net sales now minus net sales at close of one closed month
 	measure 'Change After Close' = IF([One Whole Month Only], SUM(fct_month_close[change_after_close]))
-		formatString: "R$" #,0.00;-"R$" #,0.00;"R$" 0.00
+		formatString: "R$" #,0.00;−"R$" #,0.00;"R$" 0.00
 		displayFolder: Month close
 		lineageTag: 30eb4488-31ca-458b-b695-ad547efbe56f
 
@@ -359,7 +359,7 @@ table 'Key Measures'
 					NOT ISBLANK(SelectedMonth) && AxisMonth >= WindowStart && AxisMonth <= SelectedMonth,
 					CALCULATE([Net Sales With Target], REMOVEFILTERS(dim_date), dim_date[month_start] = AxisMonth)
 				)
-		formatString: "R$" #,0.00;-"R$" #,0.00;"R$" 0.00
+		formatString: "R$" #,0.00;−"R$" #,0.00;"R$" 0.00
 		displayFolder: Monthly chart
 		lineageTag: 7b046697-1651-431b-8990-4ca2c4d39da7
 
@@ -373,7 +373,7 @@ table 'Key Measures'
 					NOT ISBLANK(SelectedMonth) && AxisMonth >= WindowStart && AxisMonth <= SelectedMonth,
 					CALCULATE([Net Sales Without Target], REMOVEFILTERS(dim_date), dim_date[month_start] = AxisMonth)
 				)
-		formatString: "R$" #,0.00;-"R$" #,0.00;"R$" 0.00
+		formatString: "R$" #,0.00;−"R$" #,0.00;"R$" 0.00
 		displayFolder: Monthly chart
 		lineageTag: 1ec1c35e-6344-45ee-b4f9-70baef8ff88c
 
@@ -387,7 +387,7 @@ table 'Key Measures'
 					NOT ISBLANK(SelectedMonth) && AxisMonth >= WindowStart && AxisMonth <= SelectedMonth,
 					CALCULATE([Target], REMOVEFILTERS(dim_date), dim_date[month_start] = AxisMonth)
 				)
-		formatString: "R$" #,0.00;-"R$" #,0.00;"R$" 0.00
+		formatString: "R$" #,0.00;−"R$" #,0.00;"R$" 0.00
 		displayFolder: Monthly chart
 		lineageTag: 7eecd00e-b41b-4b9d-9259-7a91270e2106
 
@@ -432,7 +432,7 @@ table 'Key Measures'
 		displayFolder: Messages
 		lineageTag: 01040db4-1050-4689-b6a4-e4a8d7450789
 
-	/// The result of the selection against its target, in one sentence
+	/// The result of the selection against its target, in one sentence that starts with the one region, channel or sales rep selected
 	measure 'Result Message' =
 			VAR SalesTotal = [Net Sales]
 			VAR MonthSales = CALCULATE([Net Sales], REMOVEFILTERS(dim_sales_rep), REMOVEFILTERS(dim_product_line))
@@ -447,20 +447,30 @@ table 'Key Measures'
 				)
 			VAR IsOpenMonth = COUNTROWS(VALUES(dim_date[month_start])) = 1 && [Month State] = "aberto"
 			VAR DataDate = FORMAT([As Of], "dd/MM/yyyy", "pt-BR")
+			VAR ReachedText = IF(Reached < 0, "−", "") & FORMAT(ABS(Reached), "0.00%", "pt-BR")
 			VAR Opening =
-				Heading & IF(IsOpenMonth, " está em ", " ficou em ") & FORMAT(Reached, "0.00%", "pt-BR") & " da meta"
+				Heading & IF(IsOpenMonth, " está em ", " ficou em ") & ReachedText & " da meta"
 					& IF(IsOpenMonth, " até " & DataDate) & ": "
 			VAR GapText = "R$ " & FORMAT(ABS(Gap), "#,##0.00", "pt-BR")
+			// A filter on the column itself: a click on a rep does not count as a selected region or channel.
+			VAR RegionName = IF(HASONEFILTER(dim_sales_rep[region_pt]), CONCATENATEX(FILTERS(dim_sales_rep[region_pt]), dim_sales_rep[region_pt]) & " · ")
+			VAR ChannelName = IF(HASONEFILTER(dim_sales_rep[channel_pt]), CONCATENATEX(FILTERS(dim_sales_rep[channel_pt]), dim_sales_rep[channel_pt]) & " · ")
+			VAR RepName = IF(HASONEFILTER(dim_sales_rep[name]), CONCATENATEX(FILTERS(dim_sales_rep[name]), dim_sales_rep[name]) & " · ")
+			VAR Selection = RegionName & ChannelName & RepName
 			RETURN
 				SWITCH(
 					TRUE(),
 					ISBLANK([As Of]), "sem dados",
-					ISCROSSFILTERED(dim_product), "Com um produto selecionado não há meta: as metas são por linha de produto.",
-					ISBLANK(SalesTotal) && (ISBLANK(Reached) || ISBLANK(MonthSales)), "sem dados",
-					ISBLANK(Reached), Heading & ": não há meta.",
-					Gap < 0, Opening & IF(IsOpenMonth, "faltam ", "faltaram ") & GapText & ".",
-					Gap > 0, Opening & IF(IsOpenMonth, "já superou em ", "superou em ") & GapText & ".",
-					Opening & IF(IsOpenMonth, "já bateu a meta.", "bateu a meta.")
+					Selection &
+						SWITCH(
+							TRUE(),
+							ISCROSSFILTERED(dim_product), "Com um produto selecionado não há meta: as metas são por linha de produto.",
+							ISBLANK(SalesTotal) && (ISBLANK(Reached) || ISBLANK(MonthSales)), "sem dados",
+							ISBLANK(Reached), Heading & ": não há meta.",
+							Gap < 0, Opening & IF(IsOpenMonth, "faltam ", "faltaram ") & GapText & ".",
+							Gap > 0, Opening & IF(IsOpenMonth, "já superou em ", "superou em ") & GapText & ".",
+							Opening & IF(IsOpenMonth, "já bateu a meta.", "bateu a meta.")
+						)
 				)
 		formatString: General
 		displayFolder: Messages
@@ -637,7 +647,7 @@ table 'Key Measures'
 						)
 				)
 			)
-		formatString: "R$" #,0.00;-"R$" #,0.00;"R$" 0.00
+		formatString: "R$" #,0.00;−"R$" #,0.00;"R$" 0.00
 		displayFolder: What if
 		lineageTag: ece2637d-3849-4b42-8520-3f3dfb55bba9
 
@@ -666,7 +676,7 @@ table 'Key Measures'
 						TargetAmount
 					)
 				)
-		formatString: 0.00%
+		formatString: 0.00%;−0.00%;0.00%
 		displayFolder: What if
 		lineageTag: db57330f-d3c6-47de-96df-378e78240145
 
@@ -695,13 +705,14 @@ table 'Key Measures'
 	/// Net sales of the same month last year as a short text; a dash without data
 	measure 'Last Year Text' =
 			VAR Amount = [Same Month Last Year]
+			VAR Prefix = IF(Amount < 0, "−", "") & "R$ "
 			RETURN
 				SWITCH(
 					TRUE(),
 					ISBLANK(Amount), "—",
-					ABS(Amount) >= 1000000, "R$ " & FORMAT(Amount / 1000000, "#,##0.00", "pt-BR") & " mi",
-					ABS(Amount) >= 1000, "R$ " & FORMAT(Amount / 1000, "#,##0.00", "pt-BR") & " mil",
-					"R$ " & FORMAT(Amount, "#,##0.00", "pt-BR")
+					ABS(Amount) >= 1000000, Prefix & FORMAT(ABS(Amount / 1000000), "#,##0.00", "pt-BR") & " Mi",
+					ABS(Amount) >= 1000, Prefix & FORMAT(ABS(Amount / 1000), "#,##0.00", "pt-BR") & " Mil",
+					Prefix & FORMAT(ABS(Amount), "#,##0.00", "pt-BR")
 				)
 		formatString: General
 		displayFolder: Time
@@ -747,7 +758,7 @@ table 'Key Measures'
 					NOT (ISCROSSFILTERED(dim_product) || ISCROSSFILTERED(dim_product_line)) && Difference <> 0,
 					Difference
 				)
-		formatString: "R$" #,0.00;-"R$" #,0.00;"R$" 0.00
+		formatString: "R$" #,0.00;−"R$" #,0.00;"R$" 0.00
 		displayFolder: CRM and ERP
 		lineageTag: 1f7b3c90-5a2d-4e68-b0c4-9d8a6e2f1b35
 
@@ -867,7 +878,7 @@ table 'Key Measures'
 
 	/// Net sales only while a product is filtered, for the series that replaces the split by target in a chart
 	measure 'Product Net Sales' = IF(ISCROSSFILTERED(dim_product), [Net Sales])
-		formatString: "R$" #,0.00;-"R$" #,0.00;"R$" 0.00
+		formatString: "R$" #,0.00;−"R$" #,0.00;"R$" 0.00
 		displayFolder: Sales
 		lineageTag: 7a2d9e14-3c58-4f0b-a6d1-95b8c4e27f30
 
@@ -881,7 +892,7 @@ table 'Key Measures'
 					NOT ISBLANK(SelectedMonth) && AxisMonth >= WindowStart && AxisMonth <= SelectedMonth,
 					CALCULATE([Product Net Sales], REMOVEFILTERS(dim_date), dim_date[month_start] = AxisMonth)
 				)
-		formatString: "R$" #,0.00;-"R$" #,0.00;"R$" 0.00
+		formatString: "R$" #,0.00;−"R$" #,0.00;"R$" 0.00
 		displayFolder: Monthly chart
 		lineageTag: b84f1c6a-0d93-4e72-8c25-1a7e6f9d4b58
 

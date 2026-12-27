@@ -88,7 +88,7 @@
               },
               "queryRef": "Key Measures.Files With Warning",
               "nativeQueryRef": "Files With Warning",
-              "displayName": "Arquivos com aviso na última execução"
+              "displayName": "Arquivos faltando ou substituídos na última execução"
             }
           ]
         }
@@ -457,7 +457,7 @@
             "altText": {
               "expr": {
                 "Literal": {
-                  "Value": "'Cinco indicadores: situação do mês, vendas líquidas agora e no fechamento e, da última execução, avisos, linhas em quarentena e arquivos com aviso'"
+                  "Value": "'Cinco indicadores: situação do mês, vendas líquidas agora e no fechamento e, da última execução, avisos, linhas em quarentena e arquivos faltando ou substituídos'"
                 }
               }
             }

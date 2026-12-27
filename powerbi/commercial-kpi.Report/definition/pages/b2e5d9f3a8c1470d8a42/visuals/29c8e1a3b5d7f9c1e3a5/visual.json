@@ -111,6 +111,19 @@
         ]
       }
     },
+    "objects": {
+      "columnFormatting": [
+        {
+          "properties": {
+            "alignment": { "expr": { "Literal": { "Value": "'Right'" } } },
+            "styleHeader": { "expr": { "Literal": { "Value": "true" } } },
+            "styleValues": { "expr": { "Literal": { "Value": "true" } } },
+            "styleTotal": { "expr": { "Literal": { "Value": "true" } } }
+          },
+          "selector": { "metadata": "Key Measures.Reason Difference" }
+        }
+      ]
+    },
     "visualContainerObjects": {
       "title": [
         {
