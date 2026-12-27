@@ -25,8 +25,24 @@ jobs:
         run: pytest -q
 
   warehouse:
-    name: Warehouse
+    name: Warehouse (${{ matrix.group }})
     runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - group: build
+            arguments: tests/warehouse/test_build.py tests/warehouse/test_publish.py
+          - group: rows
+            arguments: tests/warehouse/test_current_rows.py tests/warehouse/test_comparison.py
+          # Everything the groups above do not name, so a database test in a new file runs here.
+          - group: others
+            arguments: >-
+              tests
+              --ignore=tests/warehouse/test_build.py
+              --ignore=tests/warehouse/test_publish.py
+              --ignore=tests/warehouse/test_current_rows.py
+              --ignore=tests/warehouse/test_comparison.py
     services:
       db:
         image: postgres:18.7-alpine3.24
@@ -53,4 +69,4 @@ jobs:
       - name: Install dependencies
         run: pip install -r requirements-dev.txt
       - name: Database tests
-        run: pytest -q -rs -m db
+        run: pytest -q -rs -m db --durations=10 ${{ matrix.arguments }}
