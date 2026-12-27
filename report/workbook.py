@@ -1,12 +1,14 @@
 """The weekly Excel report. Everything it writes is in Portuguese."""
 
+from copy import copy
 from datetime import date
 from decimal import Decimal
 from pathlib import Path
 
 from openpyxl import Workbook
 from openpyxl.cell.cell import ILLEGAL_CHARACTERS_RE
-from openpyxl.styles import Alignment, Font
+from openpyxl.styles import DEFAULT_FONT, Alignment
+from openpyxl.styles.colors import Color
 from openpyxl.utils import get_column_letter
 from openpyxl.worksheet.table import Table, TableStyleInfo
 
@@ -22,10 +24,19 @@ ABSENT = "sem dado"
 NO_INVOICE = "–"
 
 DATE_FORMAT = "mm-dd-yy"  # built in: Excel shows it the way the reader writes dates
-# kind of number: (named style, number format)
-NUMBERS = {"money": ("Comma", "#,##0.00"), "percent": ("Percent", "0.00%"), "count": (None, "#,##0")}
+MONTH_FORMAT = "mmm/yyyy"
+# kind of number: number format
+NUMBERS = {"money": "#,##0.00", "percent": "0.00%", "count": "#,##0"}
+
+# Colours only: a named style or a fill on a table cell would hide the lines and stripes of the table.
+PASSED_COLOR = "006100"
+FAILED_COLOR = "9C0006"
+TITLE_COLOR = Color(theme=3)
 
 WIDEST_COLUMN = 60
+# Excel draws the filter button over the right edge of a title: a right-aligned column is indented to stay clear.
+RIGHT_INDENT = 2
+INDENT_ROOM = 3 * RIGHT_INDENT  # characters of width: one level of indent is three spaces
 
 
 def write_workbook(data: ReportData, folder) -> Path:
@@ -35,6 +46,8 @@ def write_workbook(data: ReportData, folder) -> Path:
     _reps_sheet(book.create_sheet(), data)
     _differences_sheet(book.create_sheet(), data)
     _checks_sheet(book.create_sheet(), data)
+    for sheet in book:
+        _footer(sheet, data.as_of)
     path = Path(folder) / f"commercial-kpi-report_{data.as_of.isoformat()}.xlsx"
     path.parent.mkdir(parents=True, exist_ok=True)
     book.save(path)
@@ -47,9 +60,10 @@ def _summary_sheet(sheet, data):
     _put(sheet["B2"], data.as_of)
     _put(sheet["A3"], "Último mês fechado")
     _put(sheet["B3"], data.month, absent=NO_MONTH)
+    sheet["B3"].number_format = MONTH_FORMAT
     _put(sheet["A4"], NOTICE)
     lines = [[(line.name,), (line.value, line.kind, line.empty_text)] for line in data.summary]
-    _table(sheet, "tblResumo", 6, ["Indicador", "Valor"], lines)
+    _table(sheet, "tblResumo", 6, ["Indicador", "Valor"], lines, align={"Valor": "right"})
     _finish(sheet, overflowing={"A4": NOTICE})
 
 
@@ -83,7 +97,7 @@ def _reps_sheet(sheet, data):
                 (rep.gap_to_target, "money", no_target),
             ]
         )
-    _table(sheet, "tblVendedores", 4, titles, lines)
+    _table(sheet, "tblVendedores", 4, titles, lines, align=dict.fromkeys(titles[4:], "right"))
     _finish(sheet, landscape=True)
 
 
@@ -101,7 +115,8 @@ def _differences_sheet(sheet, data):
         ]
         for line in differences
     ]
-    last = _table(sheet, "tblDiferencas", 4, ["Negócio", "Nota fiscal", "Vendedor", "Motivo", "Valor"], lines)
+    titles = ["Negócio", "Nota fiscal", "Vendedor", "Motivo", "Valor"]
+    last = _table(sheet, "tblDiferencas", 4, titles, lines, align={"Valor": "right"})
     if differences:
         # Below the table, so that sorting or filtering the rows never moves the total.
         total = last + 1
@@ -109,7 +124,8 @@ def _differences_sheet(sheet, data):
         sheet.merge_cells(start_row=total, start_column=2, end_row=total, end_column=4)
         _put(sheet.cell(total, 5), sum((line.amount for line in differences), Decimal("0")), "money")
         for column in (1, 5):
-            sheet.cell(total, column).font = Font(bold=True)
+            sheet.cell(total, column).font = _font(b=True)
+        sheet.cell(total, 5).alignment = _alignment("right")
     _finish(sheet)
 
 
@@ -129,18 +145,25 @@ def _checks_sheet(sheet, data):
         ]
         for check in checks
     ]
-    _table(sheet, "tblVerificacoes", 3, titles, lines)
+    align = {"Esperado": "right", "Encontrado": "right", "Situação": "center"}
+    _table(sheet, "tblVerificacoes", 3, titles, lines, align=align)
     for row, check in enumerate(checks, start=4):
-        cell = sheet.cell(row, 6)
-        cell.style = "Bad" if check.failed else "Good"
-        cell.alignment = Alignment(vertical="top")  # the named style resets it
+        sheet.cell(row, 6).font = _font(color=Color(FAILED_COLOR if check.failed else PASSED_COLOR))
     _finish(sheet, landscape=True)
+
+
+def _font(**changes):
+    """The default font of the workbook with only `changes` made to it."""
+    font = copy(DEFAULT_FONT)
+    for attribute, value in changes.items():
+        setattr(font, attribute, value)
+    return font
 
 
 def _start(sheet, name, title):
     sheet.title = name
     _put(sheet["A1"], title)
-    sheet["A1"].style = "Title"
+    sheet["A1"].font = _font(b=True, sz=18, color=TITLE_COLOR)
 
 
 def _month_line(sheet, month):
@@ -149,6 +172,7 @@ def _month_line(sheet, month):
     else:
         _put(sheet["A2"], "Mês")
         _put(sheet["B2"], month)
+        sheet["B2"].number_format = MONTH_FORMAT
 
 
 def _put(cell, value, kind=None, absent=ABSENT):
@@ -167,20 +191,26 @@ def _put(cell, value, kind=None, absent=ABSENT):
         if kind is None:
             whole = isinstance(value, int) or value.as_tuple().exponent >= 0
             kind = "count" if whole else "money"
-        style, number_format = NUMBERS[kind]
         cell.value = value
-        if style:
-            cell.style = style
-        cell.number_format = number_format  # after the style, which carries its own format
+        cell.number_format = NUMBERS[kind]
 
 
-def _table(sheet, name, header, titles, lines) -> int:
-    """Writes the titles on row `header` and the lines below, as an Excel table. Returns the last row used."""
+def _alignment(horizontal):
+    return Alignment(horizontal=horizontal, vertical="top", indent=RIGHT_INDENT if horizontal == "right" else 0)
+
+
+def _table(sheet, name, header, titles, lines, *, align) -> int:
+    """Writes the titles on row `header` and the lines below, as an Excel table. Returns the last row used.
+
+    `align` gives, by title, the horizontal alignment of a column: its title and its cells.
+    """
+    alignments = [_alignment(align.get(title)) for title in titles]
     for column, title in enumerate(titles, start=1):
         cell = sheet.cell(header, column)
         _put(cell, title)
-        cell.font = Font(bold=True)
-        cell.alignment = Alignment(vertical="top")
+        # No colour: the table style's own applies, and a title without a table stays black.
+        cell.font = _font(b=True, color=None)
+        cell.alignment = alignments[column - 1]
     sheet.freeze_panes = f"A{header + 1}"
     sheet.print_title_rows = f"{header}:{header}"
     if not lines:
@@ -191,7 +221,7 @@ def _table(sheet, name, header, titles, lines) -> int:
         for column, value in enumerate(line, start=1):
             cell = sheet.cell(row, column)
             _put(cell, *value)
-            cell.alignment = Alignment(vertical="top")
+            cell.alignment = alignments[column - 1]
     last = header + len(lines)
     table = Table(displayName=name, ref=f"A{header}:{get_column_letter(len(titles))}{last}")
     table.tableStyleInfo = TableStyleInfo(name="TableStyleMedium2", showRowStripes=True)
@@ -218,12 +248,16 @@ def _finish(sheet, *, landscape=False, overflowing=None):
         cells = [sheet.cell(row, column) for row in range(2, sheet.max_row + 1)]
         cells = [cell for cell in cells if cell.coordinate not in overflowing]
         longest = max((_shown_length(cell) for cell in cells), default=0)
-        # Room beyond the text for the filter button of a table header.
-        width = min(longest + 4, WIDEST_COLUMN)
+        # Room beyond the text for the filter button of a table header, or for the indent that keeps clear of it.
+        indented = any(cell.alignment.indent for cell in cells)
+        width = min(longest + (INDENT_ROOM if indented else 4), WIDEST_COLUMN)
         widths.append(width)
         for cell in cells:
-            if isinstance(cell.value, str) and (_shown_length(cell) >= width or "\n" in cell.value):
-                cell.alignment = Alignment(vertical="top", wrap_text=True)
+            fits = width - (INDENT_ROOM if cell.alignment.indent else 1)
+            if isinstance(cell.value, str) and (_shown_length(cell) > fits or "\n" in cell.value):
+                alignment = copy(cell.alignment)
+                alignment.vertical, alignment.wrap_text = "top", True
+                cell.alignment = alignment
     # The title, in a larger font, and the overflowing texts must stay inside the printed width.
     needed = max([len(sheet["A1"].value) * 2, *[len(text) + 4 for text in overflowing.values()]])
     widths[-1] += max(0, needed - sum(widths))
@@ -234,3 +268,14 @@ def _finish(sheet, *, landscape=False, overflowing=None):
     sheet.page_setup.fitToHeight = 0
     sheet.page_setup.paperSize = sheet.PAPERSIZE_A4
     sheet.page_setup.orientation = "landscape" if landscape else "portrait"
+
+
+def _footer(sheet, as_of):
+    parts = (
+        (sheet.oddFooter.left, f"Data de referência: {as_of:%d/%m/%Y}"),
+        (sheet.oddFooter.right, "Página &P de &N"),
+    )
+    for part, text in parts:
+        part.text = text
+        part.font = f"{DEFAULT_FONT.name},Regular"
+        part.size = int(DEFAULT_FONT.sz)

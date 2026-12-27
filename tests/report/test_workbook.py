@@ -6,6 +6,7 @@ from decimal import Decimal
 
 import openpyxl
 import pytest
+from openpyxl.styles import DEFAULT_FONT
 from openpyxl.utils import get_column_letter, range_boundaries
 
 from pipeline.labels import REASONS, TERMS
@@ -13,6 +14,22 @@ from report.data import CheckLine, DifferenceLine, RepLine, ReportData, SummaryL
 from report.workbook import write_workbook
 
 SHEETS = ["Resumo", "Vendedores", "CRM x ERP", "Verificações"]
+
+GREEN, RED = "006100", "9C0006"
+
+# A right-aligned column keeps clear of the filter button. One level of indent is three spaces wide.
+INDENT = 2
+INDENT_ROOM = 3 * INDENT
+
+REP_NUMBERS = ("net_sales_with_target", "net_sales_without_target", "target", "achievement", "gap_to_target")
+
+# The columns of each sheet that are not left to the default alignment.
+ALIGNED = {
+    "Resumo": {"Valor": "right"},
+    "Vendedores": {TERMS[term]["pt"]: "right" for term in REP_NUMBERS},
+    "CRM x ERP": {"Valor": "right"},
+    "Verificações": {"Esperado": "right", "Encontrado": "right", "Situação": "center"},
+}
 
 
 def money(name, value, empty_text="sem dado"):
@@ -77,6 +94,12 @@ CHECKS = [
 ]
 
 DATA = ReportData(date(2026, 4, 27), date(2026, 3, 1), SUMMARY, REPS, DIFFERENCES, CHECKS)
+
+EMPTY_LISTS = ReportData(date(2026, 4, 27), date(2026, 3, 1), [], [], [], [])
+
+every_shape = pytest.mark.parametrize(
+    "data", [DATA, replace(DATA, month=None), EMPTY_LISTS], ids=["full", "no-month", "empty-lists"]
+)
 
 
 def open_report(tmp_path, data=DATA):
@@ -146,7 +169,7 @@ def test_resumo_shows_the_dates_and_that_the_data_is_fictitious(tmp_path):
 
     assert (sheet["A2"].value, sheet["B2"].value) == ("Data de referência", datetime(2026, 4, 27))
     assert (sheet["A3"].value, sheet["B3"].value) == ("Último mês fechado", datetime(2026, 3, 1))
-    assert sheet["B2"].number_format == sheet["B3"].number_format == "mm-dd-yy"
+    assert (sheet["B2"].number_format, sheet["B3"].number_format) == ("mm-dd-yy", "mmm/yyyy")
     assert any("fictícios" in text for text in texts(sheet))
 
 
@@ -206,7 +229,7 @@ def test_failed_checks_come_first_and_keep_their_order(tmp_path):
         "Linhas perdidas entre arquivo e tabela",
         "Chave repetida",
     ]
-    assert [row["Situação"].style for row in lines] == ["Bad", "Bad", "Good", "Good"]
+    assert [row["Situação"].font.color.rgb[-6:] for row in lines] == [RED, RED, GREEN, GREEN]
     assert (lines[0]["Esperado"].value, lines[0]["Encontrado"].value) == ("sem valor esperado", "sem valor encontrado")
     assert (lines[1]["Esperado"].value, lines[1]["Encontrado"].value) == (1, 2)
     assert lines[3]["Detalhe"].value == "sem detalhe"
@@ -318,3 +341,111 @@ def test_long_details_wrap(tmp_path):
 
     assert rows(sheet)[0]["Detalhe"].alignment.wrap_text
     assert sheet.column_dimensions["G"].width <= 70
+
+
+@every_shape
+def test_every_value_is_in_the_default_font_of_the_workbook(tmp_path, data):
+    for sheet in open_report(tmp_path, data):
+        for row in sheet.iter_rows():
+            for cell in row:
+                if cell.value is not None and cell.coordinate != "A1":
+                    where = f"{sheet.title}!{cell.coordinate}"
+                    assert (cell.font.name, cell.font.sz) == (DEFAULT_FONT.name, DEFAULT_FONT.sz), where
+
+
+@every_shape
+def test_the_sheet_title_is_the_default_font_larger_bold_and_coloured(tmp_path, data):
+    for sheet in open_report(tmp_path, data):
+        title = sheet["A1"]
+
+        assert (title.font.name, title.font.sz) == (DEFAULT_FONT.name, 18)
+        assert (title.font.b, title.font.color.theme) == (True, 3)
+        assert title.style == "Normal"
+
+
+def test_no_cell_of_a_table_hides_the_lines_or_the_stripes_of_its_style(tmp_path):
+    book = open_report(tmp_path)
+
+    assert [len(sheet.tables) for sheet in book] == [1] * len(SHEETS)
+    for sheet in book:
+        [table] = sheet.tables.values()
+        assert table.tableStyleInfo.name == "TableStyleMedium2"
+        for row in sheet[table.ref]:
+            for cell in row:
+                where = f"{sheet.title}!{cell.coordinate}"
+                sides = (cell.border.left, cell.border.right, cell.border.top, cell.border.bottom)
+                assert cell.style == "Normal", where
+                assert [side.style for side in sides if side is not None and side.style] == [], where
+                assert cell.fill.fill_type is None, where
+
+
+@pytest.mark.parametrize("data", [DATA, EMPTY_LISTS], ids=["full", "empty-lists"])
+def test_a_month_is_shown_as_month_and_year_and_stays_a_date(tmp_path, data):
+    book = open_report(tmp_path, data)
+
+    for cell in (book["Resumo"]["B3"], book["Vendedores"]["B2"], book["CRM x ERP"]["B2"]):
+        assert (cell.value, cell.number_format) == (datetime(2026, 3, 1), "mmm/yyyy")
+    assert (book["Resumo"]["B2"].value, book["Resumo"]["B2"].number_format) == (datetime(2026, 4, 27), "mm-dd-yy")
+
+
+@every_shape
+def test_each_column_is_aligned_by_what_it_holds_title_included(tmp_path, data):
+    for sheet in open_report(tmp_path, data):
+        top = header_row(sheet)
+        bottom = sheet.max_row if sheet.tables else top  # the total below a table included
+        for column in range(1, sheet.max_column + 1):
+            title = sheet.cell(top, column)
+            expected = ALIGNED[sheet.title].get(title.value)
+            # No colour of its own, so that the table style keeps its titles legible on their background.
+            assert (title.font.b, title.font.color) == (True, None)
+            for row in range(top, bottom + 1):
+                cell = sheet.cell(row, column)
+                indent = INDENT if expected == "right" else 0
+                where = f"{sheet.title}!{cell.coordinate}"
+                assert (cell.alignment.horizontal, cell.alignment.indent) == (expected, indent), where
+
+
+@every_shape
+def test_a_right_aligned_column_has_room_for_its_title_and_the_indent(tmp_path, data):
+    for sheet in open_report(tmp_path, data):
+        for title in sheet[header_row(sheet)]:
+            if ALIGNED[sheet.title].get(title.value) == "right":
+                width = sheet.column_dimensions[title.column_letter].width
+                assert width >= len(title.value) + INDENT_ROOM, f"{sheet.title}!{title.coordinate}"
+
+
+def test_a_total_longer_than_its_title_has_room_for_the_indent(tmp_path):
+    differences = [replace(DIFFERENCES[0], amount=Decimal("600000000000.00"))] * 2
+
+    sheet = open_report(tmp_path, replace(DATA, differences=differences))["CRM x ERP"]
+
+    assert sheet.column_dimensions["E"].width >= len("1,200,000,000,000.00") + INDENT_ROOM
+
+
+# Longer than the widest column, and short enough for it only without the indent.
+@pytest.mark.parametrize("length", [90, 55])
+def test_a_wrapped_right_aligned_cell_keeps_its_indent(tmp_path, length):
+    line = SummaryLine("Meta", None, "money", "sem meta ".ljust(length, "x"))
+
+    cell = summary_cells(open_report(tmp_path, replace(DATA, summary=[line])))["Meta"]
+
+    assert (cell.alignment.wrap_text, cell.alignment.horizontal, cell.alignment.indent) == (True, "right", INDENT)
+
+
+def test_a_long_status_wraps_and_stays_centred(tmp_path):
+    check = replace(CHECKS[0], status="Passou com ressalvas " * 5)
+
+    [row] = rows(open_report(tmp_path, replace(DATA, checks=[check]))["Verificações"])
+
+    assert (row["Situação"].alignment.wrap_text, row["Situação"].alignment.horizontal) == (True, "center")
+
+
+@every_shape
+def test_every_sheet_has_the_reference_date_and_the_page_count_at_its_foot(tmp_path, data):
+    for sheet in open_report(tmp_path, data):
+        footer = sheet.oddFooter
+        parts = [part for part in (footer.left, footer.center, footer.right) if part.text]
+
+        assert [part.text for part in parts] == ["Data de referência: 27/04/2026", "Página &P de &N"], sheet.title
+        for part in parts:
+            assert (part.font.split(",")[0], part.size) == (DEFAULT_FONT.name, DEFAULT_FONT.sz)
