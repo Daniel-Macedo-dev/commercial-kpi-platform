@@ -70,6 +70,24 @@ models:
       - name: source_row
         data_tests: [not_null]
 
+  - name: int_month
+    description: One row per month from the first delivery, invoice or return to the date of the run, with its closing day.
+    columns:
+      - name: month_start
+        data_tests: [unique, not_null]
+
+  - name: int_month_net_sales
+    description: Net sales by month as known on each closing day and on the date of the run.
+    data_tests:
+      - unique_combination:
+          arguments:
+            columns: [cutoff, month_start]
+    columns:
+      - name: cutoff
+        data_tests: [not_null]
+      - name: month_start
+        data_tests: [not_null]
+
   - name: int_crm_account
     description: The newest version of each account on the date of the run.
     columns:

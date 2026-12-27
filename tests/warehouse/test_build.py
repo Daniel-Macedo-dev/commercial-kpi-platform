@@ -73,8 +73,7 @@ def test_build_runs_the_key_and_relationship_tests(warehouse_db, tmp_path):
     assert result.returncode == 0, result.stdout + result.stderr
     statuses = dbt_test_statuses(project)
     assert set(statuses.values()) == {"pass"}
-    # The intermediate views have their own tests, see test_every_intermediate_view_has_its_key_tested.
-    assert {test: status for test, status in statuses.items() if not test[1].startswith("int_")} == {
+    assert {test: status for test, status in statuses.items() if test[1] in ("dim_product", "dim_product_line")} == {
         ("unique", "dim_product_line", "product_line_code"): "pass",
         ("not_null", "dim_product_line", "product_line_code"): "pass",
         ("not_null", "dim_product_line", "name_en"): "pass",
@@ -85,8 +84,73 @@ def test_build_runs_the_key_and_relationship_tests(warehouse_db, tmp_path):
         ("not_null", "dim_product", "product_line_code"): "pass",
         ("relationships", "dim_product", "product_line_code"): "pass",
     }
+    nodes = read_target(project, "manifest.json")["nodes"].values()
+    assert columns_with_a_test(nodes, MART_KEYS, "unique", "unique_combination") == {
+        (table, *columns) for table, columns in MART_KEYS.items()
+    }
+    assert columns_with_a_test(nodes, MART_KEYS, "relationships") == MART_RELATIONSHIPS
+    for table, columns in MART_KEYS.items():
+        for column in columns:
+            assert statuses[("not_null", table, column)] == "pass"
+    assert {name: status_of(project, name) for name in MART_TESTS} == dict.fromkeys(MART_TESTS, "pass")
+    # Every table and column can be described to a reader, and PostgreSQL enforces the types.
+    tables = {node["name"]: node for node in nodes if node["resource_type"] == "model" and "marts" in node["fqn"]}
+    assert set(tables) == set(MART_KEYS)
+    for name, table in tables.items():
+        assert table["config"]["contract"]["enforced"], name
+        assert table["description"], name
+        assert [column for column, about in table["columns"].items() if not about["description"]] == [], name
 
 
+def columns_with_a_test(nodes, models, *kinds):
+    """Each (model, column, …) of ``models`` that has a dbt test of one of these kinds."""
+    return {
+        (model, *(node["test_metadata"]["kwargs"].get("columns") or [node["column_name"]]))
+        for node in nodes
+        if node["resource_type"] == "test" and node.get("test_metadata", {}).get("name") in kinds
+        if (model := node["attached_node"].split(".")[-1]) in models
+    }
+
+
+MART_KEYS = {
+    "dim_date": ["date_day"],
+    "dim_customer": ["customer_key"],
+    "dim_product_line": ["product_line_code"],
+    "dim_product": ["product_code"],
+    "dim_sales_rep": ["sales_rep_code"],
+    "fct_invoice_line": ["invoice_number", "line_number"],
+    "fct_return_line": ["return_number", "line_number"],
+    "fct_target_month": ["month_start", "sales_rep_code", "product_line_code"],
+    "fct_month_close": ["month_start"],
+}
+MART_RELATIONSHIPS = {
+    ("dim_date", "month_start"),
+    ("dim_customer", "territory_code"),
+    ("dim_product", "product_line_code"),
+    ("dim_sales_rep", "region_code"),
+    ("dim_sales_rep", "channel_code"),
+    ("fct_invoice_line", "invoice_date"),
+    ("fct_invoice_line", "customer_key"),
+    ("fct_invoice_line", "product_code"),
+    ("fct_invoice_line", "product_line_code"),
+    ("fct_invoice_line", "sales_rep_code"),
+    ("fct_return_line", "posted_on"),
+    ("fct_return_line", "customer_key"),
+    ("fct_return_line", "product_code"),
+    ("fct_return_line", "product_line_code"),
+    ("fct_return_line", "sales_rep_code"),
+    ("fct_target_month", "month_start"),
+    ("fct_target_month", "sales_rep_code"),
+    ("fct_target_month", "product_line_code"),
+    ("fct_month_close", "month_start"),
+}
+MART_TESTS = [
+    "customer_version_on_sale_date",
+    "customer_version_on_posting_date",
+    "customer_versions",
+    "customer_not_in_crm",
+    "month_close_equals_facts",
+]
 KEYS = {
     "int_current_file": ["contract", "period"],
     "int_invoice_line": ["invoice_number", "line_number"],
@@ -94,6 +158,8 @@ KEYS = {
     "int_return_line": ["return_number", "line_number"],
     "int_target_cell": ["sales_rep_code", "product_line_code", "month_start"],
     "int_duplicate_line": ["batch_id", "source_row"],
+    "int_month": ["month_start"],
+    "int_month_net_sales": ["cutoff", "month_start"],
     "int_crm_account": ["account_id"],
     "int_crm_sales_rep": ["sales_rep_code"],
     "int_crm_opportunity": ["opportunity_id"],

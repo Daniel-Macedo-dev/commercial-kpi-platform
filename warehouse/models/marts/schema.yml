@@ -1,27 +1,380 @@
 version: 2
 
+# The contract of a table makes PostgreSQL create it with exactly these columns and types.
 models:
+  - name: dim_date
+    description: One row per day, from 1 November 2024 to the end of the year of the run.
+    config: {contract: {enforced: true}}
+    columns:
+      - name: date_day
+        description: The day.
+        data_type: date
+        data_tests: [unique, not_null]
+      - name: month_start
+        description: First day of the month of this day.
+        data_type: date
+        data_tests:
+          - not_null
+          - relationships: {arguments: {to: ref('dim_date'), field: date_day}}
+      - name: month_number
+        description: Month of the year, from 1 to 12.
+        data_type: integer
+        data_tests: [not_null]
+      - name: quarter
+        description: Quarter of the year, from 1 to 4.
+        data_type: integer
+        data_tests: [not_null]
+      - name: year
+        description: Calendar year.
+        data_type: integer
+        data_tests: [not_null]
+      - name: month_is_closed
+        description: Whether the date of the run is later than the closing day of the month.
+        data_type: boolean
+        data_tests: [not_null]
+      - name: closes_on
+        description: Closing day of the month, which is day 10 of the next month.
+        data_type: date
+        data_tests: [not_null]
+
+  - name: dim_customer
+    description: One row per customer and period in one territory, plus one placeholder per tax ID that the CRM does not have.
+    config: {contract: {enforced: true}}
+    columns:
+      - name: customer_key
+        description: MD5 of the customer ID and the first day of the version, the same after every rebuild.
+        data_type: text
+        data_tests: [unique, not_null]
+      - name: customer_id
+        description: Tax ID of the customer, or the CRM account ID after "account:" when there is no tax ID.
+        data_type: text
+        data_tests: [not_null]
+      - name: tax_id
+        description: Tax ID without punctuation; empty when the CRM account has none.
+        data_type: text
+      - name: name
+        description: Name of the lowest CRM account ID with this tax ID, or "Not in CRM".
+        data_type: text
+        data_tests: [not_null]
+      - name: territory_code
+        description: Region where the CRM places the customer in this period; empty when it is not assigned.
+        data_type: text
+        data_tests:
+          - relationships: {arguments: {to: ref('regions'), field: region_code}}
+      - name: valid_from
+        description: First day of the version; the first version starts on 1 January 2000.
+        data_type: date
+        data_tests: [not_null]
+      - name: valid_to
+        description: Last day of the version; the last version ends on 31 December 9999.
+        data_type: date
+        data_tests: [not_null]
+      - name: is_current
+        description: Whether the version covers the date of the run.
+        data_type: boolean
+        data_tests: [not_null]
+      - name: is_inferred
+        description: Whether the customer is a placeholder for a tax ID that the CRM does not have.
+        data_type: boolean
+        data_tests: [not_null]
+
   - name: dim_product_line
     description: One row per product line.
+    config: {contract: {enforced: true}}
     columns:
       - name: product_line_code
+        description: Code of the product line.
+        data_type: text
         data_tests: [unique, not_null]
       - name: name_en
+        description: Name of the product line in English.
+        data_type: text
         data_tests: [not_null]
       - name: name_pt
+        description: Name of the product line in Portuguese.
+        data_type: text
         data_tests: [not_null]
 
   - name: dim_product
     description: One row per product.
+    config: {contract: {enforced: true}}
     columns:
       - name: product_code
+        description: Code of the product.
+        data_type: text
         data_tests: [unique, not_null]
       - name: name
+        description: Name of the product.
+        data_type: text
         data_tests: [not_null]
       - name: product_line_code
+        description: Product line of the product.
+        data_type: text
         data_tests:
           - not_null
           - relationships:
               arguments:
                 to: ref('dim_product_line')
                 field: product_line_code
+
+  - name: dim_sales_rep
+    description: One row per sales rep, with the region and the channel of the rep.
+    config: {contract: {enforced: true}}
+    columns:
+      - name: sales_rep_code
+        description: Code of the sales rep.
+        data_type: text
+        data_tests: [unique, not_null]
+      - name: name
+        description: Name of the sales rep in the CRM.
+        data_type: text
+        data_tests: [not_null]
+      - name: region_code
+        description: Code of the region of the rep.
+        data_type: text
+        data_tests:
+          - not_null
+          - relationships: {arguments: {to: ref('regions'), field: region_code}}
+      - name: region_en
+        description: Name of the region in English.
+        data_type: text
+        data_tests: [not_null]
+      - name: region_pt
+        description: Name of the region in Portuguese.
+        data_type: text
+        data_tests: [not_null]
+      - name: channel_code
+        description: Code of the sales channel of the rep.
+        data_type: text
+        data_tests:
+          - not_null
+          - relationships: {arguments: {to: ref('channels'), field: channel_code}}
+      - name: channel_en
+        description: Name of the channel in English.
+        data_type: text
+        data_tests: [not_null]
+      - name: channel_pt
+        description: Name of the channel in Portuguese.
+        data_type: text
+        data_tests: [not_null]
+
+  - name: fct_invoice_line
+    description: One row per invoice line of the current files, cancelled invoices included.
+    config: {contract: {enforced: true}}
+    data_tests:
+      - unique_combination: {arguments: {columns: [invoice_number, line_number]}}
+    columns:
+      - name: invoice_number
+        description: Number of the invoice.
+        data_type: text
+        data_tests: [not_null]
+      - name: line_number
+        description: Number of the line in the invoice.
+        data_type: integer
+        data_tests: [not_null]
+      - name: invoice_date
+        description: Date of the invoice, which decides the month of the sale.
+        data_type: date
+        data_tests:
+          - not_null
+          - relationships: {arguments: {to: ref('dim_date'), field: date_day}}
+      - name: customer_key
+        description: Customer version that was valid on the invoice date.
+        data_type: text
+        data_tests:
+          - not_null
+          - relationships: {arguments: {to: ref('dim_customer'), field: customer_key}}
+      - name: product_code
+        description: Product sold.
+        data_type: text
+        data_tests:
+          - not_null
+          - relationships: {arguments: {to: ref('dim_product'), field: product_code}}
+      - name: product_line_code
+        description: Product line of the product.
+        data_type: text
+        data_tests:
+          - not_null
+          - relationships: {arguments: {to: ref('dim_product_line'), field: product_line_code}}
+      - name: sales_rep_code
+        description: Sales rep on the invoice.
+        data_type: text
+        data_tests:
+          - not_null
+          - relationships: {arguments: {to: ref('dim_sales_rep'), field: sales_rep_code}}
+      - name: units
+        description: Units sold.
+        data_type: integer
+        data_tests: [not_null]
+      - name: unit_price
+        description: Price of one unit in R$.
+        data_type: numeric(14,2)
+        data_tests: [not_null]
+      - name: gross_amount
+        description: Units times unit price, in R$.
+        data_type: numeric(14,2)
+        data_tests: [not_null]
+      - name: discount_amount
+        description: Discount of the line in R$.
+        data_type: numeric(14,2)
+        data_tests: [not_null]
+      - name: tax_amount
+        description: Tax of the line in R$, as the ERP wrote it.
+        data_type: numeric(14,2)
+        data_tests: [not_null]
+      - name: status
+        description: Either valid or cancelled; a cancelled invoice counts in no measure of sales.
+        data_type: text
+        data_tests:
+          - not_null
+          - accepted_values: {arguments: {values: [valid, cancelled]}}
+      - name: cancelled_on
+        description: Date of the cancellation; empty for a valid invoice.
+        data_type: date
+      - name: deal_ref
+        description: Number of the CRM deal behind the invoice; empty when the ERP names none.
+        data_type: text
+      - name: received_on
+        description: Delivery date of the file with this line.
+        data_type: date
+        data_tests: [not_null]
+      - name: file_version
+        description: Version of the file with this line.
+        data_type: integer
+        data_tests: [not_null]
+
+  - name: fct_return_line
+    description: One row per returned line of the current files.
+    config: {contract: {enforced: true}}
+    data_tests:
+      - unique_combination: {arguments: {columns: [return_number, line_number]}}
+    columns:
+      - name: return_number
+        description: Number of the return.
+        data_type: text
+        data_tests: [not_null]
+      - name: line_number
+        description: Number of the line in the return.
+        data_type: integer
+        data_tests: [not_null]
+      - name: posted_on
+        description: Date when the return was posted, which decides its month.
+        data_type: date
+        data_tests:
+          - not_null
+          - relationships: {arguments: {to: ref('dim_date'), field: date_day}}
+      - name: customer_key
+        description: Customer of the invoice, in the version valid on the posting date; empty when the invoice is not found.
+        data_type: text
+        data_tests:
+          - not_null: {config: {where: invoice_found}}
+          - relationships: {arguments: {to: ref('dim_customer'), field: customer_key}}
+      - name: product_code
+        description: Product returned.
+        data_type: text
+        data_tests:
+          - not_null
+          - relationships: {arguments: {to: ref('dim_product'), field: product_code}}
+      - name: product_line_code
+        description: Product line of the product.
+        data_type: text
+        data_tests:
+          - not_null
+          - relationships: {arguments: {to: ref('dim_product_line'), field: product_line_code}}
+      - name: sales_rep_code
+        description: Sales rep on the return.
+        data_type: text
+        data_tests:
+          - not_null
+          - relationships: {arguments: {to: ref('dim_sales_rep'), field: sales_rep_code}}
+      - name: units
+        description: Units returned.
+        data_type: integer
+        data_tests: [not_null]
+      - name: gross_amount
+        description: Gross amount returned in R$.
+        data_type: numeric(14,2)
+        data_tests: [not_null]
+      - name: discount_amount
+        description: Discount that the returned units had, in R$.
+        data_type: numeric(14,2)
+        data_tests: [not_null]
+      - name: tax_amount
+        description: Tax of the returned units in R$, as the ERP wrote it.
+        data_type: numeric(14,2)
+        data_tests: [not_null]
+      - name: net_amount
+        description: Gross minus discount minus tax, as a positive amount that net sales subtracts.
+        data_type: numeric(14,2)
+        data_tests: [not_null]
+      - name: invoice_number
+        description: Number of the returned invoice, as the ERP wrote it.
+        data_type: text
+        data_tests: [not_null]
+      - name: invoice_found
+        description: Whether some line of that invoice is in the current files.
+        data_type: boolean
+        data_tests: [not_null]
+
+  - name: fct_target_month
+    description: One row per month, sales rep and product line that has a target.
+    config: {contract: {enforced: true}}
+    data_tests:
+      - unique_combination: {arguments: {columns: [month_start, sales_rep_code, product_line_code]}}
+    columns:
+      - name: month_start
+        description: First day of the month of the target.
+        data_type: date
+        data_tests:
+          - not_null
+          - relationships: {arguments: {to: ref('dim_date'), field: date_day}}
+      - name: sales_rep_code
+        description: Sales rep with the target.
+        data_type: text
+        data_tests:
+          - not_null
+          - relationships: {arguments: {to: ref('dim_sales_rep'), field: sales_rep_code}}
+      - name: product_line_code
+        description: Product line of the target.
+        data_type: text
+        data_tests:
+          - not_null
+          - relationships: {arguments: {to: ref('dim_product_line'), field: product_line_code}}
+      - name: target_amount
+        description: Net sales to reach in the month, in R$.
+        data_type: numeric(14,2)
+        data_tests: [not_null]
+
+  - name: fct_month_close
+    description: One row per month, with net sales as they were at close and as they are now.
+    config: {contract: {enforced: true}}
+    columns:
+      - name: month_start
+        description: First day of the month.
+        data_type: date
+        data_tests:
+          - unique
+          - not_null
+          - relationships: {arguments: {to: ref('dim_date'), field: date_day}}
+      - name: closes_on
+        description: Closing day of the month, which is day 10 of the next month.
+        data_type: date
+        data_tests: [not_null]
+      - name: is_closed
+        description: Whether the date of the run is later than the closing day.
+        data_type: boolean
+        data_tests: [not_null]
+      - name: net_sales_at_close
+        description: Net sales in R$ from the files received up to the closing day; empty while the month is open.
+        data_type: numeric(14,2)
+        data_tests:
+          - not_null: {config: {where: is_closed}}
+      - name: net_sales_now
+        description: Net sales in R$ from the files received up to the date of the run.
+        data_type: numeric(14,2)
+        data_tests: [not_null]
+      - name: change_after_close
+        description: Net sales now minus net sales at close, in R$; empty while the month is open.
+        data_type: numeric(14,2)
+        data_tests:
+          - not_null: {config: {where: is_closed}}
