@@ -112,7 +112,12 @@ From a clean clone:
    local throwaway user `kpi` and the password given in [running locally](running-locally.md).
 3. The what-if targets are optional. To load them, set the parameter `WhatIfWorkbook` (Transform data, Edit
    parameters) to the full path of `powerbi/what_if_targets.xlsx` or of a copy of it, and refresh. Desktop may ask
-   for access to the file and for a privacy level. Do not save that path into the project: the value in Git is empty.
+   for access to the file. When it asks for privacy levels, choose Organizational for both the workbook's drive and
+   the database server. Do not save that path into the project: the value in Git is empty.
+
+Every run that the pipeline publishes has check rows, and the "as of" date of the model comes from them. A database
+filled by hand without them shows an empty selected month and empty month measures, and the three page sentences
+(result, CRM and trust) say "sem dados". The comparison with SQL below then checks those sentences too.
 
 ### The what-if workbook
 
@@ -122,10 +127,12 @@ message for a cell that is neither empty nor a number of at least 0.01, an unkno
 repeated or unexpected column, or a repeated rep and product line. The sample is written by
 `python tests/powerbi/make_what_if_workbook.py`.
 
+The codes in a what-if workbook must exist in the loaded data. The sample workbook fits the simulated data. With
+other data an unknown code stops the refresh, so leave the parameter empty.
+
 ## Compare DAX with SQL
 
-1. Run `powerbi/checks.dax` in the DAX query view and save the whole result as a CSV file outside the repository. For
-   the what-if rows, `WhatIfWorkbook` must point to the sample workbook.
+1. Run `powerbi/checks.dax` in the DAX query view and save the whole result as a CSV file outside the repository.
 2. With the same database running:
 
 ```
@@ -136,6 +143,10 @@ It writes `powerbi/checks.md` and exits with code 1 on any difference: amounts t
 empty where empty. `--dataset simulated` leaves `expected.json` out, `--append` adds a second section to the file, and
 `sql --out <csv> --dataset <name>` writes the SQL side alone. The texts of the pages have no SQL side and are only
 listed.
+
+The command expects Desktop to have read the sample workbook. Give `--workbook <path>` for another one, or
+`--workbook none` when the parameter was empty. `--label <text>` adds a text to the section heading, to tell several
+runs of one dataset apart.
 
 ## Map of the model
 

@@ -1,9 +1,12 @@
 """The comparison of DAX with SQL, and the files behind it. No database."""
 
 import re
+from contextlib import nullcontext
 from datetime import date
 from decimal import Decimal
+from types import SimpleNamespace
 
+import pytest
 from openpyxl import load_workbook
 
 from tests.powerbi import make_what_if_workbook as maker
@@ -49,11 +52,93 @@ def test_the_csv_of_desktop_is_read_with_either_delimiter(tmp_path):
         assert sql_checks.read_dax(path) == {("pages", "crm_message 2026-03"): "R$ 1,00; a mais"}
 
 
-def test_every_term_of_expected_json_is_in_checks_dax():
+def asked_by_checks_dax():
+    """The (case, term) pairs of the named terms: each SELECTCOLUMNS gives a case to the terms of one variable."""
     query = (p.REPOSITORY / "powerbi" / "checks.dax").read_text(encoding="utf-8")
-    for case, term in sql_checks.expected_values():
-        assert f'"case", "{case}"' in query, case
-        assert f'("{term}",' in query, (case, term)
+    variables = dict(re.findall(r"VAR (\w+) =(.*?)(?=\n    VAR |\n\n    //|\n\n    RETURN)", query, re.DOTALL))
+    return {
+        (case, term)
+        for variable, case in re.findall(r'SELECTCOLUMNS\((\w+), "case", "(\w+)"', query)
+        for term in re.findall(r'\("(\w+)",', variables.get(variable, ""))
+    }
+
+
+def test_every_term_of_expected_json_is_asked_by_checks_dax_in_its_case():
+    assert not set(sql_checks.expected_values()) - asked_by_checks_dax()
+
+
+class Figures(dict):
+    """Stands for the result of ``measures``: every measure is 1."""
+
+    def __missing__(self, name):
+        return Decimal(1)
+
+
+class Warehouse:
+    """Stands for the connection: one run with one check, and March as the last closed month."""
+
+    def __init__(self, published=True):
+        self.published = published
+
+    def execute(self, query, arguments=()):
+        row = (1, 0, 0, 0, 0) if "count(*)" in query else (date(2026, 3, 1),)
+        if "run_status = 'published'" in query:
+            row = (self.published,)
+        return SimpleNamespace(fetchone=lambda: row)
+
+
+@pytest.fixture
+def no_database(monkeypatch):
+    monkeypatch.setattr(sql_checks, "measures", lambda *arguments, **options: [Figures()])
+    monkeypatch.setattr(sql_checks.db, "connect", lambda: nullcontext(Warehouse()))
+
+
+def test_every_term_of_expected_json_has_a_sql_term(no_database):
+    assert not set(sql_checks.expected_values()) - set(sql_checks.sql_side(Warehouse()))
+
+
+def test_the_april_time_measures_are_expected_in_the_time_case():
+    expected = sql_checks.expected_values()
+    moved = {term: expected["time_2026_04", term] for term in ("year_to_date", "same_month_last_year", "growth")}
+    assert moved == {"year_to_date": "3070.90", "same_month_last_year": None, "growth": None}
+    assert not [term for case, term in expected if case == "april_total" and term in moved]
+
+
+def test_no_workbook_empties_the_what_if_terms_and_keeps_the_target(no_database):
+    sql = sql_checks.sql_side(Warehouse(), None)
+    for month in maker.MONTHS:
+        assert sql["what_if", f"what_if_target {month}"] is None
+        assert sql["what_if", f"what_if_achievement {month}"] is None
+        assert sql["what_if", f"target {month}"] == 1
+    assert sql_checks.sql_side(Warehouse())["what_if", "what_if_target 2026-03"] is not None
+
+
+@pytest.mark.parametrize("published", [True, False])
+def test_the_page_sentences_have_a_sql_side_only_without_a_published_run(no_database, published):
+    sql = sql_checks.sql_side(Warehouse(published))
+
+    sentences = {key: value for key, value in sql.items() if key[1].split(" ")[0] in sql_checks.SENTENCES}
+
+    keys = [("pages", f"{name} 2026-{month}") for name in sql_checks.SENTENCES for month in ("03", "04")]
+    assert sentences == ({} if published else dict.fromkeys(keys, "sem dados"))
+    for key in sentences:
+        assert sql_checks.compare({key: "sem dados"}, sentences)[0][-1] is True
+        assert sql_checks.compare({key: "Março: não há meta."}, sentences)[0][-1] is False
+
+
+def test_workbook_none_and_label_on_the_command_line(no_database, tmp_path):
+    csv_file, out = tmp_path / "dax.csv", tmp_path / "checks.md"
+    csv_file.write_text("case,term,value\nwhat_if,what_if_target 2026-03,\n", encoding="utf-8")
+    command = ["report", "--dax", str(csv_file), "--dataset", "simulated", "--out", str(out), "--workbook", "none"]
+
+    sql_checks.main([*command, "--label", "no workbook"])
+    sql_checks.main([*command, "--append"])
+
+    text = out.read_text(encoding="utf-8")
+    first, second = re.findall(r"^## .*$", text, re.MULTILINE)
+    assert first.endswith(" difference(s) (no workbook)")
+    assert second.endswith(" difference(s)")
+    assert "| what_if | what_if_target 2026-03 |  |  |  | yes |" in text
 
 
 def test_a_product_filter_is_asked_for_every_measure_it_empties():

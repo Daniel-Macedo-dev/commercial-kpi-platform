@@ -1,7 +1,8 @@
 """Compares the CSV that powerbi/checks.dax gives in Power BI Desktop with pipeline.measures on the warehouse.
 
     python -m tests.powerbi.sql_checks report --dax <csv> --dataset worked_example [--out powerbi/checks.md] [--append]
-    python -m tests.powerbi.sql_checks sql --out <csv> --dataset simulated
+        [--label <text>] [--workbook <path or none>]
+    python -m tests.powerbi.sql_checks sql --out <csv> --dataset simulated [--workbook <path or none>]
 
 The database is that of the KPI_DB_* settings (pipeline/db.py). The exit code of ``report`` is 1 on any difference.
 """
@@ -31,11 +32,15 @@ See [docs/power-bi.md](../docs/power-bi.md).
 """
 
 RATIOS = {"discount_rate", "achievement", "win_rate", "growth", "what_if_achievement"}
+# The page sentences that say "sem dados" without a published run.
+SENTENCES = ("result_message", "crm_message", "trust_message")
 # Terms that only Desktop gives: the texts of the pages.
 DAX_ONLY = {
     "selected_month", "month_state", "rep_status", "closing_text", "result_message", "crm_message", "trust_message",
 }  # fmt: skip
 TIME = ("year_to_date", "same_month_last_year", "growth", "net_sales")
+# expected.json has the time measures of April in its April case; checks.dax gives them in a case of their own.
+MOVED = {("april_total", term): ("time_2026_04", term) for term in ("year_to_date", "same_month_last_year", "growth")}
 TARGETS = ("target", "net_sales_with_target", "net_sales_without_target", "achievement", "gap_to_target")
 CRM = (
     "deals_won", "deals_lost", "win_rate", "crm_won_amount", "crm_minus_erp", "explained_difference",
@@ -67,7 +72,10 @@ def read_workbook(path):
 
 
 def sql_side(connection, workbook=WORKBOOK):
-    """{(case, term): value} for every term of checks.dax that SQL can answer; None is empty."""
+    """{(case, term): value} for every term of checks.dax that SQL can answer; None is empty.
+
+    ``workbook`` is the what-if workbook that Desktop read, or None when it read none.
+    """
     values = {}
 
     def one(months, **filters):
@@ -124,7 +132,7 @@ def sql_side(connection, workbook=WORKBOOK):
     values["product_filter", "what_if_target"] = None
     values["product_filter", "what_if_achievement"] = None
 
-    cells = read_workbook(workbook)
+    cells = read_workbook(workbook) if workbook else {}
     for number in range(1, 13):
         month = date(2026, number, 1)
         amounts = cells.get(month, {})
@@ -158,12 +166,18 @@ def sql_side(connection, workbook=WORKBOOK):
     for name, count in zip(names, counts, strict=True):
         for month in (march, april):
             values["pages", f"{name} {month:%Y-%m}"] = count if counts[0] else None
+
+    # The pipeline publishes no run without check rows, so no such row means no "as of" date in the model.
+    if not scalar("select exists (select from marts.fct_quality_check where run_status = 'published')"):
+        keys = [("pages", f"{name} {month:%Y-%m}") for name in SENTENCES for month in (march, april)]
+        values.update(dict.fromkeys(keys, "sem dados"))
     return values
 
 
 def expected_values(path=EXPECTED):
     cases = json.loads(Path(path).read_text(encoding="utf-8"))["cases"]
-    return {(case, term): value for case, terms in cases.items() for term, value in terms.items()}
+    pairs = {(case, term): value for case, terms in cases.items() for term, value in terms.items()}
+    return {MOVED.get(key, key): value for key, value in pairs.items()}
 
 
 def read_dax(path):
@@ -218,7 +232,7 @@ def compare(dax, sql, expected=None):
     return rows
 
 
-def markdown(dataset, rows):
+def markdown(dataset, rows, label=None):
     def cell(value):
         return "" if value is None else value.replace("|", "\\|").replace("\n", " ")
 
@@ -226,7 +240,7 @@ def markdown(dataset, rows):
     differences = sum(row[5] is False for row in rows)
     lines = [
         "",
-        f"## Dataset `{dataset}`: {differences} difference(s)",
+        f"## Dataset `{dataset}`: {differences} difference(s)" + (f" ({label})" if label else ""),
         "",
         "| case | term | DAX | SQL | expected | ok |",
         "|---|---|---|---|---|---|",
@@ -236,6 +250,10 @@ def markdown(dataset, rows):
     return "\n".join(lines) + "\n"
 
 
+def workbook_path(text):
+    return None if text.lower() == "none" else Path(text)
+
+
 def main(arguments=None):
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     commands = parser.add_subparsers(dest="command", required=True)
@@ -243,11 +261,14 @@ def main(arguments=None):
     report.add_argument("--dax", type=Path, required=True)
     report.add_argument("--out", type=Path, default=REPOSITORY / "powerbi" / "checks.md")
     report.add_argument("--append", action="store_true", help="add a section instead of writing the file anew")
+    report.add_argument("--label", help="text added to the heading of the section")
     alone = commands.add_parser("sql", help="write the SQL side alone, as CSV")
     alone.add_argument("--out", type=Path, required=True)
     for command in (report, alone):
         command.add_argument("--dataset", choices=("worked_example", "simulated"), required=True)
-        command.add_argument("--workbook", type=Path, default=WORKBOOK, help="the what-if workbook Desktop read")
+        command.add_argument(
+            "--workbook", type=workbook_path, default=WORKBOOK, help="the what-if workbook Desktop read, or none"
+        )
     options = parser.parse_args(arguments)
 
     with db.connect() as connection:
@@ -264,7 +285,7 @@ def main(arguments=None):
     rows = compare(read_dax(options.dax), sql, expected)
     present = options.append and options.out.exists()
     before = options.out.read_text(encoding="utf-8") if present else HEADER
-    options.out.write_text(before + markdown(options.dataset, rows), encoding="utf-8", newline="\r\n")
+    options.out.write_text(before + markdown(options.dataset, rows, options.label), encoding="utf-8", newline="\r\n")
     differences = sum(row[5] is False for row in rows)
     print(f"{len(rows)} terms, {differences} difference(s)")
     return 1 if differences else 0
