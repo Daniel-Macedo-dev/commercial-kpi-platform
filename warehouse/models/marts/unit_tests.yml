@@ -1,6 +1,55 @@
 version: 2
 
 unit_tests:
+  - name: closing_month_uses_sao_paulo_time
+    description: 01:30 UTC on 1 April is still 31 March in São Paulo; 03:00 UTC is 1 April.
+    model: fct_opportunity
+    given:
+      - input: ref('int_crm_opportunity')
+        rows:
+          - {opportunity_id: MARCH, stage: won, created_at: "2026-03-22T01:30:00Z", closed_at: "2026-04-01T01:30:00Z"}
+          - {opportunity_id: APRIL, stage: won, created_at: "2026-03-22T03:00:00Z", closed_at: "2026-04-01T03:00:00Z"}
+      - input: ref('int_deal_item')
+        rows: []
+      - input: ref('int_customer_account')
+        rows: []
+      - input: ref('dim_customer')
+        rows: []
+    expect:
+      rows:
+        - {opportunity_id: MARCH, created_on: 2026-03-21, closed_on: 2026-03-31}
+        - {opportunity_id: APRIL, created_on: 2026-03-22, closed_on: 2026-04-01}
+
+  - name: matched
+    description: >
+      A won deal without any difference has one row of 0.00 with its lowest valid invoice number. A deal with a
+      difference and a lost deal have no such row.
+    model: fct_crm_erp_match
+    given:
+      - input: ref('int_match_uninvoiced')
+        rows:
+          - {opportunity_id: DB, month_start: 2026-03-01, sales_rep_code: R16, reason_code: NOT_INVOICED, difference_amount: 400.00}
+      - input: ref('int_match_timing')
+        rows: []
+      - input: ref('int_match_difference')
+        rows: []
+      - input: ref('int_match_no_deal')
+        rows: []
+      - input: ref('fct_opportunity')
+        rows:
+          - {opportunity_id: DA, stage: won, closed_on: 2026-03-04, sales_rep_code: R16}
+          - {opportunity_id: DB, stage: won, closed_on: 2026-03-10, sales_rep_code: R16}
+          - {opportunity_id: DL, stage: lost, closed_on: 2026-03-12, sales_rep_code: R16}
+      - input: ref('int_deal_invoice')
+        rows:
+          - {deal_ref: DA, invoice_number: "000009", status: cancelled}
+          - {deal_ref: DA, invoice_number: "000012", status: valid}
+          - {deal_ref: DA, invoice_number: "000011", status: valid}
+    expect:
+      rows:
+        - {opportunity_id: DA, invoice_number: "000011", month_start: 2026-03-01, reason_code: MATCHED, difference_amount: 0.00, is_explained: true}
+        - {opportunity_id: DB, invoice_number: null, month_start: 2026-03-01, reason_code: NOT_INVOICED, difference_amount: 400.00, is_explained: true}
+
   - name: customer_version_on_sale_date
     description: The customer moves from South to North on 10 March; each sale takes the territory of its own date.
     model: fct_invoice_line

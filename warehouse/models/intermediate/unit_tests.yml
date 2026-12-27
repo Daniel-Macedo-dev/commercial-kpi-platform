@@ -323,3 +323,263 @@ unit_tests:
         - {check_code: SHARED_TAX_ID, subject: "11222333000100"}
         - {check_code: NO_TAX_ID, subject: C1}
         - {check_code: NO_TAX_ID, subject: C2}
+
+  # The comparison of CRM and ERP, one rule at a time. The expected amounts are worked out by hand.
+  - name: not_invoiced
+    description: A won deal without any invoice; lost and open deals have no row.
+    model: int_match_uninvoiced
+    given:
+      - input: ref('fct_opportunity')
+        rows:
+          - {opportunity_id: D5, stage: won, closed_on: 2026-03-10, sales_rep_code: R16, amount: 400.00}
+          - {opportunity_id: D6, stage: lost, closed_on: 2026-03-12, sales_rep_code: R16, amount: 400.00}
+          - {opportunity_id: D8, stage: open, closed_on: null, sales_rep_code: R16, amount: 200.00}
+      - input: ref('int_deal_invoice')
+        rows: []
+    expect:
+      rows:
+        - {opportunity_id: D5, invoice_number: null, month_start: 2026-03-01, sales_rep_code: R16, reason_code: NOT_INVOICED, difference_amount: 400.00}
+
+  - name: invoice_cancelled
+    description: Only a cancelled invoice names the deal. A deal that also has a valid invoice is not here.
+    model: int_match_uninvoiced
+    given:
+      - input: ref('fct_opportunity')
+        rows:
+          - {opportunity_id: D3, stage: won, closed_on: 2026-03-27, sales_rep_code: R16, amount: 300.00}
+          - {opportunity_id: BOTH, stage: won, closed_on: 2026-03-27, sales_rep_code: R16, amount: 300.00}
+      - input: ref('int_deal_invoice')
+        rows:
+          - {deal_ref: D3, invoice_number: "001003", month_start: 2026-03-01, status: cancelled, units: 3, invoiced_amount: 300.00}
+          - {deal_ref: BOTH, invoice_number: "001004", month_start: 2026-03-01, status: cancelled, units: 3, invoiced_amount: 300.00}
+          - {deal_ref: BOTH, invoice_number: "001005", month_start: 2026-03-01, status: valid, units: 3, invoiced_amount: 300.00}
+    expect:
+      rows:
+        - {opportunity_id: D3, invoice_number: null, month_start: 2026-03-01, sales_rep_code: R16, reason_code: INVOICE_CANCELLED, difference_amount: 300.00}
+
+  - name: timing
+    description: >
+      Invoiced in two parts, one of them next month: only that part moves, with the rep and number of its invoice.
+      A cancelled invoice of another month moves nothing.
+    model: int_match_timing
+    given:
+      - input: ref('fct_opportunity')
+        rows:
+          - {opportunity_id: D2, stage: won, closed_on: 2026-03-31, sales_rep_code: R16, amount: 1000.00}
+      - input: ref('int_deal_invoice')
+        rows:
+          - {deal_ref: D2, invoice_number: "001001", month_start: 2026-03-01, status: valid, product_code: P01, sales_rep_code: R16, invoiced_amount: 600.00}
+          - {deal_ref: D2, invoice_number: "001005", month_start: 2026-04-01, status: valid, product_code: P01, sales_rep_code: R23, invoiced_amount: 300.00}
+          - {deal_ref: D2, invoice_number: "001005", month_start: 2026-04-01, status: valid, product_code: P07, sales_rep_code: R23, invoiced_amount: 100.00}
+          - {deal_ref: D2, invoice_number: "001006", month_start: 2026-05-01, status: cancelled, product_code: P01, sales_rep_code: R16, invoiced_amount: 900.00}
+    expect:
+      rows:
+        - {opportunity_id: D2, invoice_number: "001005", month_start: 2026-03-01, sales_rep_code: R23, reason_code: TIMING, difference_amount: 400.00}
+        - {opportunity_id: D2, invoice_number: "001005", month_start: 2026-04-01, sales_rep_code: R23, reason_code: TIMING, difference_amount: -400.00}
+
+  - name: partial_invoice
+    description: 4 of 5 units invoiced, so one fifth of 1,125.00 is missing.
+    model: int_match_difference
+    given:
+      - input: ref('fct_opportunity')
+        rows:
+          - {opportunity_id: D4, stage: won, closed_on: 2026-03-29, sales_rep_code: R23, amount: 1125.00}
+      - input: ref('int_deal_item')
+        rows:
+          - {opportunity_id: D4, product_code: P13, units: 5, amount: 1125.00}
+      - input: ref('int_deal_invoice')
+        rows:
+          - {deal_ref: D4, invoice_number: "001004", month_start: 2026-03-01, status: valid, product_code: P13, units: 4, invoiced_amount: 900.00}
+    expect:
+      rows:
+        - {opportunity_id: D4, invoice_number: null, month_start: 2026-03-01, sales_rep_code: R23, reason_code: PARTIAL_INVOICE, difference_amount: 225.00}
+
+  - name: invoiced_in_two_parts_one_next_month
+    description: Units of all months count, so 2 of 10 are missing, and the row stays in the closing month.
+    model: int_match_difference
+    given:
+      - input: ref('fct_opportunity')
+        rows:
+          - {opportunity_id: D2, stage: won, closed_on: 2026-03-31, sales_rep_code: R16, amount: 1000.00}
+      - input: ref('int_deal_item')
+        rows:
+          - {opportunity_id: D2, product_code: P01, units: 10, amount: 1000.00}
+      - input: ref('int_deal_invoice')
+        rows:
+          - {deal_ref: D2, invoice_number: "001001", month_start: 2026-03-01, status: valid, product_code: P01, units: 6, invoiced_amount: 600.00}
+          - {deal_ref: D2, invoice_number: "001005", month_start: 2026-04-01, status: valid, product_code: P01, units: 2, invoiced_amount: 200.00}
+    expect:
+      rows:
+        - {opportunity_id: D2, month_start: 2026-03-01, reason_code: PARTIAL_INVOICE, difference_amount: 200.00}
+
+  - name: partial_invoice_with_a_different_price
+    description: One unit of 225.00 is missing and the four others are 5.00 cheaper each.
+    model: int_match_difference
+    given:
+      - input: ref('fct_opportunity')
+        rows:
+          - {opportunity_id: D4, stage: won, closed_on: 2026-03-29, sales_rep_code: R23, amount: 1125.00}
+      - input: ref('int_deal_item')
+        rows:
+          - {opportunity_id: D4, product_code: P13, units: 5, amount: 1125.00}
+      - input: ref('int_deal_invoice')
+        rows:
+          - {deal_ref: D4, invoice_number: "001004", month_start: 2026-03-01, status: valid, product_code: P13, units: 4, invoiced_amount: 880.00}
+    expect:
+      rows:
+        - {opportunity_id: D4, reason_code: PARTIAL_INVOICE, difference_amount: 225.00}
+        - {opportunity_id: D4, reason_code: AMOUNT_DIFFERS, difference_amount: 20.00}
+
+  - name: partial_invoice_with_rounding_of_one_cent_per_item
+    description: >
+      Two items with 1 of 3 units missing, so P is 33.33 twice, 66.66. A rest of 0.02 either way joins it,
+      one of 0.03 does not.
+    model: int_match_difference
+    given:
+      - input: ref('fct_opportunity')
+        rows:
+          - {opportunity_id: OVER, stage: won, closed_on: 2026-03-02, sales_rep_code: R16, amount: 200.00}
+          - {opportunity_id: UNDER, stage: won, closed_on: 2026-03-02, sales_rep_code: R16, amount: 200.00}
+          - {opportunity_id: TOO_MUCH, stage: won, closed_on: 2026-03-02, sales_rep_code: R16, amount: 200.00}
+      - input: ref('int_deal_item')
+        rows:
+          - {opportunity_id: OVER, product_code: P01, units: 3, amount: 100.00}
+          - {opportunity_id: OVER, product_code: P07, units: 3, amount: 100.00}
+          - {opportunity_id: UNDER, product_code: P01, units: 3, amount: 100.00}
+          - {opportunity_id: UNDER, product_code: P07, units: 3, amount: 100.00}
+          - {opportunity_id: TOO_MUCH, product_code: P01, units: 3, amount: 100.00}
+          - {opportunity_id: TOO_MUCH, product_code: P07, units: 3, amount: 100.00}
+      - input: ref('int_deal_invoice')
+        rows:
+          - {deal_ref: OVER, invoice_number: A, month_start: 2026-03-01, status: valid, product_code: P01, units: 2, invoiced_amount: 66.66}
+          - {deal_ref: OVER, invoice_number: A, month_start: 2026-03-01, status: valid, product_code: P07, units: 2, invoiced_amount: 66.66}
+          - {deal_ref: UNDER, invoice_number: B, month_start: 2026-03-01, status: valid, product_code: P01, units: 2, invoiced_amount: 66.68}
+          - {deal_ref: UNDER, invoice_number: B, month_start: 2026-03-01, status: valid, product_code: P07, units: 2, invoiced_amount: 66.68}
+          - {deal_ref: TOO_MUCH, invoice_number: C, month_start: 2026-03-01, status: valid, product_code: P01, units: 2, invoiced_amount: 66.66}
+          - {deal_ref: TOO_MUCH, invoice_number: C, month_start: 2026-03-01, status: valid, product_code: P07, units: 2, invoiced_amount: 66.65}
+    expect:
+      rows:
+        - {opportunity_id: OVER, reason_code: PARTIAL_INVOICE, difference_amount: 66.68}
+        - {opportunity_id: UNDER, reason_code: PARTIAL_INVOICE, difference_amount: 66.64}
+        - {opportunity_id: TOO_MUCH, reason_code: PARTIAL_INVOICE, difference_amount: 66.66}
+        - {opportunity_id: TOO_MUCH, reason_code: AMOUNT_DIFFERS, difference_amount: 0.03}
+
+  - name: amount_differs
+    description: >
+      Every unit is invoiced, so the whole difference is in the price, even of one cent. Equal amounts give no row,
+      also when units and prices differ.
+    model: int_match_difference
+    given:
+      - input: ref('fct_opportunity')
+        rows:
+          - {opportunity_id: D9, stage: won, closed_on: 2026-03-11, sales_rep_code: R16, amount: 400.00}
+          - {opportunity_id: CENT, stage: won, closed_on: 2026-03-11, sales_rep_code: R16, amount: 100.00}
+          - {opportunity_id: EQUAL, stage: won, closed_on: 2026-03-11, sales_rep_code: R16, amount: 100.00}
+      - input: ref('int_deal_item')
+        rows:
+          - {opportunity_id: D9, product_code: P07, units: 1, amount: 400.00}
+          - {opportunity_id: CENT, product_code: P07, units: 1, amount: 100.00}
+          - {opportunity_id: EQUAL, product_code: P07, units: 2, amount: 100.00}
+      - input: ref('int_deal_invoice')
+        rows:
+          - {deal_ref: D9, invoice_number: A, month_start: 2026-03-01, status: valid, product_code: P07, units: 1, invoiced_amount: 380.00}
+          - {deal_ref: CENT, invoice_number: B, month_start: 2026-03-01, status: valid, product_code: P07, units: 1, invoiced_amount: 99.99}
+          - {deal_ref: EQUAL, invoice_number: C, month_start: 2026-03-01, status: valid, product_code: P07, units: 1, invoiced_amount: 100.00}
+    expect:
+      rows:
+        - {opportunity_id: D9, reason_code: AMOUNT_DIFFERS, difference_amount: 20.00}
+        - {opportunity_id: CENT, reason_code: AMOUNT_DIFFERS, difference_amount: 0.01}
+
+  - name: product_not_in_the_deal
+    description: The product that the deal does not have goes to the rest, here 200.00 - 150.00 - 100.00.
+    model: int_match_difference
+    given:
+      - input: ref('fct_opportunity')
+        rows:
+          - {opportunity_id: DX, stage: won, closed_on: 2026-03-11, sales_rep_code: R16, amount: 200.00}
+      - input: ref('int_deal_item')
+        rows:
+          - {opportunity_id: DX, product_code: P01, units: 2, amount: 200.00}
+      - input: ref('int_deal_invoice')
+        rows:
+          - {deal_ref: DX, invoice_number: A, month_start: 2026-03-01, status: valid, product_code: P01, units: 1, invoiced_amount: 100.00}
+          - {deal_ref: DX, invoice_number: A, month_start: 2026-03-01, status: valid, product_code: P07, units: 1, invoiced_amount: 50.00}
+    expect:
+      rows:
+        - {opportunity_id: DX, reason_code: PARTIAL_INVOICE, difference_amount: 100.00}
+        - {opportunity_id: DX, reason_code: AMOUNT_DIFFERS, difference_amount: -50.00}
+
+  - name: more_units_invoiced_than_sold
+    description: >
+      The third unit of P01 does not reduce what is missing of P07. P is 100.00 and the rest 400.00 - 370.00 - 100.00.
+    model: int_match_difference
+    given:
+      - input: ref('fct_opportunity')
+        rows:
+          - {opportunity_id: DM, stage: won, closed_on: 2026-03-11, sales_rep_code: R16, amount: 400.00}
+      - input: ref('int_deal_item')
+        rows:
+          - {opportunity_id: DM, product_code: P01, units: 2, amount: 200.00}
+          - {opportunity_id: DM, product_code: P07, units: 2, amount: 200.00}
+      - input: ref('int_deal_invoice')
+        rows:
+          - {deal_ref: DM, invoice_number: A, month_start: 2026-03-01, status: valid, product_code: P01, units: 3, invoiced_amount: 270.00}
+          - {deal_ref: DM, invoice_number: A, month_start: 2026-03-01, status: valid, product_code: P07, units: 1, invoiced_amount: 100.00}
+    expect:
+      rows:
+        - {opportunity_id: DM, reason_code: PARTIAL_INVOICE, difference_amount: 100.00}
+        - {opportunity_id: DM, reason_code: AMOUNT_DIFFERS, difference_amount: -70.00}
+
+  - name: one_cancelled_and_one_valid_invoice
+    description: The cancelled invoice counts for nothing; 1 of 4 units is missing in the valid one.
+    model: int_match_difference
+    given:
+      - input: ref('fct_opportunity')
+        rows:
+          - {opportunity_id: DC, stage: won, closed_on: 2026-03-11, sales_rep_code: R16, amount: 400.00}
+      - input: ref('int_deal_item')
+        rows:
+          - {opportunity_id: DC, product_code: P01, units: 4, amount: 400.00}
+      - input: ref('int_deal_invoice')
+        rows:
+          - {deal_ref: DC, invoice_number: A, month_start: 2026-03-01, status: cancelled, product_code: P01, units: 4, invoiced_amount: 400.00}
+          - {deal_ref: DC, invoice_number: B, month_start: 2026-03-01, status: valid, product_code: P01, units: 3, invoiced_amount: 300.00}
+    expect:
+      rows:
+        - {opportunity_id: DC, reason_code: PARTIAL_INVOICE, difference_amount: 100.00}
+
+  - name: no_deal
+    description: An invoice without a deal number, in its own month and with its own rep.
+    model: int_match_no_deal
+    given:
+      - input: ref('int_deal_invoice')
+        rows:
+          - {deal_ref: "", invoice_number: "001002", month_start: 2026-03-01, status: valid, product_code: P01, sales_rep_code: R16, invoiced_amount: 500.00}
+      - input: ref('fct_opportunity')
+        rows: []
+    expect:
+      rows:
+        - {opportunity_id: null, invoice_number: "001002", month_start: 2026-03-01, sales_rep_code: R16, reason_code: NO_DEAL, difference_amount: -500.00}
+
+  - name: invoice_names_a_lost_deal
+    description: >
+      Lines that name a lost, open or unknown deal, or none, make one row per invoice. A won deal and a cancelled
+      invoice make none.
+    model: int_match_no_deal
+    given:
+      - input: ref('int_deal_invoice')
+        rows:
+          - {deal_ref: LOST, invoice_number: A, month_start: 2026-03-01, status: valid, product_code: P01, sales_rep_code: R16, invoiced_amount: 100.00}
+          - {deal_ref: OPEN, invoice_number: A, month_start: 2026-03-01, status: valid, product_code: P07, sales_rep_code: R16, invoiced_amount: 20.00}
+          - {deal_ref: UNKNOWN, invoice_number: A, month_start: 2026-03-01, status: valid, product_code: P01, sales_rep_code: R16, invoiced_amount: 3.00}
+          - {deal_ref: "", invoice_number: A, month_start: 2026-03-01, status: valid, product_code: P13, sales_rep_code: R16, invoiced_amount: 0.40}
+          - {deal_ref: WON, invoice_number: A, month_start: 2026-03-01, status: valid, product_code: P01, sales_rep_code: R16, invoiced_amount: 999.00}
+          - {deal_ref: LOST, invoice_number: B, month_start: 2026-03-01, status: cancelled, product_code: P01, sales_rep_code: R16, invoiced_amount: 100.00}
+      - input: ref('fct_opportunity')
+        rows:
+          - {opportunity_id: LOST, stage: lost}
+          - {opportunity_id: OPEN, stage: open}
+          - {opportunity_id: WON, stage: won}
+    expect:
+      rows:
+        - {invoice_number: A, reason_code: NO_DEAL, difference_amount: -123.40}
