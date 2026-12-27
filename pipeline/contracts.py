@@ -75,6 +75,8 @@ class Contract:
     delimiter: str | None = None
     sheet: str | None = None
     month_columns: MonthColumns | None = None
+    # Only for an API:
+    endpoint: str | None = None
 
     def columns_for(self, period):
         """Every column of a file of this period, in the order of the contract."""
@@ -123,6 +125,7 @@ def read_contract(path):
             delimiter=data.get("delimiter"),
             sheet=data.get("sheet"),
             month_columns=read_month_columns(data["month_columns"]) if "month_columns" in data else None,
+            endpoint=data.get("endpoint"),
         )
     except ContractError as error:
         raise ContractError(f"contract {path.stem}: {error}") from None

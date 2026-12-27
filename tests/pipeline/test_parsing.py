@@ -294,6 +294,57 @@ def test_list_refused(items, expected):
     assert reason(ITEMS, items) == expected
 
 
+# Values that come as JSON have a type of their own, which must fit too
+
+
+def json_reason(column, value):
+    with pytest.raises(Refused) as refused:
+        parse_value(column, value, from_json=True)
+    return refused.value.reason
+
+
+ITEM_UNITS, ITEM_AMOUNT = ITEMS.items[1:]
+ACCOUNT_NAME = column("crm_accounts", "name")
+VALID_FROM = column("crm_territory_assignments", "valid_from")
+
+
+def test_json_values_accepted():
+    assert parse_value(ITEM_UNITS, 3, from_json=True) == 3
+    assert parse_value(ITEM_AMOUNT, "10.50", from_json=True) == Decimal("10.50")
+    assert parse_value(VALID_FROM, "2026-01-05", from_json=True) == date(2026, 1, 5)
+    assert parse_value(ACCOUNT_NAME, "Clinic One", from_json=True) == "Clinic One"
+    assert parse_value(ACCOUNT_TAX_ID, None, from_json=True) is None
+    assert parse_value(ITEMS, [item()], from_json=True) == [
+        {"product_code": "P01", "units": 1, "amount": Decimal("10.00")}
+    ]
+
+
+@pytest.mark.parametrize(
+    ("column", "values", "expected"),
+    [
+        (ITEM_UNITS, ["3", "", 3.0, True, [3], {}, -1], "BAD_NUMBER"),
+        (ITEM_UNITS, [0, 2**31, 10**400], "OUT_OF_RANGE"),
+        (ITEM_AMOUNT, [10, 10.5, 0, True, False, ["10.00"], {}], "BAD_NUMBER"),
+        (VALID_FROM, [20260105, 1.5, True, ["2026-01-05"], {}], "BAD_DATE"),
+        (UPDATED_AT, [0, False, []], "BAD_DATE"),
+        (CLOSED_AT, [0, False, []], "BAD_DATE"),
+        (ACCOUNT_NAME, [1, 1.5, True, ["Clinic"], {"name": "Clinic"}, [], {}], "BAD_CODE"),
+        (ACCOUNT_TAX_ID, [11222333000100, False, []], "BAD_CODE"),
+        (REGION, [["SOUTH"], 1], "BAD_CODE"),
+        # Characters that PostgreSQL cannot store.
+        (ACCOUNT_NAME, ["Clinic\0One", "Clinic \ud800"], "BAD_CODE"),
+        (ACCOUNT_NAME, [None, "", " "], "MISSING_VALUE"),
+        (ITEM_UNITS, [None], "MISSING_VALUE"),
+        (ITEM_AMOUNT, [None, ""], "MISSING_VALUE"),
+        (ITEMS, [[item(units="1")], [item(amount=10.5)]], "BAD_NUMBER"),
+        (ITEMS, [[item(product_code=["P01"])]], "BAD_CODE"),
+        (ITEMS, ["P01", {"product_code": "P01"}, ["P01"], [None], [item(), item()]], "ROW_RULE"),
+    ],
+)
+def test_json_values_refused(column, values, expected):
+    assert [json_reason(column, value) for value in values] == [expected] * len(values)
+
+
 GOOD_LINE = {
     "invoice_number": "001001",
     "line_number": "1",
