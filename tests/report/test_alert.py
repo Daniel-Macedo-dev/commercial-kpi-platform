@@ -112,7 +112,7 @@ class Repository:
     def state(self):
         return json.loads(self.state_file.read_text(encoding="utf-8"))
 
-    def run(self, result, *, as_of="2026-04-27", failure_text="", fail=""):
+    def run(self, result, *, as_of="2026-04-27", failure_text="", fail="", unset=()):
         env = {
             name: value
             for name, value in os.environ.items()
@@ -136,6 +136,8 @@ class Repository:
             "FAKE_GH_STATE": str(self.state_file),
             "FAKE_GH_FAIL": fail,
         }
+        for name in unset:
+            del env[name]
         # PATH is set inside bash because Git's launcher puts its own folders first. Exit 97: `gh` is not the fake.
         start = (
             'fake="$(cd "$1" && pwd)"; export PATH="$fake:$PATH"; '
@@ -256,6 +258,35 @@ def test_a_run_that_ended_early_says_so_and_gives_what_is_known(repository, as_o
     assert RUN_URL in body
     assert as_of in body
     assert failure_text in body
+
+
+VARIABLES = ("RUN_RESULT", "AS_OF", "FAILURE_TEXT", "RUN_URL")
+
+
+@pytest.mark.parametrize("unset", [*[(name,) for name in VARIABLES], VARIABLES], ids=[*VARIABLES, "all"])
+def test_an_unset_variable_does_not_stop_the_issue(repository, unset):
+    state = succeed(repository, "failure", failure_text=FAILURE_TEXT, unset=unset)
+
+    [issue] = state["issues"]
+    assert issue["state"] == "open"
+
+
+def test_an_unset_result_counts_as_a_failure(repository):
+    succeed(repository, "failure", failure_text=FAILURE_TEXT)
+
+    state = succeed(repository, "success", unset=("RUN_RESULT",))
+
+    [issue] = state["issues"]
+    assert issue["state"] == "open"
+    assert issue["comments"][-1].startswith("The weekly run failed.")
+
+
+def test_a_good_run_without_its_link_still_closes_the_issue(repository):
+    succeed(repository, "failure", failure_text=FAILURE_TEXT)
+
+    state = succeed(repository, "success", unset=("RUN_URL",))
+
+    assert state["issues"][0]["state"] == "closed"
 
 
 def test_a_value_never_becomes_part_of_a_command(repository):

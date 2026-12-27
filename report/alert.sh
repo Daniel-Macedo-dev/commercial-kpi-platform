@@ -10,19 +10,22 @@ label="weekly-run"
 title="Weekly run failed"
 as_of="${AS_OF:-}"
 failure="${FAILURE_TEXT:-}"
+# An unset variable must not end the script before the Issue is written.
+result="${RUN_RESULT:-}"
+run_url="${RUN_URL:-}"
 
 # No filter flag: --search and --label are both answered by the search index, which is late, and a late answer
 # would open a second Issue. So list the open Issues and pick the label here.
 number="$(gh issue list --state open --limit 1000 --json number,labels \
     --jq "map(select(any(.labels[]; .name == \"$label\"))) | .[0].number // empty")"
 
-if [[ "$RUN_RESULT" == "success" ]]; then
+if [[ "$result" == "success" ]]; then
     if [[ -n "$number" ]]; then
         body="The weekly run succeeded."
         if [[ -n "$as_of" ]]; then
             body+=$'\n\n'"as_of: $as_of"
         fi
-        body+=$'\n\n'"Run: $RUN_URL"
+        body+=$'\n\n'"Run: $run_url"
         gh issue comment "$number" --body-file - <<<"$body"
         gh issue close "$number"
     fi
@@ -39,7 +42,7 @@ fi
 if [[ -n "$failure" ]]; then
     body+=$'\n\n'"$failure"
 fi
-body+=$'\n\n'"Run: $RUN_URL"
+body+=$'\n\n'"Run: $run_url"
 
 if [[ -n "$number" ]]; then
     gh issue comment "$number" --body-file - <<<"$body"
