@@ -167,7 +167,15 @@ Each page has, from the top: the page name with the month, "aberto" or "fechado"
 slicer; one sentence; one card visual; the body of the page; and a note that the data is fictitious. The month slicer
 is in the same place on the three pages, is synchronised between them and opens on the last closed month. Every number,
 sentence and state is a measure of the model. The text measures write percentages and amounts with two decimals, as
-the cards do.
+the cards do, and short amounts with "Mi" and "Mil". Every negative number has the same minus sign, "−" (U+2212): the
+format strings of the measures and the sentences write it. In the three tables, the headers of the number columns are
+aligned to the right, like their values.
+
+### What Desktop takes from its own language
+
+The report's format locale is pt-BR, so numbers have comma decimals in Power BI Desktop in any language. The units of
+a short number and the word for "all" follow the language of Desktop: "Mi", "Mil" and "Todos" in Portuguese, "M", "K"
+and "All" in English. The sentences are written by measures and stay the same.
 
 ### Resultado contra a meta
 
@@ -176,8 +184,8 @@ Below them are sales and target by month, by region and by channel, and a table 
 
 The table has the columns Vendedor, Vendas, Com meta, Meta, Atingimento, Diferença and Situação. Vendas is all the net
 sales of the rep. Atingimento is Com meta divided by Meta, and Diferença is Com meta minus Meta. The largest shortfall
-comes first and the title says so; with a product selected there is no gap, and the title is "Vendedores, vendas do
-produto".
+comes first and the title says so; with a product selected there is no gap, the title is "Vendedores, vendas do
+produto" and the reps come in the order of their sales, the largest first. The columns that are empty then stay.
 
 A click on a region, a channel or a sales rep filters the card, the other charts and the table; it does not highlight
 them.
@@ -186,13 +194,18 @@ With one open month selected, the sentence says where the month stands up to the
 "Dezembro está em 63,78% da meta até 21/12/2026: faltam R$ 443.815,17.", or "já superou em" or "já bateu a meta".
 For a closed month or several months it says "ficou em", with "faltaram", "superou em" or "bateu a meta".
 
+With exactly one region, channel or sales rep selected, the sentence starts with that name, as in "Centro-Oeste ·
+Novembro ficou em ...". Selections of more than one of these kinds are joined, in that order: region, channel, sales
+rep. Two regions, two channels or two reps add no name.
+
 ### CRM contra ERP
 
 The sentence says by how much the CRM and the ERP differ and how much of it has no explanation. The cards show the
 amount won in the CRM, the amount invoiced in the ERP, the difference with its explained and unexplained parts, and the
 won deals as a share of the closed ones.
 
-Below them, a bar chart has the difference of each reason, with its name in Portuguese and its value. The unexplained
+Below them, a bar chart has the difference of each reason, with its name in Portuguese and its value in full, with
+cents. The unexplained
 difference is the last bar and is amber; the explained reasons are teal. A positive difference is not red. Rows that
 match, with a difference of 0.00, stay out. Beside the chart, a list shows the reason, deal, invoice, sales rep and
 amount of each row, the largest amount first.
@@ -209,15 +222,15 @@ The sentence says how far the month can be trusted. The cards show:
   value at close;
 - the warnings of the last run, out of how many results, and the blocking failures;
 - the rows in quarantine in the last run;
-- the files with a warning in the last run, missing and replaced.
+- the files missing or replaced in the last run.
 
 The last three are of the last run, not of the selected month, and their labels say so. A failed check that would block
 the publication never reaches a published run, so there the failures are warnings, and the page calls them "avisos".
 
 Below the cards, a table holds every result of the last run: the failed ones first, then blocking before warning. Each
 has an icon and a word, "✖ Falhou" or "✔ Passou". Passed is teal, a warning amber and a blocking failure red. A check
-with nothing to report shows a dash in place of the file or key. A click on the table changes neither the cards nor the
-sentence.
+with nothing to report shows a dash in place of the file or key. This table has no total row; the two other tables keep
+theirs. A click on the table changes neither the cards nor the sentence.
 
 ### Colours
 
