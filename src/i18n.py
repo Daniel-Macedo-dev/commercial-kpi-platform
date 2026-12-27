@@ -6,10 +6,7 @@ _T: dict[str, dict[str, str]] = {
     "en": {
         # ── Page ──────────────────────────────────────────────────────────────
         "page_title": "Commercial KPI Dashboard",
-        "subtitle": (
-            "An interactive portfolio dashboard for commercial analytics. "
-            "**All data is entirely fictional** and for demonstration purposes only."
-        ),
+        "subtitle": "An interactive portfolio dashboard for commercial analytics.",
         # ── Sidebar ───────────────────────────────────────────────────────────
         "language_label": "Language / Idioma",
         "data_source": "Data Source",
@@ -168,10 +165,7 @@ _T: dict[str, dict[str, str]] = {
     "pt": {
         # ── Page ──────────────────────────────────────────────────────────────
         "page_title": "Dashboard de KPIs Comerciais",
-        "subtitle": (
-            "Dashboard interativo de análise comercial para portfólio. "
-            "**Todos os dados são fictícios** e apenas para fins de demonstração."
-        ),
+        "subtitle": "Dashboard interativo de análise comercial para portfólio.",
         # ── Sidebar ───────────────────────────────────────────────────────────
         "language_label": "Language / Idioma",
         "data_source": "Fonte de Dados",
