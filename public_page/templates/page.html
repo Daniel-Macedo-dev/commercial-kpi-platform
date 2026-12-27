@@ -27,11 +27,11 @@
               <div class="text-secondary">{{ figures.net_sales.label }}</div>
               <div class="fs-1 fw-semibold c-net mb-2">{{ figures.net_sales.value }}</div>
               <div class="row g-2">
-                <div class="col-6 col-md-3">
+                <div class="col-6 col-md-4">
                   <div class="small c-target">{{ figures.target.label }}</div>
                   <div class="fs-4 c-target">{{ figures.target.value }}</div>
                 </div>
-                <div class="col-6 col-md-4">
+                <div class="col-6 col-md-3">
                   <div class="small text-secondary">{{ figures.achievement.label }}</div>
                   <div class="fs-4">{{ figures.achievement.value }}</div>
   {% if below_target is not none %}
@@ -59,7 +59,7 @@
             <h2 class="h4 mb-3">{{ crm_heading }}</h2>
             <div class="row g-2 mb-3">
   {% for code in ("crm_won_amount", "invoiced_amount", "crm_minus_erp") %}
-              <div class="col-sm-4">
+              <div class="col-md-4">
                 <div class="card h-100">
                   <div class="card-body py-2">
                     <div class="small text-secondary">{{ figures[code].label }}</div>
@@ -113,7 +113,7 @@
                 <thead>
                   <tr>
                     <th scope="col">{{ text.fault }}</th>
-                    <th scope="col" class="text-end">{{ text.planted }}</th>
+                    <th scope="col" class="text-center px-2">{{ text.planted }}</th>
                     <th scope="col">{{ text.found_column }}</th>
                     <th scope="col">{{ text.result }}</th>
                   </tr>
@@ -122,7 +122,7 @@
 {% for row in faults %}
                   <tr>
                     <th scope="row" class="fw-normal">{{ row.label }}</th>
-                    <td class="text-end">{{ row.planted }}</td>
+                    <td class="text-center px-2">{{ row.planted }}</td>
                     <td>{{ row.found }}</td>
                     <td><span class="fw-semibold {{ row.style }}">{{ row.result }}</span></td>
                   </tr>
