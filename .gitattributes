@@ -10,3 +10,6 @@ powerbi/**/*.xlsx binary
 powerbi/check.py text eol=lf
 powerbi/check_references.py text eol=lf
 powerbi/model_rules.json text eol=lf
+
+# Shell scripts run on Linux, so they keep LF everywhere
+*.sh text eol=lf
