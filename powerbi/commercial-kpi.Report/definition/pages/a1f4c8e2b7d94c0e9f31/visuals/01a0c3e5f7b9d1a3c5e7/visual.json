@@ -1,0 +1,37 @@
+{
+  "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/visualContainer/2.11.0/schema.json",
+  "name": "01a0c3e5f7b9d1a3c5e7",
+  "position": { "x": 32, "y": 16, "z": 1000, "height": 80, "width": 1344, "tabOrder": 1000 },
+  "visual": {
+    "visualType": "textbox",
+    "visualContainerObjects": {
+      "title": [
+        {
+          "properties": {
+            "show": { "expr": { "Literal": { "Value": "true" } } },
+            "text": { "expr": { "Literal": { "Value": "'Resultado contra a meta'" } } }
+          }
+        }
+      ],
+      "subTitle": [
+        {
+          "properties": {
+            "show": { "expr": { "Literal": { "Value": "true" } } },
+            "text": {
+              "expr": {
+                "Measure": { "Expression": { "SourceRef": { "Entity": "Key Measures" } }, "Property": "Page Subtitle" }
+              }
+            }
+          }
+        }
+      ],
+      "general": [
+        {
+          "properties": {
+            "altText": { "expr": { "Literal": { "Value": "'Resultado contra a meta: mês selecionado, se está aberto ou fechado e data dos dados'" } } }
+          }
+        }
+      ]
+    }
+  }
+}

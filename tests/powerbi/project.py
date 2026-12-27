@@ -7,9 +7,9 @@ from pathlib import Path
 REPOSITORY = Path(__file__).resolve().parents[2]
 MODEL = "powerbi/commercial-kpi.SemanticModel/definition"
 PAGES = "powerbi/commercial-kpi.Report/definition/pages"
-PAGE = f"{PAGES}/936448cf28084890a71f"
-CARD = f"{PAGE}/visuals/bd4764462b104940b2fc/visual.json"
-TABLE_VISUAL = f"{PAGE}/visuals/b070ab3df9d94640a03e/visual.json"
+PAGE = f"{PAGES}/a1f4c8e2b7d94c0e9f31"
+CARD = f"{PAGE}/visuals/05e4a7c9d1f3b5e7a9c1/visual.json"
+TABLE_VISUAL = f"{PAGE}/visuals/09c8e1a3b5d7f9c1e3a5/visual.json"
 TABLE = f"{MODEL}/tables/dim_product.tmdl"
 EXPRESSIONS = f"{MODEL}/expressions.tmdl"
 

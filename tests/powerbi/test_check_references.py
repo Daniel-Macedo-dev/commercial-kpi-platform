@@ -132,7 +132,7 @@ def test_report_alias_that_resolves_passes(root, capsys):
         ("\tmeasure Bad = 1\n\t\tformatStringDefinition = [Ghost]", "Ghost"),
         ("\tmeasure Bad = 1 @ 2", "@"),
         ("\tmeasure Bad = \"open", "Bad"),
-        ("\tmystery Bad = [Products]", "mystery"),
+        ("\tmystery Bad = [Net Sales]", "mystery"),
     ],
 )
 def test_model_dax_that_uses_a_missing_name(root, capsys, block, word):
@@ -143,16 +143,16 @@ def test_model_dax_that_uses_a_missing_name(root, capsys, block, word):
 @pytest.mark.parametrize(
     "block",
     [
-        "\tmeasure Ok = [Products] // [Ghost]\n\tmeasure Ok2 = [Products] -- [Ghost]\n\tmeasure Ok3 = /* [Ghost] */ 1",
+        "\tmeasure Ok = [Net Sales] // [Ghost]\n\tmeasure Ok2 = [Net Sales] -- [Ghost]\n\tmeasure Ok3 = /*[Ghost]*/ 1",
         "\tmeasure Ok = \"[Ghost] 'Ghost' \"\"[Ghost]\"\"\"",
         "\tmeasure Ok = COUNTROWS('dim_product') + COUNT(dim_product[name]) + [product_code]",
         "\tmeasure Ok = SUMX(ADDCOLUMNS(dim_product, \"@a\", 1), [@a])",
         "\tmeasure Ok = SUMX(SELECTCOLUMNS(dim_product, \"b\", dim_product[name]), [b])",
-        "\tmeasure Ok = SUMX(SUMMARIZECOLUMNS(dim_product[name], \"c\", [Products]), [c])",
-        "\tmeasure Ok = VAR Total = [Products] VAR t = dim_product RETURN Total + COUNTROWS(t)",
+        "\tmeasure Ok = SUMX(SUMMARIZECOLUMNS(dim_product[name], \"c\", [Net Sales]), [c])",
+        "\tmeasure Ok = VAR Total = [Net Sales] VAR t = dim_product RETURN Total + COUNTROWS(t)",
         "\tmeasure Ok = SUMX({1, 2}, [Value]) + DATEDIFF(TODAY(), TODAY(), DAY) + IF(TRUE, BLANK())",
         "\tmeasure Ok =\n\t\t\tVAR x = 1\n\t\t\tRETURN\n\t\t\t\tx\n\t\tformatString: 0",
-        "\tmeasure Ok = ```\n\t\t\t[Products]\n\n\t\t\t```\n\t\tformatString: 0",
+        "\tmeasure Ok = ```\n\t\t\t[Net Sales]\n\n\t\t\t```\n\t\tformatString: 0",
         "\t/// A description with [Ghost]\n\tmeasure 'A ]b= c' = 1\n\tmeasure Ok = [A ]]b= c]",
     ],
 )
@@ -184,7 +184,7 @@ def test_sort_by_a_missing_column(root, capsys):
 
 def test_missing_page(root, capsys):
     shutil.rmtree(root / p.PAGE)
-    assert_fails(root, capsys, "missing page", "Connection check")
+    assert_fails(root, capsys, "missing page", "Resultado contra a meta")
 
 
 def test_extra_page(root, capsys):
@@ -417,7 +417,7 @@ def test_password_inside_a_one_line_measure_or_column(root, capsys, block):
 @pytest.mark.parametrize(
     "block",
     [
-        '\tmeasure Conn = "Server=127.0.0.1;Uid=app;Pwd=" & [Products]',
+        '\tmeasure Conn = "Server=127.0.0.1;Uid=app;Pwd=" & [Net Sales]',
         "\tcolumn password_reset\n\t\tdataType: string\n\t\tsourceColumn: password_reset\n\n"
         '\tmeasure Reset = CALCULATE(COUNTROWS(dim_product), dim_product[password_reset] = "yes")',
     ],

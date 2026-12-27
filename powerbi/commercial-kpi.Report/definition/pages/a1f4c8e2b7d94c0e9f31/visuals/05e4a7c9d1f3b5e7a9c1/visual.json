@@ -1,0 +1,128 @@
+{
+  "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/visualContainer/2.11.0/schema.json",
+  "name": "05e4a7c9d1f3b5e7a9c1",
+  "position": { "x": 32, "y": 176, "z": 5000, "height": 200, "width": 1856, "tabOrder": 5000 },
+  "visual": {
+    "visualType": "cardVisual",
+    "query": {
+      "queryState": {
+        "Data": {
+          "projections": [
+            {
+              "field": { "Measure": { "Expression": { "SourceRef": { "Entity": "Key Measures" } }, "Property": "Net Sales" } },
+              "queryRef": "Key Measures.Net Sales",
+              "nativeQueryRef": "Net Sales",
+              "displayName": "Vendas líquidas"
+            },
+            {
+              "field": { "Measure": { "Expression": { "SourceRef": { "Entity": "Key Measures" } }, "Property": "Achievement" } },
+              "queryRef": "Key Measures.Achievement",
+              "nativeQueryRef": "Achievement",
+              "displayName": "Atingimento da meta"
+            },
+            {
+              "field": { "Measure": { "Expression": { "SourceRef": { "Entity": "Key Measures" } }, "Property": "Net Sales Without Target" } },
+              "queryRef": "Key Measures.Net Sales Without Target",
+              "nativeQueryRef": "Net Sales Without Target",
+              "displayName": "Vendas sem meta"
+            },
+            {
+              "field": { "Measure": { "Expression": { "SourceRef": { "Entity": "Key Measures" } }, "Property": "What-if Achievement" } },
+              "queryRef": "Key Measures.What-if Achievement",
+              "nativeQueryRef": "What-if Achievement",
+              "displayName": "Atingimento da meta simulada"
+            },
+            {
+              "field": { "Measure": { "Expression": { "SourceRef": { "Entity": "Key Measures" } }, "Property": "Year to Date" } },
+              "queryRef": "Key Measures.Year to Date",
+              "nativeQueryRef": "Year to Date",
+              "displayName": "Vendas líquidas no ano"
+            }
+          ]
+        }
+      }
+    },
+    "objects": {
+      "referenceLabel": [
+        {
+          "properties": { "value": { "expr": { "Measure": { "Expression": { "SourceRef": { "Entity": "Key Measures" } }, "Property": "Last Year Text" } } } },
+          "selector": { "data": [{ "dataViewWildcard": { "matchingOption": 0 } }], "metadata": "Key Measures.Net Sales", "id": "field-last-year", "order": 0 }
+        },
+        {
+          "properties": { "value": { "expr": { "Measure": { "Expression": { "SourceRef": { "Entity": "Key Measures" } }, "Property": "Growth Text" } } } },
+          "selector": { "data": [{ "dataViewWildcard": { "matchingOption": 0 } }], "metadata": "Key Measures.Net Sales", "id": "field-growth", "order": 1 }
+        },
+        {
+          "properties": { "value": { "expr": { "Measure": { "Expression": { "SourceRef": { "Entity": "Key Measures" } }, "Property": "Target" } } } },
+          "selector": { "data": [{ "dataViewWildcard": { "matchingOption": 0 } }], "metadata": "Key Measures.Achievement", "id": "field-target", "order": 0 }
+        },
+        {
+          "properties": { "value": { "expr": { "Measure": { "Expression": { "SourceRef": { "Entity": "Key Measures" } }, "Property": "Gap Signed" } } } },
+          "selector": { "data": [{ "dataViewWildcard": { "matchingOption": 0 } }], "metadata": "Key Measures.Achievement", "id": "field-gap", "order": 1 }
+        },
+        {
+          "properties": { "value": { "expr": { "Measure": { "Expression": { "SourceRef": { "Entity": "Key Measures" } }, "Property": "Net Sales With Target" } } } },
+          "selector": { "data": [{ "dataViewWildcard": { "matchingOption": 0 } }], "metadata": "Key Measures.Net Sales Without Target", "id": "field-with-target", "order": 0 }
+        },
+        {
+          "properties": { "value": { "expr": { "Measure": { "Expression": { "SourceRef": { "Entity": "Key Measures" } }, "Property": "What-if Target" } } } },
+          "selector": { "data": [{ "dataViewWildcard": { "matchingOption": 0 } }], "metadata": "Key Measures.What-if Achievement", "id": "field-what-if", "order": 0 }
+        }
+      ],
+      "referenceLabelTitle": [
+        {
+          "properties": {
+            "titleContentType": { "expr": { "Literal": { "Value": "'custom'" } } },
+            "titleText": { "expr": { "Literal": { "Value": "'Mesmo mês do ano anterior'" } } }
+          },
+          "selector": { "metadata": "Key Measures.Net Sales", "id": "field-last-year" }
+        },
+        {
+          "properties": {
+            "titleContentType": { "expr": { "Literal": { "Value": "'custom'" } } },
+            "titleText": { "expr": { "Literal": { "Value": "'Crescimento sobre o ano anterior'" } } }
+          },
+          "selector": { "metadata": "Key Measures.Net Sales", "id": "field-growth" }
+        },
+        {
+          "properties": {
+            "titleContentType": { "expr": { "Literal": { "Value": "'custom'" } } },
+            "titleText": { "expr": { "Literal": { "Value": "'Meta'" } } }
+          },
+          "selector": { "metadata": "Key Measures.Achievement", "id": "field-target" }
+        },
+        {
+          "properties": {
+            "titleContentType": { "expr": { "Literal": { "Value": "'custom'" } } },
+            "titleText": { "expr": { "Literal": { "Value": "'Diferença para a meta'" } } }
+          },
+          "selector": { "metadata": "Key Measures.Achievement", "id": "field-gap" }
+        },
+        {
+          "properties": {
+            "titleContentType": { "expr": { "Literal": { "Value": "'custom'" } } },
+            "titleText": { "expr": { "Literal": { "Value": "'Com meta, no atingimento'" } } }
+          },
+          "selector": { "metadata": "Key Measures.Net Sales Without Target", "id": "field-with-target" }
+        },
+        {
+          "properties": {
+            "titleContentType": { "expr": { "Literal": { "Value": "'custom'" } } },
+            "titleText": { "expr": { "Literal": { "Value": "'Meta simulada'" } } }
+          },
+          "selector": { "metadata": "Key Measures.What-if Achievement", "id": "field-what-if" }
+        }
+      ]
+    },
+    "visualContainerObjects": {
+      "general": [
+        {
+          "properties": {
+            "altText": { "expr": { "Literal": { "Value": "'Cinco indicadores: vendas líquidas, atingimento da meta, vendas sem meta, atingimento da meta simulada e vendas líquidas no ano'" } } }
+          }
+        }
+      ]
+    },
+    "drillFilterOtherVisuals": true
+  }
+}

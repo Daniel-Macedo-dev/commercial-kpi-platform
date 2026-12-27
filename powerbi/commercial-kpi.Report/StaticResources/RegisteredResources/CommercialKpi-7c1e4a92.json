@@ -1,0 +1,42 @@
+{
+  "name": "CommercialKpi-7c1e4a92.json",
+  "dataColors": ["#2563EB", "#B45309", "#60A5FA", "#64748B", "#0F766E", "#B91C1C"],
+  "good": "#0F766E",
+  "neutral": "#B45309",
+  "bad": "#B91C1C",
+  "visualStyles": {
+    "textbox": {
+      "*": {
+        "title": [{ "fontSize": 18 }],
+        "subTitle": [{ "fontSize": 12 }],
+        "background": [{ "show": false }],
+        "border": [{ "show": false }],
+        "padding": [{ "top": 0, "bottom": 0, "left": 0, "right": 0 }],
+        "spacing": [{ "customizeSpacing": true, "spaceBelowSubTitle": 0, "spaceAbovePlotArea": 0 }]
+      }
+    },
+    "slicer": {
+      "*": {
+        "padding": [{ "top": 8, "bottom": 8, "left": 8, "right": 8 }]
+      }
+    },
+    "cardVisual": {
+      "*": {
+        "layout": [{ "$id": "default", "maxTiles": 5 }]
+      }
+    },
+    "tableEx": {
+      "*": {
+        "title": [{ "show": true }],
+        "subTitle": [{ "show": false }],
+        "columnHeaders": [{ "autoSizeColumnWidth": true, "columnAdjustment": "growToFit" }]
+      }
+    },
+    "lineStackedColumnComboChart": {
+      "*": {
+        "valueAxis": [{ "start": 0, "secShow": false }],
+        "lineStyles": [{ "showMarker": true }]
+      }
+    }
+  }
+}

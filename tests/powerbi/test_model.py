@@ -81,7 +81,9 @@ MEASURES = [
     "Growth %", "Net Sales at Close", "Change After Close", "As Of", "Chart Net Sales With Target",
     "Chart Net Sales Without Target", "Chart Target", "Selected Month", "Month State", "Rep Status", "Closing Text",
     "Result Message", "CRM Message", "Trust Message", "All Checks", "Failed Checks", "Quarantined Rows",
-    "Missing Files", "Replaced Files", "What-if Target", "What-if Achievement",
+    "Missing Files", "Replaced Files", "What-if Target", "What-if Achievement", "Page Subtitle", "Gap Signed",
+    "Last Year Text", "Growth Text", "Rep Status Color", "Without Target Text",
+    "Product Net Sales", "Chart Product Net Sales", "Product Sales Color",
 ]  # fmt: skip
 
 
@@ -159,9 +161,40 @@ def test_each_measure_exists_once_with_format_description_and_folder():
         assert written.get("formatString"), name
         assert written.get("displayFolder"), name
         assert described, name
-    ((table, written, _),) = found["products"]
-    assert table == "dim_product"
-    assert written.get("formatString")
+    # Every measure of the model is listed above or is one of the hidden helpers.
+    helpers = {"sales zero", "crm and erp zero", "one whole month only"}
+    assert set(found) == {name.casefold() for name in MEASURES} | helpers
+
+
+# DAX keywords and function names that a variable must not take: Desktop refuses the measure. Not the whole language.
+RESERVED_IN_DAX = set(
+    """
+    abs addcolumns all allexcept allselected and asc average blank boolean calculate calculatetable calendar
+    ceiling column combine concatenate contains count countrows currency currentgroup date datediff datetime day define
+    desc distinct distinctcount divide double earlier earliest error evaluate even exact except exp false filter filters
+    find first fixed floor format generate geomean hour if ignore in index int integer intersect keepfilters last left
+    len limit ln log lookup lower max measure median mid min minute mod month mround not now odd offset or order path pi
+    power product quarter quotient rand rank related relationship replace return rept right rollup round row rownumber
+    sample search second selectcolumns sign sqrt start status string substitute sum summarize switch table time today
+    topn treatas trim true trunc union upper userelationship utcnow value values var variant weekday window year
+    """.split()
+)
+
+
+def test_no_dax_variable_takes_a_reserved_word():
+    variables = []
+    for _, tree in parsed_files():
+        for _, node in tree.walk():
+            if node.keyword in check_references.DAX_KEYWORDS and node.expression is not None:
+                tokens = [
+                    match.group()
+                    for match in check_references.DAX_TOKEN.finditer(node.expression)
+                    if match.lastgroup != "skip"
+                ]
+                pairs = zip(tokens, tokens[1:], strict=False)
+                variables += [(node.name, name) for var, name in pairs if var.casefold() == "var"]
+    assert variables
+    assert not [(measure, name) for measure, name in variables if name.casefold() in RESERVED_IN_DAX]
 
 
 @pytest.mark.parametrize(("table", "names"), [("dim_reason", labels.REASONS), ("dim_check", labels.CHECKS)])
@@ -218,6 +251,45 @@ def test_a_missed_target_without_a_sale_in_a_month_with_data_is_not_sem_dados():
     assert MONTH_SALES in text
     assert 'ISBLANK(SalesTotal) && (ISBLANK(Reached) || ISBLANK(MonthSales)), "sem dados",' in text
     assert 'ISBLANK(SalesTotal), "sem dados"' not in text
+
+
+def test_the_text_measures_use_the_two_decimals_of_the_cards():
+    text = on_one_line("Key Measures")
+    formats = re.findall(r'FORMAT\([^"]*?, "([#0][#0,.]*%?)", "pt-BR"\)', text)
+    assert formats
+    assert {form for form in formats if form != "#,##0"} == {"0.00%", "#,##0.00"}, formats
+    # The only whole numbers are counts of warnings.
+    assert formats.count("#,##0") == 1
+
+
+def test_the_sentence_knows_an_open_month_only_when_one_month_is_selected():
+    text = on_one_line("Key Measures", "Result Message")
+    assert 'VAR IsOpenMonth = COUNTROWS(VALUES(dim_date[month_start])) = 1 && [Month State] = "aberto"' in text
+    assert 'VAR DataDate = FORMAT([As Of], "dd/MM/yyyy", "pt-BR")' in text
+    assert (
+        'VAR Opening = Heading & IF(IsOpenMonth, " está em ", " ficou em ") & FORMAT(Reached, "0.00%", "pt-BR") '
+        '& " da meta" & IF(IsOpenMonth, " até " & DataDate) & ": "'
+    ) in text
+
+
+@pytest.mark.parametrize(
+    "branch",
+    [
+        'Gap < 0, Opening & IF(IsOpenMonth, "faltam ", "faltaram ") & GapText & ".",',
+        'Gap > 0, Opening & IF(IsOpenMonth, "já superou em ", "superou em ") & GapText & ".",',
+        'Opening & IF(IsOpenMonth, "já bateu a meta.", "bateu a meta.") )',
+    ],
+    ids=["below", "above", "met"],
+)
+def test_the_sentence_of_an_open_month(branch):
+    assert branch in on_one_line("Key Measures", "Result Message")
+
+
+def test_the_sentences_of_closed_and_several_months_and_the_other_branches_stay():
+    text = on_one_line("Key Measures", "Result Message")
+    for words in (' ficou em ', '"faltaram "', '"superou em "', '"bateu a meta."', '"O período"', '": não há meta."'):
+        assert words in text, words
+    assert "Com um produto selecionado não há meta: as metas são por linha de produto." in text
 
 
 def test_rep_status_is_empty_in_a_month_without_sales_of_anyone():
