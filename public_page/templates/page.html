@@ -1,0 +1,140 @@
+<!doctype html>
+<html lang="{{ text.html_lang }}">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{{ text.title }}</title>
+  <meta name="description" content="{{ text.description }}">
+{% for alternate in alternates %}
+  <link rel="alternate" hreflang="{{ alternate.lang }}" href="{{ alternate.href }}">
+{% endfor %}
+  <link rel="stylesheet" href="{{ root }}bootstrap.min.css">
+  <link rel="stylesheet" href="{{ root }}style.css">
+</head>
+<body class="bg-light">
+  <div class="container py-3">
+    <div class="row justify-content-center">
+      <div class="col-lg-9 col-xl-8">
+        <div class="text-end small mb-2">
+          <a href="{{ other.href }}" hreflang="{{ other.html_lang }}" lang="{{ other.html_lang }}">{{ other.language_name }}</a>
+        </div>
+        <main>
+          <h1 class="display-5 mb-3">{{ text.question }}</h1>
+{% if month %}
+          <p class="fs-5 mb-2">{{ month }} · {{ text.closed }}</p>
+          <div class="card mb-2">
+            <div class="card-body">
+              <div class="text-secondary">{{ figures.net_sales.label }}</div>
+              <div class="fs-1 fw-semibold c-net mb-2">{{ figures.net_sales.value }}</div>
+              <div class="row g-2">
+                <div class="col-6 col-md-3">
+                  <div class="small c-target">{{ figures.target.label }}</div>
+                  <div class="fs-4 c-target">{{ figures.target.value }}</div>
+                </div>
+                <div class="col-6 col-md-4">
+                  <div class="small text-secondary">{{ figures.achievement.label }}</div>
+                  <div class="fs-4">{{ figures.achievement.value }}</div>
+  {% if below_target is not none %}
+                  <div class="small fw-semibold {{ 'c-fail' if below_target else 'c-pass' }}">
+                    {{ text.below_target if below_target else text.target_reached }}
+                  </div>
+  {% endif %}
+                </div>
+                <div class="col-12 col-md-5">
+                  <div class="small text-secondary">{{ figures.net_sales_without_target.label }}</div>
+                  <div class="fs-4">{{ figures.net_sales_without_target.value }}</div>
+                </div>
+              </div>
+            </div>
+          </div>
+          <p class="small mb-1">{{ text.achievement_rule }}</p>
+{% else %}
+          <p class="fs-5">{{ text.no_month }}</p>
+{% endif %}
+          <p class="small mb-2">{{ as_of }}</p>
+          <div class="alert alert-secondary small py-2" role="note">{{ text.fictitious }}</div>
+{% if month %}
+
+          <section class="mt-5">
+            <h2 class="h4 mb-3">{{ crm_heading }}</h2>
+            <div class="row g-2 mb-3">
+  {% for code in ("crm_won_amount", "invoiced_amount", "crm_minus_erp") %}
+              <div class="col-sm-4">
+                <div class="card h-100">
+                  <div class="card-body py-2">
+                    <div class="small text-secondary">{{ figures[code].label }}</div>
+                    <div class="fs-5 fw-semibold">{{ figures[code].value }}</div>
+                  </div>
+                </div>
+              </div>
+  {% endfor %}
+            </div>
+            <p class="small">{{ text.sign_rule }}</p>
+            <div class="table-responsive card" tabindex="0" role="region" aria-label="{{ text.reasons_caption }}">
+              <table class="table mb-0">
+                <caption class="caption-top px-2">{{ text.reasons_caption }}</caption>
+                <thead>
+                  <tr>
+                    <th scope="col">{{ text.reason }}</th>
+                    <th scope="col" class="text-end">{{ text.amount }}</th>
+                  </tr>
+                </thead>
+                <tbody>
+  {% for row in reasons %}
+                  <tr>
+                    <th scope="row" class="fw-normal">{{ row.label }}</th>
+                    <td class="text-end text-nowrap">{{ row.amount }}</td>
+                  </tr>
+  {% else %}
+                  <tr>
+                    <td colspan="2">{{ text.no_reasons }}</td>
+                  </tr>
+  {% endfor %}
+                </tbody>
+                <tfoot>
+  {% for total in totals %}
+                  <tr>
+                    <th scope="row"><span class="{{ total.style }}">{{ total.label }}</span></th>
+                    <td class="text-end text-nowrap fw-semibold"><span class="{{ total.style }}">{{ total.value }}</span></td>
+                  </tr>
+  {% endfor %}
+                </tfoot>
+              </table>
+            </div>
+          </section>
+{% endif %}
+
+          <section class="mt-5">
+            <h2 class="h4">{{ text.faults_heading }}</h2>
+            <p>{{ text.faults_intro }}</p>
+            <div class="table-responsive card" tabindex="0" role="region" aria-label="{{ text.faults_caption }}">
+              <table class="table table-sm small mb-0">
+                <caption class="caption-top px-2">{{ text.faults_caption }}</caption>
+                <thead>
+                  <tr>
+                    <th scope="col">{{ text.fault }}</th>
+                    <th scope="col" class="text-end">{{ text.planted }}</th>
+                    <th scope="col">{{ text.found_column }}</th>
+                    <th scope="col">{{ text.result }}</th>
+                  </tr>
+                </thead>
+                <tbody>
+{% for row in faults %}
+                  <tr>
+                    <th scope="row" class="fw-normal">{{ row.label }}</th>
+                    <td class="text-end">{{ row.planted }}</td>
+                    <td>{{ row.found }}</td>
+                    <td><span class="fw-semibold {{ row.style }}">{{ row.result }}</span></td>
+                  </tr>
+{% endfor %}
+                </tbody>
+              </table>
+            </div>
+          </section>
+        </main>
+        <p class="mt-5"><a class="btn btn-primary" href="{{ repository }}">{{ text.repository }}</a></p>
+      </div>
+    </div>
+  </div>
+</body>
+</html>

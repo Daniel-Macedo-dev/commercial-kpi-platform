@@ -1,0 +1,21 @@
+/* Colours only, by meaning. Each one is shown beside a word. */
+:root {
+  --bs-link-color-rgb: 37, 99, 235;
+  --bs-link-hover-color-rgb: 29, 78, 216;
+}
+
+.c-net { color: #2563EB; }
+.c-target { color: #64748B; }
+.c-pass { color: #0F766E; }
+.c-warn { color: #B45309; }
+.c-fail { color: #B91C1C; }
+
+.btn-primary {
+  --bs-btn-bg: #2563EB;
+  --bs-btn-border-color: #2563EB;
+  --bs-btn-hover-bg: #1D4ED8;
+  --bs-btn-hover-border-color: #1D4ED8;
+  --bs-btn-active-bg: #1D4ED8;
+  --bs-btn-active-border-color: #1D4ED8;
+  --bs-btn-focus-shadow-rgb: 37, 99, 235;
+}
