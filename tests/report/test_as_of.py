@@ -19,6 +19,9 @@ ROOT = Path(__file__).resolve().parents[2]
         (datetime(2026, 4, 27, 12, 0, tzinfo=UTC), date(2026, 4, 27)),
         # 01:00 UTC on a Monday is still Sunday in São Paulo.
         (datetime(2026, 4, 27, 1, 0, tzinfo=UTC), date(2026, 4, 20)),
+        # The day turns in São Paulo at 03:00 UTC: one second before it is still Sunday.
+        (datetime(2026, 4, 27, 2, 59, 59, tzinfo=UTC), date(2026, 4, 20)),
+        (datetime(2026, 4, 27, 3, 0, tzinfo=UTC), date(2026, 4, 27)),
         # The same moment written with another offset gives the same answer.
         (datetime(2026, 4, 27, 10, 0, tzinfo=timezone(timedelta(hours=9))), date(2026, 4, 20)),
     ],
