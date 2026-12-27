@@ -1,7 +1,7 @@
 import pandas as pd
 import pytest
 
-from src.data_cleaning import clean
+from src.data_cleaning import clean, clean_with_report
 
 # ── fixtures ──────────────────────────────────────────────────────────────────
 
@@ -123,8 +123,8 @@ def test_clean_adds_conversion_rate_column(cleaned_df: pd.DataFrame) -> None:
     assert "Conversion Rate" in cleaned_df.columns
 
 
-def test_clean_adds_average_ticket_column(cleaned_df: pd.DataFrame) -> None:
-    assert "Average Ticket" in cleaned_df.columns
+def test_clean_adds_average_price_per_unit_column(cleaned_df: pd.DataFrame) -> None:
+    assert "Average Price per Unit" in cleaned_df.columns
 
 
 # ── derived columns: values ───────────────────────────────────────────────────
@@ -158,9 +158,9 @@ def test_clean_conversion_rate_correct(cleaned_df: pd.DataFrame) -> None:
     assert cleaned_df["Conversion Rate"].iloc[0] == pytest.approx(0.5)
 
 
-def test_clean_average_ticket_correct(cleaned_df: pd.DataFrame) -> None:
+def test_clean_average_price_per_unit_correct(cleaned_df: pd.DataFrame) -> None:
     # 50_000 / 50 = 1_000
-    assert cleaned_df["Average Ticket"].iloc[0] == pytest.approx(1_000.0)
+    assert cleaned_df["Average Price per Unit"].iloc[0] == pytest.approx(1_000.0)
 
 
 # ── derived columns: zero-denominator guards ──────────────────────────────────
@@ -169,21 +169,51 @@ def test_clean_target_achievement_zero_target(valid_df: pd.DataFrame) -> None:
     df = valid_df.copy()
     df["Target"] = [0.0]
     result = clean(df)
-    assert result["Target Achievement"].iloc[0] == pytest.approx(0.0)
+    assert pd.isna(result["Target Achievement"].iloc[0])
+    assert pd.isna(result["Gap to Target"].iloc[0])
 
 
 def test_clean_conversion_rate_zero_opportunities(valid_df: pd.DataFrame) -> None:
     df = valid_df.copy()
     df["Opportunities"] = [0]
     result = clean(df)
-    assert result["Conversion Rate"].iloc[0] == pytest.approx(0.0)
+    assert pd.isna(result["Conversion Rate"].iloc[0])
 
 
-def test_clean_average_ticket_zero_units(valid_df: pd.DataFrame) -> None:
+def test_clean_average_price_per_unit_zero_units(valid_df: pd.DataFrame) -> None:
     df = valid_df.copy()
     df["Units Sold"] = [0]
     result = clean(df)
-    assert result["Average Ticket"].iloc[0] == pytest.approx(0.0)
+    assert pd.isna(result["Average Price per Unit"].iloc[0])
+
+
+# ── data quality report ───────────────────────────────────────────────────────
+
+def test_report_is_empty_for_readable_data(valid_df: pd.DataFrame) -> None:
+    assert clean_with_report(valid_df)[1] == {}
+
+
+def test_report_counts_unreadable_cells_of_kept_rows_and_dropped_rows(valid_df: pd.DataFrame) -> None:
+    df = pd.concat([valid_df] * 4, ignore_index=True)
+    df["Date"] = ["2025-01-15", "2025-01-16", "2025-01-17", "not-a-date"]
+    df["Revenue"] = ["abc", None, 10.0, "abc"]
+    df["Units Sold"] = [float("inf"), 5, 5, 5]
+
+    result, report = clean_with_report(df)
+
+    assert report == {"Date": 1, "Revenue": 2, "Units Sold": 1}
+    assert result["Revenue"].tolist() == [0.0, 0.0, 10.0]
+    assert result["Units Sold"].tolist() == [0, 5, 5]
+
+
+def test_clean_with_no_readable_date_returns_no_rows(valid_df: pd.DataFrame) -> None:
+    df = valid_df.copy()
+    df["Date"] = ["not-a-date"]
+
+    result, report = clean_with_report(df)
+
+    assert result.empty
+    assert report == {"Date": 1}
 
 
 # ── missing columns ───────────────────────────────────────────────────────────

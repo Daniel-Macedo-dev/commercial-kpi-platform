@@ -4,10 +4,11 @@ import streamlit as st
 from src import charts
 from src import display_map as dm
 from src import kpi_calculator as kpi
-from src.data_cleaning import clean
+from src.data_cleaning import clean_with_report
 from src.data_loader import load_default, load_from_upload
-from src.i18n import SUPPORTED_LANGS, t
+from src.i18n import SUPPORTED_LANGS, escape_markdown, format_money, format_number, format_percent, t
 from src.insights import (
+    DEFAULT_HOUSE_MARK,
     build_dimension_diagnostics,
     generate_executive_summary,
 )
@@ -19,45 +20,35 @@ st.set_page_config(
     layout="wide",
 )
 
-# ── Formatting helpers ────────────────────────────────────────────────────────
-
-def _fmt_currency(value: float) -> str:
-    if value < 0:
-        return f"-R\\$ {abs(value):,.0f}"
-    return f"R\\$ {value:,.0f}"
-
-
-def _fmt_compact(value: float) -> str:
-    """Compact currency for KPI cards: R$ 1.2M / R$ 450K / R$ 9,800."""
-    abs_val = abs(value)
-    if abs_val >= 1_000_000:
-        formatted = f"R\\$ {abs_val / 1_000_000:.1f}M"
-    elif abs_val >= 1_000:
-        formatted = f"R\\$ {abs_val / 1_000:.0f}K"
-    else:
-        formatted = f"R\\$ {abs_val:,.0f}"
-    return f"-{formatted}" if value < 0 else formatted
-
-
-def _fmt_percent(value: float) -> str:
-    return f"{value:.1%}"
-
-
-def _fmt_number(value: float) -> str:
-    return f"{value:,.0f}"
-
+# Shown where a measure other than the target ones cannot be computed.
+_NO_DATA = "—"
 
 # ── Data loading ──────────────────────────────────────────────────────────────
 
 @st.cache_data
-def _load_default_cached() -> pd.DataFrame:
-    return clean(load_default())
+def _load_default_cached() -> tuple[pd.DataFrame, dict[str, int]]:
+    return clean_with_report(load_default())
 
 
-def load_data(uploaded_file) -> pd.DataFrame:
+def load_data(uploaded_file) -> tuple[pd.DataFrame, dict[str, int]]:
     if uploaded_file is not None:
-        return clean(load_from_upload(uploaded_file))
+        return clean_with_report(load_from_upload(uploaded_file))
     return _load_default_cached()
+
+
+def render_data_quality(report: dict[str, int], lang: str) -> None:
+    """Say how much of the file could not be read, if anything."""
+    if not report:
+        return
+    messages = [t(lang, "quality_title")]
+    cells = {col: count for col, count in report.items() if col != "Date"}
+    if cells:
+        columns = ", ".join(f"{col}: {format_number(count, lang)}" for col, count in cells.items())
+        total = format_number(sum(cells.values()), lang)
+        messages.append(t(lang, "quality_cells", n=total, columns=columns))
+    if "Date" in report:
+        messages.append(t(lang, "quality_dates", n=format_number(report["Date"], lang)))
+    st.warning(" ".join(messages))
 
 
 # ── Display copy ──────────────────────────────────────────────────────────────
@@ -207,54 +198,89 @@ def apply_filters(df: pd.DataFrame, filters: dict) -> pd.DataFrame:
 
 # ── KPI cards ─────────────────────────────────────────────────────────────────
 
+def _money_figure(value: float | None, lang: str, missing: str) -> str:
+    return missing if value is None else escape_markdown(format_money(value, lang, places=0))
+
+
+def _percent_figure(value: float | None, lang: str, missing: str) -> str:
+    return missing if value is None else format_percent(value, lang)
+
+
 def render_kpi_cards(df: pd.DataFrame, lang: str) -> None:
     k = kpi.compute_all(df)
+    no_target = t(lang, "no_target")
 
     col1, col2, col3, col4 = st.columns(4)
     col1.metric(
         t(lang, "total_revenue"),
-        _fmt_compact(k["total_revenue"]),
+        _money_figure(k["total_revenue"], lang, _NO_DATA),
         help=t(lang, "help_revenue"),
+        border=True,
     )
     col2.metric(
         t(lang, "total_target"),
-        _fmt_compact(k["total_target"]),
+        _money_figure(k["total_target"], lang, no_target),
         help=t(lang, "help_target"),
+        border=True,
     )
     achievement = k["target_achievement"]
+    delta, delta_color = None, "normal"
+    if achievement is not None:
+        points = format_percent(achievement - 1.0, lang)
+        sign = "+" if achievement > 1.0 and points != format_percent(0, lang) else ""
+        delta = f"{sign}{points} {t(lang, 'vs_goal')}"
+        if points == format_percent(0, lang):
+            delta_color = "off"
     col3.metric(
         t(lang, "target_achievement"),
-        _fmt_percent(achievement),
-        delta=f"{achievement - 1.0:+.1%} {t(lang, 'vs_goal')}",
+        _percent_figure(achievement, lang, no_target),
+        delta=delta,
+        delta_color=delta_color,
         help=t(lang, "help_achievement"),
+        border=True,
     )
     col4.metric(
         t(lang, "gap_to_target"),
-        _fmt_compact(k["gap_to_target"]),
+        _money_figure(k["gap_to_target"], lang, no_target),
         help=t(lang, "help_gap"),
+        border=True,
     )
+
+    if round(k["sales_without_target"], 2):
+        # Directly below achievement, which leaves these sales out.
+        st.columns(4)[2].metric(
+            t(lang, "sales_without_target"),
+            _money_figure(k["sales_without_target"], lang, _NO_DATA),
+            help=t(lang, "help_without_target"),
+            border=True,
+        )
 
     col5, col6, col7, col8 = st.columns(4)
     col5.metric(
         t(lang, "conversion_rate"),
-        _fmt_percent(k["conversion_rate"]),
+        _percent_figure(k["conversion_rate"], lang, _NO_DATA),
         help=t(lang, "help_conversion"),
+        border=True,
     )
     col6.metric(
-        t(lang, "avg_ticket"),
-        _fmt_compact(k["average_ticket"]),
-        help=t(lang, "help_ticket"),
+        t(lang, "price_per_unit"),
+        _money_figure(k["average_price_per_unit"], lang, _NO_DATA),
+        help=t(lang, "help_price_per_unit"),
+        border=True,
     )
     col7.metric(
-        t(lang, "avg_discount"),
-        _fmt_percent(k["average_discount"]),
+        t(lang, "discount_rate"),
+        _percent_figure(k["discount_rate"], lang, _NO_DATA),
         help=t(lang, "help_discount"),
+        border=True,
     )
     col8.metric(
         t(lang, "units_sold"),
-        _fmt_number(k["total_units_sold"]),
+        format_number(k["total_units_sold"], lang),
         help=t(lang, "help_units"),
+        border=True,
     )
+    st.caption(t(lang, "not_in_file"))
 
 
 # ── Executive summary ─────────────────────────────────────────────────────────
@@ -267,10 +293,10 @@ _STATUS_FN = {
 }
 
 
-def render_executive_summary(df: pd.DataFrame, lang: str) -> None:
+def render_executive_summary(df: pd.DataFrame, lang: str, house_mark: float) -> None:
     st.subheader(t(lang, "executive_summary"))
     # Always pass raw df — insights.py translates dimension names internally
-    items = generate_executive_summary(df, lang=lang)
+    items = generate_executive_summary(df, lang=lang, house_mark=house_mark)
     if not items:
         st.info(t(lang, "no_summary"))
         return
@@ -308,16 +334,52 @@ def render_charts(display_df: pd.DataFrame, lang: str) -> None:
 _DIM_CATEGORY = {"Region": "region", "Channel": "channel", "Product Line": "product_line"}
 
 
+def _fill_missing(frame: pd.DataFrame, columns: list[str], text: str) -> None:
+    """Write *text* in the missing cells of *columns*, so that no grid or file shows "None"."""
+    for col in columns:
+        if col in frame.columns and frame[col].isna().any():
+            frame[col] = frame[col].astype(object).where(frame[col].notna(), text)
+
+
+def _cell(formatter):
+    """A table formatter that leaves the texts already written in missing cells."""
+    return lambda v: v if isinstance(v, str) else formatter(v)
+
+
+def _table_formats(lang: str, money: list[str], percent: list[str], counts: list[str]) -> dict:
+    formats = {col: _cell(lambda v: format_money(v, lang, places=0)) for col in money}
+    formats |= {col: _cell(lambda v: format_percent(v, lang)) for col in percent}
+    formats |= {col: _cell(lambda v: format_number(v, lang)) for col in counts}
+    return formats
+
+
+def _column_config(columns: pd.Index, lang: str, right_aligned: list[str]) -> dict:
+    """Header labels and alignment of a table.
+
+    ``st.dataframe`` ignores the header labels of a Styler, so they are set here. A column
+    listed in *right_aligned* stays so even when one of its cells holds a text.
+    """
+    headers = dm.col_headers(lang)
+    return {
+        col: st.column_config.Column(headers.get(col, col), alignment="right" if col in right_aligned else None)
+        for col in columns
+    }
+
+
 def _achievement_color(series: pd.Series) -> list[str]:
-    """Return per-cell background-color CSS for Achievement % (0–100 scale)."""
+    """Return per-cell background-color CSS for Achievement % (a ratio)."""
     result = []
     for v in series:
-        if v >= 100:
-            result.append("background-color: #d1fae5")  # green — at or above target
-        elif v >= 90:
-            result.append("background-color: #fef9c3")  # yellow — within 10 pp of target
+        if isinstance(v, str):
+            result.append("")  # no target, no tint
+            continue
+        if v >= 1.0:
+            meaning = "passed"
+        elif v >= 0.9:
+            meaning = "warning"  # within 10 pp of target
         else:
-            result.append("background-color: #fee2e2")  # red — below 90% of target
+            meaning = "failed"
+        result.append(f"background-color: {charts.COLORS[meaning]}26")
     return result
 
 
@@ -335,37 +397,37 @@ def render_diagnostics(df: pd.DataFrame, lang: str) -> None:
         t(lang, "tab_product_line"),
     ]
     tabs = st.tabs(tab_labels)
-    headers = dm.col_headers(lang)
 
     for tab, (dim, diag_df) in zip(tabs, diagnostics.items(), strict=False):
         with tab:
             display = diag_df.copy()
-            display["Achievement %"] = display["Achievement %"] * 100
+            if not display["Sales without Target"].round(2).any():
+                display = display.drop(columns="Sales without Target")
+            _fill_missing(display, ["Target", "Achievement %", "Gap to Target"], t(lang, "no_target"))
 
             # Translate dimension values for display
             cat = _DIM_CATEGORY.get(dim, "")
             if cat:
                 display[dim] = dm.translate_series(display[dim], cat, lang)
 
-            styler = display.style.format({
-                "Revenue": "R$ {:,.0f}",
-                "Target": "R$ {:,.0f}",
-                "Achievement %": "{:.1f}%",
-                "Gap to Target": lambda v: f"-R$ {abs(v):,.0f}" if v < 0 else f"R$ {v:,.0f}",
-            }).apply(_achievement_color, subset=["Achievement %"])
+            money = [c for c in ["Revenue", "Target", "Gap to Target", "Sales without Target"] if c in display]
+            percent = ["Achievement %"]
+            formats = _table_formats(lang, money=money, percent=percent, counts=[])
+            styler = display.style.format(formats).apply(_achievement_color, subset=percent)
 
-            if headers:
-                new_labels = [headers.get(c, c) for c in display.columns]
-                styler = styler.relabel_index(new_labels, axis="columns")
-
-            st.dataframe(styler, width="stretch", hide_index=True)
+            st.dataframe(
+                styler,
+                width="stretch",
+                hide_index=True,
+                column_config=_column_config(display.columns, lang, right_aligned=money + percent),
+            )
 
 
 # ── Insights ──────────────────────────────────────────────────────────────────
 
-def render_insights(df: pd.DataFrame, lang: str) -> None:
+def render_insights(df: pd.DataFrame, lang: str, house_mark: float) -> None:
     st.subheader(t(lang, "insights"))
-    for insight in generate_insights(df, lang=lang):
+    for insight in generate_insights(df, lang=lang, house_mark=house_mark):
         st.info(insight)
 
 
@@ -375,77 +437,87 @@ _DISPLAY_COLS = [
     "Date", "Region", "Channel", "Product Line", "Product",
     "Sales Representative", "Revenue", "Target", "Target Achievement",
     "Gap to Target", "Opportunities", "Conversions", "Conversion Rate",
-    "Units Sold", "Average Ticket", "Discount",
+    "Units Sold", "Average Price per Unit", "Discount",
 ]
 _PCT_COLS = ["Target Achievement", "Conversion Rate", "Discount"]
-_CURRENCY_COLS = ["Revenue", "Target", "Gap to Target", "Average Ticket"]
+_CURRENCY_COLS = ["Revenue", "Target", "Gap to Target", "Average Price per Unit"]
+_COUNT_COLS = ["Opportunities", "Conversions", "Units Sold"]
+_TARGET_COLS = ["Target", "Target Achievement", "Gap to Target"]
 
 
-def _build_display_df(df: pd.DataFrame) -> pd.DataFrame:
+def _build_display_df(df: pd.DataFrame, lang: str) -> pd.DataFrame:
     cols = [c for c in _DISPLAY_COLS if c in df.columns]
     display = df[cols].sort_values("Date", ascending=False).copy()
-    for col in _PCT_COLS:
-        if col in display.columns:
-            display[col] = display[col] * 100
+    display["Target"] = display["Target"].where(display["Target"] > 0)
+    _fill_missing(display, _TARGET_COLS, t(lang, "no_target"))
+    _fill_missing(display, ["Conversion Rate", "Average Price per Unit"], _NO_DATA)
     return display.reset_index(drop=True)
 
 
-def _get_styler(display_df: pd.DataFrame):
-    fmt: dict = {}
-    for col in _CURRENCY_COLS:
-        if col in display_df.columns:
-            fmt[col] = lambda v: f"-R$ {abs(v):,.0f}" if v < 0 else f"R$ {v:,.0f}"
-    for col in _PCT_COLS:
-        if col in display_df.columns:
-            fmt[col] = "{:.1f}%"
-    if "Date" in display_df.columns:
-        fmt["Date"] = lambda x: x.strftime("%d/%m/%Y") if hasattr(x, "strftime") else str(x)
+def _get_styler(display_df: pd.DataFrame, lang: str):
+    fmt = _table_formats(lang, money=_CURRENCY_COLS, percent=_PCT_COLS, counts=_COUNT_COLS)
+    fmt["Date"] = lambda x: x.strftime("%d/%m/%Y") if hasattr(x, "strftime") else str(x)
     return display_df.style.format(fmt)
 
 
 def render_data_table(df: pd.DataFrame, lang: str) -> None:
     st.subheader(t(lang, "filtered_data"))
-    display_df = _build_display_df(df)
+    display_df = _build_display_df(df, lang)
 
     # Translate categorical values in the display copy
     for col, cat in [("Region", "region"), ("Channel", "channel"), ("Product Line", "product_line")]:
         if col in display_df.columns:
             display_df[col] = dm.translate_series(display_df[col], cat, lang)
 
-    styler = _get_styler(display_df)
-
-    # Relabel column headers for PT mode (relabel_index changes display only)
-    headers = dm.col_headers(lang)
-    if headers:
-        new_labels = [headers.get(c, c) for c in display_df.columns]
-        styler = styler.relabel_index(new_labels, axis="columns")
-
-    st.dataframe(styler, width="stretch", hide_index=True)
-    st.caption(t(lang, "rows_shown", n=len(df)))
+    st.dataframe(
+        _get_styler(display_df, lang),
+        width="stretch",
+        hide_index=True,
+        column_config=_column_config(display_df.columns, lang, right_aligned=_CURRENCY_COLS + _PCT_COLS),
+    )
+    st.caption(t(lang, "rows_shown", n=format_number(len(df), lang)))
 
 
 # ── Exports ───────────────────────────────────────────────────────────────────
 
-def _kpi_summary_csv(k: dict) -> bytes:
+def _csv_bytes(frame: pd.DataFrame) -> bytes:
+    return frame.to_csv(index=False).encode("utf-8-sig")
+
+
+def _filtered_csv(df: pd.DataFrame, lang: str) -> bytes:
+    copy = df.copy()
+    # As objects, the targets that stay keep their own number format.
+    copy["Target"] = copy["Target"].astype(object).where(copy["Target"] > 0)
+    _fill_missing(copy, _TARGET_COLS, t(lang, "no_target"))
+    return _csv_bytes(copy)
+
+
+def _kpi_summary_csv(k: dict, lang: str) -> bytes:
+    no_target = t(lang, "no_target")
+
+    def number(key: str, scale: int = 1, missing: str = "") -> float | str:
+        return missing if k[key] is None else round(k[key] * scale, 2)
+
     rows = [
-        ("Total Revenue (R$)", round(k["total_revenue"], 2)),
-        ("Total Target (R$)", round(k["total_target"], 2)),
-        ("Target Achievement (%)", round(k["target_achievement"] * 100, 2)),
-        ("Gap to Target (R$)", round(k["gap_to_target"], 2)),
+        ("Total Revenue (R$)", number("total_revenue")),
+        ("Total Target (R$)", number("total_target", missing=no_target)),
+        ("Target Achievement (%)", number("target_achievement", scale=100, missing=no_target)),
+        ("Gap to Target (R$)", number("gap_to_target", missing=no_target)),
+        ("Sales without Target (R$)", number("sales_without_target")),
         ("Total Opportunities", k["total_opportunities"]),
         ("Total Conversions", k["total_conversions"]),
-        ("Conversion Rate (%)", round(k["conversion_rate"] * 100, 2)),
+        ("Conversion Rate (%)", number("conversion_rate", scale=100)),
         ("Total Units Sold", k["total_units_sold"]),
-        ("Average Ticket (R$)", round(k["average_ticket"], 2)),
-        ("Average Discount (%)", round(k["average_discount"] * 100, 2)),
+        ("Average Price per Unit (R$)", number("average_price_per_unit")),
+        ("Discount Rate (%)", number("discount_rate", scale=100)),
         ("Best Region", k["best_region"]),
         ("Best Product Line", k["best_product_line"]),
         ("Best Channel", k["best_channel"]),
     ]
-    return pd.DataFrame(rows, columns=["Metric", "Value"]).to_csv(index=False).encode("utf-8-sig")
+    return _csv_bytes(pd.DataFrame(rows, columns=["Metric", "Value"], dtype=object))
 
 
-def _diagnostics_csv(df: pd.DataFrame) -> bytes:
+def _diagnostics_csv(df: pd.DataFrame, lang: str) -> bytes:
     diagnostics = build_dimension_diagnostics(df)
     frames = []
     for dim, diag_df in diagnostics.items():
@@ -453,11 +525,11 @@ def _diagnostics_csv(df: pd.DataFrame) -> bytes:
         copy.insert(0, "Dimension", dim)
         copy = copy.rename(columns={dim: "Category"})
         copy["Achievement %"] = (copy["Achievement %"] * 100).round(2)
-        copy["Revenue"] = copy["Revenue"].round(2)
-        copy["Target"] = copy["Target"].round(2)
-        copy["Gap to Target"] = copy["Gap to Target"].round(2)
+        for col in ["Revenue", "Target", "Gap to Target", "Sales without Target"]:
+            copy[col] = copy[col].round(2)
+        _fill_missing(copy, ["Target", "Achievement %", "Gap to Target"], t(lang, "no_target"))
         frames.append(copy)
-    return pd.concat(frames, ignore_index=True).to_csv(index=False).encode("utf-8-sig")
+    return _csv_bytes(pd.concat(frames, ignore_index=True))
 
 
 def render_exports(filtered: pd.DataFrame, lang: str) -> None:
@@ -467,21 +539,21 @@ def render_exports(filtered: pd.DataFrame, lang: str) -> None:
     col1, col2, col3 = st.columns(3)
     col1.download_button(
         label=t(lang, "btn_filtered"),
-        data=filtered.to_csv(index=False).encode("utf-8-sig"),
+        data=_filtered_csv(filtered, lang),
         file_name="kpi_filtered_data.csv",
         mime="text/csv",
         help=t(lang, "help_btn_filtered"),
     )
     col2.download_button(
         label=t(lang, "btn_kpi"),
-        data=_kpi_summary_csv(k),
+        data=_kpi_summary_csv(k, lang),
         file_name="kpi_summary.csv",
         mime="text/csv",
         help=t(lang, "help_btn_kpi"),
     )
     col3.download_button(
         label=t(lang, "btn_diagnostics"),
-        data=_diagnostics_csv(filtered),
+        data=_diagnostics_csv(filtered, lang),
         file_name="kpi_diagnostics.csv",
         mime="text/csv",
         help=t(lang, "help_btn_diagnostics"),
@@ -502,7 +574,7 @@ def main() -> None:
         st.sidebar.info(t(lang, "using_sample"))
 
     try:
-        df = load_data(uploaded)
+        df, quality = load_data(uploaded)
     except FileNotFoundError:
         st.error(t(lang, "err_not_found"))
         st.stop()
@@ -511,7 +583,21 @@ def main() -> None:
         st.info(t(lang, "err_columns"))
         st.stop()
 
+    render_data_quality(quality, lang)
+    if df.empty:
+        st.warning(t(lang, "warn_no_data"))
+        st.stop()
+
     filters = sidebar_filters(df, lang)
+    house_mark = st.sidebar.number_input(
+        t(lang, "house_mark"),
+        min_value=0,
+        max_value=100,
+        value=round(DEFAULT_HOUSE_MARK * 100),
+        step=1,
+        key="house_mark",
+        help=t(lang, "help_house_mark"),
+    ) / 100
 
     if filters["date_start"] > filters["date_end"]:
         st.warning(t(lang, "warn_date_range"))
@@ -529,13 +615,13 @@ def main() -> None:
 
     render_kpi_cards(filtered, lang)
     st.divider()
-    render_executive_summary(filtered, lang)
+    render_executive_summary(filtered, lang, house_mark)
     st.divider()
     render_charts(display_filtered, lang)
     st.divider()
     render_diagnostics(filtered, lang)
     st.divider()
-    render_insights(filtered, lang)
+    render_insights(filtered, lang, house_mark)
     st.divider()
     render_exports(filtered, lang)
     st.divider()

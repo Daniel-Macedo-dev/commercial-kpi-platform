@@ -5,6 +5,16 @@ backgroundColor = "#FFFFFF"
 secondaryBackgroundColor = "#F1F5F9"
 textColor = "#1E293B"
 font = "sans serif"
+# One colour per meaning, the same table as COLORS in src/charts.py.
+blueColor = "#2563EB"
+grayColor = "#64748B"
+greenColor = "#0F766E"
+orangeColor = "#B45309"
+yellowColor = "#B45309"
+redColor = "#B91C1C"
+chartCategoricalColors = ["#2563EB", "#64748B", "#0F766E", "#B45309", "#B91C1C"]
+# Smaller than the default so that figures in whole reais are never cut.
+metricValueFontSize = "1.6rem"
 
 [server]
 headless = false
