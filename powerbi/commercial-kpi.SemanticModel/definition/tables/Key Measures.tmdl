@@ -253,16 +253,13 @@ table 'Key Measures'
 		formatString: "R$" #,0.00;-"R$" #,0.00;"R$" 0.00
 		displayFolder: Time
 
-	/// Net sales of the selected month against the same month last year
+	/// Net sales of the selected month against the same month last year. Empty only when that month is empty, zero or negative.
 	measure 'Growth %' =
 			VAR SelectedMonth = [Selected Month]
 			VAR CurrentSales = CALCULATE([Net Sales], REMOVEFILTERS(dim_date), dim_date[month_start] = SelectedMonth)
 			VAR PreviousSales = [Same Month Last Year]
 			RETURN
-				IF(
-					NOT ISBLANK(CurrentSales) && PreviousSales > 0,
-					DIVIDE(CurrentSales - PreviousSales, PreviousSales)
-				)
+				IF(PreviousSales > 0, DIVIDE(CurrentSales - PreviousSales, PreviousSales))
 		formatString: 0.00%
 		displayFolder: Time
 
