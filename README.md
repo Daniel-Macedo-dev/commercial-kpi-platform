@@ -77,7 +77,7 @@ Este projeto foi desenvolvido para demonstrar competências práticas aplicadas 
 |------------------------|------------------------|
 | Organização e tratamento de dados | Limpeza de planilha Excel, validação de schema, derivação de colunas |
 | Análise baseada em Excel | Leitura de `.xlsx` com Pandas e OpenPyXL, suporte a upload de arquivo próprio |
-| Cálculo de KPIs comerciais | Receita vs. meta, atingimento, conversão, ticket médio, desconto médio |
+| Cálculo de KPIs comerciais | Receita vs. meta, atingimento, conversão, preço médio por unidade, taxa de desconto |
 | Desenvolvimento de dashboard | Interface interativa com Streamlit e filtros reativos |
 | Interpretação de negócio | Resumo executivo com classificação automática (bom/alerta/ruim) |
 | Análise de suporte à decisão | Diagnósticos de desempenho por região, canal e linha de produto |
@@ -93,7 +93,7 @@ Equipes comerciais frequentemente trabalham com planilhas Excel estáticas e pre
 - A receita está batendo a meta? Qual é o gap?
 - Qual região ou canal está puxando ou travando os resultados?
 - A taxa de conversão de oportunidades está dentro do esperado?
-- O desconto médio está controlado ou está corroendo a margem?
+- A taxa de desconto está controlada ou está corroendo a margem?
 - Quais produtos ou linhas têm melhor desempenho?
 
 Este dashboard transforma uma planilha Excel em uma ferramenta de análise interativa — todos os KPIs, gráficos, diagnósticos e insights se atualizam em tempo real conforme os filtros são aplicados.
@@ -105,7 +105,7 @@ Este dashboard transforma uma planilha Excel em uma ferramenta de análise inter
 - **Receita vs. Meta** — performance total e gap para qualquer subconjunto filtrado
 - **% de Atingimento de Meta** — visão geral, por região, por canal e por linha de produto
 - **Taxa de Conversão** — de oportunidade para venda fechada, por canal
-- **Comportamento de Desconto** — desconto médio e alerta quando ultrapassa limites seguros
+- **Comportamento de Desconto** — taxa de desconto e alerta quando ultrapassa limites seguros
 - **Top Produtos e Regiões** — ranking por contribuição de receita
 - **Segmentos com Baixo Desempenho** — identificados e sinalizados automaticamente no resumo executivo
 
