@@ -125,15 +125,16 @@ def assert_adds_up(connection, months, group_by):
     assert {key: added_up(groups, key) for key in keys} == values_of(total, keys), group_by
 
 
-def insert_sale(day, gross="0.00", discount="0.00"):
-    """An invoice line of its own, copied from an existing one."""
+def insert_sale(day, gross="0.00", discount="0.00", rep=None):
+    """An invoice line of its own, copied from an existing one, for ``rep`` when given."""
+    sales_rep_code = f"'{rep}'" if rep else "sales_rep_code"
     return f"""
         insert into marts.fct_invoice_line (
             invoice_number, line_number, invoice_date, customer_key, product_code, product_line_code, sales_rep_code,
             units, unit_price, gross_amount, discount_amount, tax_amount, status, received_on, file_version
         )
-        select 'T1', 1, date '{day}', customer_key, product_code, product_line_code, sales_rep_code, units, unit_price,
-            {gross}, {discount}, 0, 'valid', received_on, file_version
+        select 'T1', 1, date '{day}', customer_key, product_code, product_line_code, {sales_rep_code},
+            units, unit_price, {gross}, {discount}, 0, 'valid', received_on, file_version
         from marts.fct_invoice_line
         limit 1
     """
@@ -235,6 +236,27 @@ def test_month_without_invoices(worked_example_marts):
     assert measures(worked_example_marts, [FEBRUARY], group_by=["region_code"]) == []
 
 
+def test_sale_in_a_product_line_without_target_counts_only_as_without_target(worked_example_marts):
+    # R16 has targets in two product lines. The March sale of 738.00 in a third line becomes a sale of R16.
+    moved = "update marts.fct_invoice_line set sales_rep_code = 'R16' where invoice_number = '001004'"
+
+    with changed(worked_example_marts, moved):
+        total = one(worked_example_marts, MARCH)
+        groups = measures(worked_example_marts, [MARCH], group_by=["sales_rep_code"])
+
+    [of_rep] = [group for group in groups if group["sales_rep_code"] == "R16"]
+    for figures in (total, of_rep):
+        rounded = {**figures, "achievement": round_half_up(figures["achievement"], 4)}
+        assert values_of(rounded, ("net_sales", *TARGET_KEYS)) == {
+            "net_sales": Decimal("2656.80"),
+            "target": Decimal("2100.00"),
+            "net_sales_with_target": Decimal("1918.80"),
+            "net_sales_without_target": Decimal("738.00"),
+            "achievement": Decimal("0.9137"),
+            "gap_to_target": Decimal("-181.20"),
+        }
+
+
 def test_month_with_returns_and_no_sales(worked_example_marts):
     with changed(worked_example_marts, "delete from marts.fct_invoice_line"):
         figures = one(worked_example_marts, MARCH)
@@ -291,6 +313,27 @@ def test_time_measures_follow_the_month_and_the_other_groups(worked_example_mart
         (MARCH, "R23"): Decimal("738.00"),
         (APRIL, "R16"): Decimal("2332.90"),
     }
+
+
+@pytest.mark.parametrize(
+    ("filters", "year_to_date", "same_month", "growth"),
+    [
+        ({"sales_rep_code": "R16"}, Decimal("2332.90"), Decimal("500.00"), Decimal("-0.1718")),
+        ({"region_code": "SOUTH"}, Decimal("738.00"), Decimal("200.00"), Decimal("-1.0000")),
+    ],
+    ids=["rep", "region"],
+)
+def test_time_measures_keep_the_filters(worked_example_marts, filters, year_to_date, same_month, growth):
+    last_year = [
+        insert_sale("2025-04-06", gross="500.00", rep="R16"),
+        insert_sale("2025-04-07", gross="200.00", rep="R23"),
+    ]
+
+    with changed(worked_example_marts, *last_year):
+        figures = one(worked_example_marts, APRIL, **filters)
+
+    found = (figures["year_to_date"], figures["same_month_last_year"], round_half_up(figures["growth"], 4))
+    assert found == (year_to_date, same_month, growth)
 
 
 def test_filter_on_product(worked_example_marts):
