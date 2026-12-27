@@ -198,6 +198,38 @@ def test_a_total_without_a_row_of_its_kind_says_none(tmp_path, lang, none, expla
     assert only_explained.row(unexplained) == f"{unexplained} {none}"
 
 
+@pytest.mark.parametrize("lang", PAGES)
+def test_each_result_is_coloured_by_what_it_means(tmp_path, lang):
+    render(sample_data(), tmp_path)
+    html = (tmp_path / PAGES[lang]).read_text(encoding="utf-8")
+    spans = re.findall(r'<span class="fw-semibold ([-\w]+)">([^<]+)</span>', html)
+    expected = {
+        "result_found": "c-pass",
+        "result_same_numbers": "c-pass",
+        "result_not_found": "c-fail",
+        "result_different_numbers": "c-fail",
+        "result_tested_apart": "text-secondary",
+    }
+
+    assert {(words, style) for style, words in spans} == {(TEXTS[lang][key], style) for key, style in expected.items()}
+
+
+@pytest.mark.parametrize(("lang", "label"), [("pt", "Diferença sem explicação"), ("en", "Unexplained difference")])
+def test_only_an_unexplained_amount_has_the_warning_colour(tmp_path, lang, label):
+    def colours(data, folder):
+        render(data, folder)
+        html = (folder / PAGES[lang]).read_text(encoding="utf-8")
+        return re.findall(rf'<span class="([-\w]+)">(?:{label}|{TEXTS[lang]["none"]})</span>', html)
+
+    data = sample_data()
+    zero = replace(data, figures=data.figures | {"unexplained_difference": data.figures["net_sales"] * 0})
+
+    assert colours(data, tmp_path / "amount") == ["c-warn"]
+    assert colours(zero, tmp_path / "zero") == ["text-secondary"]
+    # The label and the word "none".
+    assert colours(replace(data, reasons=data.reasons[:1]), tmp_path / "none") == ["text-secondary"] * 2
+
+
 @pytest.mark.parametrize(("lang", "shown", "words"), [
     ("pt", "Meta sem meta Atingimento sem meta Venda líquida sem meta sem dado", ("abaixo da meta", "meta atingida")),
     ("en", "Target no target Achievement no target Net sales without target no data",

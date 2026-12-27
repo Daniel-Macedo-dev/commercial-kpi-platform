@@ -95,12 +95,11 @@ def _context(data: PageData, lang: str) -> dict:
         for row in data.reasons
     ]
     totals = []
-    for code, explained, style in (
-        ("explained_difference", True, "c-pass"),
-        ("unexplained_difference", False, "c-warn"),
-    ):
+    for code, explained in (("explained_difference", True), ("unexplained_difference", False)):
         has_rows = any(row["explained"] is explained for row in reasons)
         value = _figures(data, lang)[code]["value"] if has_rows else texts["none"]
+        # An unexplained amount is a warning; none, or zero, is not.
+        style = "c-pass" if explained else "c-warn" if has_rows and data.figures[code] else "text-secondary"
         totals.append({"label": label("term", code, lang), "value": value, "style": style})
 
     achievement = data.figures["achievement"]

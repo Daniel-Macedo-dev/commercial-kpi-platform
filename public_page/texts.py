@@ -37,7 +37,7 @@ TEXTS = {
         "faults_intro": "Os dados são gerados com falhas conhecidas, para conferir se cada uma é encontrada.",
         "faults_caption": "Falhas plantadas e o resultado de cada uma",
         "fault": "O que foi plantado",
-        "planted": "Vezes plantadas",
+        "planted": "Quantas vezes",
         "found_column": "Encontradas",
         "result": "Resultado",
         "found_of": "{found} de {expected}",
