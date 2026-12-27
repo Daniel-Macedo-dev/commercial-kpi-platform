@@ -124,8 +124,9 @@ filled by hand without them shows an empty selected month and empty month measur
 Sheet `WhatIf`, with the text headers `sales_rep_code`, `product_line_code` and the 12 months of one year
 (`2026-01` to `2026-12`). An empty cell is no target and a completely empty row is skipped. The refresh stops with a
 message for a cell that is neither empty nor a number of at least 0.01, an unknown rep or product line, a missing,
-repeated or unexpected column, or a repeated rep and product line. The sample is written by
-`python tests/powerbi/make_what_if_workbook.py`.
+repeated or unexpected column, or a repeated rep and product line. It also stops for a filled cell whose month is not
+in the calendar of the model (`dim_date`, which starts in November 2024 and ends with the year of the data); an empty
+cell of such a month is fine. The sample is written by `python tests/powerbi/make_what_if_workbook.py`.
 
 The codes in a what-if workbook must exist in the loaded data. The sample workbook fits the simulated data. With
 other data an unknown code stops the refresh, so leave the parameter empty.
@@ -136,7 +137,7 @@ other data an unknown code stops the refresh, so leave the parameter empty.
 2. With the same database running:
 
 ```
-python -m tests.powerbi.sql_checks report --dax <csv> --dataset worked_example
+python -m tests.powerbi.sql_checks report --dax <csv> --dataset worked_example --workbook none
 ```
 
 It writes `powerbi/checks.md` and exits with code 1 on any difference: amounts to the cent, ratios to 4 decimals,

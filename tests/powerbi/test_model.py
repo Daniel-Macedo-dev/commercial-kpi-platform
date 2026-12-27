@@ -201,6 +201,52 @@ def test_a_page_sentence_says_sem_dados_before_anything_else_without_an_as_of_da
     assert re.search(r'\bRETURN\s+SWITCH\(\s*TRUE\(\),\s*ISBLANK\(\[As Of\]\), "sem dados",', expression)
 
 
+def on_one_line(table, measure=None):
+    """The text of a measure of Key Measures, or of a whole table file, with single spaces."""
+    text = (SEMANTIC_MODEL / "definition" / "tables" / f"{table}.tmdl").read_text(encoding="utf-8-sig")
+    if measure:
+        (measures_table,) = [node for node in nodes("table") if node.name == table]
+        (text,) = [node.expression for node in measures_table.children if node.name == measure]
+    return " ".join(text.split())
+
+
+MONTH_SALES = "VAR MonthSales = CALCULATE([Net Sales], REMOVEFILTERS(dim_sales_rep), REMOVEFILTERS(dim_product_line))"
+
+
+def test_a_missed_target_without_a_sale_in_a_month_with_data_is_not_sem_dados():
+    text = on_one_line("Key Measures", "Result Message")
+    assert MONTH_SALES in text
+    assert 'ISBLANK(SalesTotal) && (ISBLANK(Reached) || ISBLANK(MonthSales)), "sem dados",' in text
+    assert 'ISBLANK(SalesTotal), "sem dados"' not in text
+
+
+def test_rep_status_is_empty_in_a_month_without_sales_of_anyone():
+    text = on_one_line("Key Measures", "Rep Status")
+    assert MONTH_SALES in text
+    assert "IF( NOT ISCROSSFILTERED(dim_product) && NOT ISBLANK(MonthSales), SWITCH(" in text
+
+
+def test_the_trust_sentence_looks_for_data_of_the_whole_month():
+    text = on_one_line("Key Measures", "Trust Message")
+    month = "REMOVEFILTERS(dim_date), dim_date[month_start] = SelectedMonth"
+    everyone = "REMOVEFILTERS(dim_sales_rep), REMOVEFILTERS(dim_product_line), REMOVEFILTERS(dim_product)"
+    assert f"VAR SalesTotal = CALCULATE( [Net Sales], {month}, {everyone} )" in text
+    assert f"VAR CrmZero = CALCULATE( [CRM and ERP Zero], {month}, {everyone} )" in text
+    # The amount changed after close keeps following the filters.
+    assert f"VAR Change = CALCULATE([Change After Close], {month}) " in text
+
+
+def test_a_filled_what_if_cell_of_a_month_outside_the_calendar_is_refused():
+    text = on_one_line("what_if_target")
+    days = 'Warehouse{[Schema = "marts", Item = "dim_date"]}[Data][date_day]'
+    assert f"Days = List.Buffer(List.Transform({days}, Date.From))" in text
+    assert (
+        "not row[Cells]{At(month)}[Blank] and not List.Contains(Days, "
+        "#date(Number.FromText(Year), Number.FromText(Text.End(month, 2)), 1))" in text
+    )
+    assert '", month " & month & " is filled, but the month is not in the calendar (dim_date)"' in text
+
+
 def test_desktop_does_not_add_relationships():
     settings = json.loads((SEMANTIC_MODEL / ".pbi" / "editorSettings.json").read_text(encoding="utf-8-sig"))
     assert settings["autodetectRelationships"] is False

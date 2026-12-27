@@ -401,12 +401,13 @@ table 'Key Measures'
 		displayFolder: Messages
 		lineageTag: 6467d5b8-c5ad-4fae-bfbb-5edec1b22464
 
-	/// Where the selection stands against its target. Empty when a product is filtered.
+	/// Where the selection stands against its target. Empty when a product is filtered or the month has no sale or return.
 	measure 'Rep Status' =
 			VAR Reached = [Achievement]
+			VAR MonthSales = CALCULATE([Net Sales], REMOVEFILTERS(dim_sales_rep), REMOVEFILTERS(dim_product_line))
 			RETURN
 				IF(
-					NOT ISCROSSFILTERED(dim_product),
+					NOT ISCROSSFILTERED(dim_product) && NOT ISBLANK(MonthSales),
 					SWITCH(
 						TRUE(),
 						NOT ISBLANK(Reached), IF(Reached < 1, "abaixo", "na meta"),
@@ -417,7 +418,7 @@ table 'Key Measures'
 		displayFolder: Messages
 		lineageTag: ef1b0df0-0e8d-4f8e-9e65-48a497e0b7a1
 
-	/// Net sales at close as text, or that the selected month is still open
+	/// Net sales at close as text, or that the selected month is still open. Empty for a closed month with another filter.
 	measure 'Closing Text' =
 			VAR State = [Month State]
 			VAR AtClose = [Net Sales at Close]
@@ -434,6 +435,7 @@ table 'Key Measures'
 	/// The result of the selection against its target, in one sentence
 	measure 'Result Message' =
 			VAR SalesTotal = [Net Sales]
+			VAR MonthSales = CALCULATE([Net Sales], REMOVEFILTERS(dim_sales_rep), REMOVEFILTERS(dim_product_line))
 			VAR Reached = [Achievement]
 			VAR Gap = [Gap to Target]
 			VAR MonthName = FORMAT(MIN(dim_date[month_start]), "mmmm", "pt-BR")
@@ -450,7 +452,7 @@ table 'Key Measures'
 					TRUE(),
 					ISBLANK([As Of]), "sem dados",
 					ISCROSSFILTERED(dim_product), "Com um produto selecionado não há meta: as metas são por linha de produto.",
-					ISBLANK(SalesTotal), "sem dados",
+					ISBLANK(SalesTotal) && (ISBLANK(Reached) || ISBLANK(MonthSales)), "sem dados",
 					ISBLANK(Reached), Heading & ": não há meta.",
 					Gap < 0, Opening & "faltaram " & GapText & ".",
 					Gap > 0, Opening & "superou em " & GapText & ".",
@@ -486,7 +488,7 @@ table 'Key Measures'
 		displayFolder: Messages
 		lineageTag: 0ef023d2-2287-4abf-abe0-a7abd6db2028
 
-	/// How far the numbers of the selected month can be trusted
+	/// How far the selected month can be trusted: it speaks about the month, not the product. "avisos" counts findings (rows), not check codes.
 	measure 'Trust Message' =
 			VAR SelectedMonth = [Selected Month]
 			VAR LastRunFailed =
@@ -498,8 +500,24 @@ table 'Key Measures'
 						fct_quality_check[run_status] = "failed"
 					)
 				)
-			VAR SalesTotal = CALCULATE([Net Sales], REMOVEFILTERS(dim_date), dim_date[month_start] = SelectedMonth)
-			VAR CrmZero = CALCULATE([CRM and ERP Zero], REMOVEFILTERS(dim_date), dim_date[month_start] = SelectedMonth)
+			VAR SalesTotal =
+				CALCULATE(
+					[Net Sales],
+					REMOVEFILTERS(dim_date),
+					dim_date[month_start] = SelectedMonth,
+					REMOVEFILTERS(dim_sales_rep),
+					REMOVEFILTERS(dim_product_line),
+					REMOVEFILTERS(dim_product)
+				)
+			VAR CrmZero =
+				CALCULATE(
+					[CRM and ERP Zero],
+					REMOVEFILTERS(dim_date),
+					dim_date[month_start] = SelectedMonth,
+					REMOVEFILTERS(dim_sales_rep),
+					REMOVEFILTERS(dim_product_line),
+					REMOVEFILTERS(dim_product)
+				)
 			VAR Change = CALCULATE([Change After Close], REMOVEFILTERS(dim_date), dim_date[month_start] = SelectedMonth)
 			VAR State = [Month State]
 			VAR Warnings =
@@ -535,13 +553,13 @@ table 'Key Measures'
 		displayFolder: Messages
 		lineageTag: b4e46716-d617-4f9e-85ed-c45cafa1e722
 
-	/// Checks of the last run
+	/// Findings of the last run, passed or failed: it counts rows, not check codes.
 	measure 'All Checks' = CALCULATE(COUNTROWS(fct_quality_check), KEEPFILTERS(fct_quality_check[is_latest_run] = TRUE()))
 		formatString: #,0
 		displayFolder: Quality
 		lineageTag: 35f461f4-ab59-469c-a1db-24b2c8a9b550
 
-	/// Failed checks of the last run
+	/// Failed findings of the last run: it counts rows, not check codes.
 	measure 'Failed Checks' =
 			IF(
 				NOT ISBLANK([All Checks]),
