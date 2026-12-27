@@ -72,12 +72,26 @@ def stopped_at(connection, table, landing, url, output=subprocess.DEVNULL):
             holder.rollback()
 
 
+def forget_an_invoice_file(connection):
+    """Undo the load of one file, so that the next run loads it."""
+    batch_id = connection.execute(
+        "select min(batch_id) from ops.load_batch where contract = 'erp_invoice_lines' and rows_loaded > 0"
+    ).fetchone()[0]
+    for table in ("raw.erp_invoice_line", "ops.quarantine", "ops.load_batch"):
+        connection.execute(f"delete from {table} where batch_id = %s", [batch_id])
+
+
 @pytest.mark.parametrize("table", ["raw.erp_invoice_line", "reference.products"], ids=["load", "build"])
 def test_after_a_killed_run_the_next_one_publishes_the_right_numbers(published, table):
     connection, landing, url = published
     before = marts(connection)
+    if table.startswith("raw."):
+        forget_an_invoice_file(connection)  # A file that is loaded already is not written again.
 
     with stopped_at(connection, table, landing, url):
+        if table.startswith("raw."):
+            query = "select query from pg_stat_activity where datname = current_database() and wait_event = 'relation'"
+            assert connection.execute(query).fetchone()[0].startswith('insert into "raw"'), "not stopped in the load"
         second = pipeline(landing, url, AS_OF)
         assert second.returncode == 1, second.stdout + second.stderr
         assert "Another run is working" in second.stderr
