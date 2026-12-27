@@ -124,8 +124,21 @@ def test_dbt_stops_with_a_clear_message_without_the_date_of_the_run(tmp_path, ca
 def test_ci_runs_the_database_tests_of_every_folder_and_fails_on_a_skip():
     job = read_yaml(".github/workflows/ci.yml")["jobs"]["warehouse"]
 
-    assert job["name"] == "Warehouse"
+    assert job["name"] == "Warehouse (${{ matrix.group }})"
     assert job["services"]["db"]["image"] == "postgres:18.7-alpine3.24"
     assert job["services"]["db"]["ports"] == ["36435:5432"]
     assert job["env"] == {"KPI_DB_PORT": "36435", "KPI_FAIL_ON_SKIP": "1"}
-    assert job["steps"][-1]["run"] == "pytest -q -rs -m db"
+    assert job["steps"][-1]["run"] == "pytest -q -rs -m db --durations=10 ${{ matrix.arguments }}"
+
+    assert job["strategy"]["fail-fast"] is False
+    # Another matrix key would multiply the jobs and run the same tests more than once.
+    assert list(job["strategy"]["matrix"]) == ["include"]
+    entries = job["strategy"]["matrix"]["include"]
+    assert sorted(entry["group"] for entry in entries) == ["build", "others", "rows"]
+    groups = {entry["group"]: entry["arguments"].split() for entry in entries}
+    others = groups.pop("others")
+    named = [argument for arguments in groups.values() for argument in arguments]
+    assert [path for path in named if not (ROOT / path).is_file()] == [], "a group names a file that does not exist"
+    assert sorted(set(named)) == sorted(named), "a file is named twice"
+    assert others[0] == "tests", "the last group must start from the whole test folder"
+    assert sorted(others[1:]) == sorted(f"--ignore={path}" for path in named)
