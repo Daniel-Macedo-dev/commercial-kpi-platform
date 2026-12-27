@@ -3,8 +3,10 @@
 import importlib.util
 import shutil
 import subprocess
+import zipfile
 
 import pytest
+from openpyxl import Workbook
 
 from tests.powerbi import project as p
 
@@ -316,3 +318,186 @@ def test_forbidden_file_in_git(root, capsys):
 
 def test_an_empty_folder_does_not_pass(tmp_path, capsys):
     assert run(tmp_path, capsys)[0] == 1
+
+
+def add_expression(root, text):
+    p.write(root, p.EXPRESSIONS, p.read(root, p.EXPRESSIONS) + f"\n{text}\n")
+
+
+META = ' meta [IsParameterQuery=true, Type="Text", IsParameterQueryRequired=true]'
+PASSWORD_NAMES = [
+    "Password",
+    "DatabasePassword",
+    "DbPassword",
+    "db_password",
+    "'Database Password'",
+    "PasswordProd",
+    "'Password of the database'",
+    "dbPasswd",
+    "UserPwd",
+]
+
+
+@pytest.mark.parametrize("name", PASSWORD_NAMES)
+@pytest.mark.parametrize(
+    "value",
+    [
+        ' "abc123"',
+        f' "abc123"{META}',
+        '\n\t\t\t"abc123"',
+        f'\n\n\t\t\t"abc123"{META}',
+        ' ```\n\t\t\t"abc123"\n\t\t\t```',
+    ],
+    ids=["same line", "meta", "next line", "next line meta", "fenced"],
+)
+def test_password_parameter(root, capsys, name, value):
+    add_expression(root, f"expression {name} ={value}")
+    assert_fails(root, capsys, "expressions.tmdl", "password")
+
+
+@pytest.mark.parametrize(
+    "extra",
+    [
+        {"userPassword": "abc123"},
+        {"Database Password": "abc123"},
+        {"Password of the database": "abc123"},
+        {"pwdProd": "abc123"},
+        {"password": {"value": "abc123"}},
+    ],
+)
+def test_password_key_in_json(root, capsys, extra):
+    p.change_json(root, p.CARD, lambda data: data.update(extra))
+    assert_fails(root, capsys, "visual.json", "password")
+
+
+@pytest.mark.parametrize(
+    ("old", "new"),
+    [
+        ("Server, Database)", 'Server, Database, [Db_Password="abc"])'),
+        ("Server, Database)", 'Server, Database, [#"Database Password" = "abc"])'),
+        ("\tcolumn product_code\n", '\tmeasure DbPassword = "abc123"\n\n\tcolumn product_code\n'),
+    ],
+)
+def test_password_in_the_model(root, capsys, old, new):
+    p.replace(root, p.TABLE, old, new)
+    assert_fails(root, capsys, "dim_product.tmdl", "password")
+
+
+@pytest.mark.parametrize(
+    "block",
+    [
+        "\t/// Says whether the password was reset\n\tmeasure Resets = 1",
+        "\tmeasure 'Users Without Password' = COUNTROWS(dim_product)",
+        "\tmeasure PasswordAge = 1\n\t\tformatString: 0",
+        "\tcolumn password_changed_at\n\t\tdataType: dateTime\n\t\tsourceColumn: password_changed_at",
+        '\tmeasure Hint = "Forgot your password? Ask"',
+    ],
+)
+def test_a_mention_of_a_password_is_not_a_password(root, capsys, block):
+    p.add_to_table(root, block)
+    assert_passes(root, capsys)
+
+
+def test_changed_properties_written_by_desktop(root, capsys):
+    names = ("IsHidden", "FormatString", "SortByColumn", "SummarizeBy", "Name")
+    changed = "".join(f"\t\tchangedProperty = {name}\n" for name in names)
+    p.add_to_table(root, f"\tmeasure Changed = 1\n\t\tformatString: 0\n\n{changed}")
+    p.replace(root, p.TABLE, "sourceColumn: name\n", f"sourceColumn: name\n\n{changed}")
+    p.replace(root, p.TABLE, "table dim_product\n", "table dim_product\n\tchangedProperty = IsHidden\n")
+    assert_passes(root, capsys)
+
+
+WORKBOOK = "powerbi/what_if_targets.xlsx"
+
+
+def workbook(root, *values):
+    book = Workbook()
+    book.active.append(["sales_rep_code", "2026-01", *values])
+    book.save(root / WORKBOOK)
+
+
+def test_a_clean_workbook_passes(root, capsys):
+    workbook(root, 1000.5, "R16", "https://example.com/home/a")
+    assert_passes(root, capsys)
+
+
+@pytest.mark.parametrize(
+    ("value", "word"),
+    [
+        (r"C:\data\a.csv", "local path"),
+        (r"\\fileserver\share", "local path"),
+        ("/home/me/a.csv", "local path"),
+        ("Password=abc123", "password"),
+        ('DbPassword = "abc123"', "password"),
+        ("Data Source=db01;Initial Catalog=kpi", "db01"),
+    ],
+)
+def test_workbook_content(root, capsys, value, word):
+    workbook(root, value)
+    assert_fails(root, capsys, "what_if_targets.xlsx", word)
+
+
+@pytest.mark.parametrize("content", [b"not a zip", b"PK\x03\x04broken"])
+def test_broken_workbook(root, capsys, content):
+    (root / WORKBOOK).write_bytes(content)
+    assert_fails(root, capsys, "what_if_targets.xlsx", "cannot be")
+
+
+def test_binary_part_of_a_workbook_is_reported(root, capsys):
+    workbook(root)
+    with zipfile.ZipFile(root / WORKBOOK, "a") as parts:
+        parts.writestr("xl/printerSettings/printerSettings1.bin", b"\x00\x01")
+    assert_fails(root, capsys, "what_if_targets.xlsx", "printerSettings1.bin")
+
+
+@pytest.mark.parametrize("content", [b"\xff\xfe\x00\x81", b"PK\x03\x04\x00\x00"])
+def test_another_binary_file_is_reported(root, capsys, content):
+    (root / "powerbi" / "data.bin").write_bytes(content)
+    assert_fails(root, capsys, "data.bin", "cannot be checked")
+
+
+def test_entered_data(root, capsys):
+    source = (
+        'Table.FromRows(Json.Document(Binary.Decompress(Binary.FromText("i44FAA==", BinaryEncoding.Base64), '
+        "Compression.Deflate)), let _t = ((type nullable text) meta [Serialized.Text = true]) in type table [c = _t])"
+    )
+    p.replace(root, p.TABLE, "PostgreSQL.Database(Server, Database)", source)
+    assert_passes(root, capsys)
+
+
+SUBQUERY = {"Name": "sub", "Type": 2, "Expression": {"Subquery": {"Query": {"Version": 2, "From": []}}}}
+FROM_SUBQUERY = {"SourceRef": {"Source": "sub"}}
+
+
+def subquery_filter(field):
+    condition = {"In": {"Expressions": [field], "Table": FROM_SUBQUERY}}
+    query = {"Version": 2, "From": [SUBQUERY, {"Name": "d", "Entity": "dim_product", "Type": 0}]}
+    query["Where"] = [{"Condition": condition}]
+    return {"filters": [{"name": "f", "field": column_field("dim_product", "name"), "type": "TopN", "filter": query}]}
+
+
+@pytest.mark.parametrize(
+    "field",
+    [
+        {"Column": {"Expression": FROM_SUBQUERY, "Property": "ghost"}},
+        {"Measure": {"Expression": FROM_SUBQUERY, "Property": "ghost"}},
+        {"Hierarchy": {"Expression": FROM_SUBQUERY, "Hierarchy": "ghost"}},
+        {
+            "HierarchyLevel": {
+                "Expression": {"Hierarchy": {"Expression": FROM_SUBQUERY, "Hierarchy": "h"}},
+                "Level": "ghost",
+            }
+        },
+        {"Aggregation": {"Expression": {"Column": {"Expression": FROM_SUBQUERY, "Property": "ghost"}}, "Function": 0}},
+        {"Hierarchy": {"Expression": {"PropertyVariationSource": {"Expression": FROM_SUBQUERY, "Property": "ghost"}}}},
+    ],
+)
+def test_field_of_a_subquery_is_reported(root, capsys, field):
+    p.change_json(root, p.TABLE_VISUAL, lambda data: data.update(filterConfig=subquery_filter(field)))
+    assert_fails(root, capsys, "visual.json", "subquery", "ghost")
+
+
+def test_top_n_filter_passes(root, capsys):
+    field = {"Column": {"Expression": {"SourceRef": {"Source": "d"}}, "Property": "name"}}
+    p.change_json(root, p.TABLE_VISUAL, lambda data: data.update(filterConfig=subquery_filter(field)))
+    assert_passes(root, capsys)

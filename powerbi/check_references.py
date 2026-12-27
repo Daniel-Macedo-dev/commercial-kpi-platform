@@ -7,10 +7,12 @@ A form this script does not understand is reported, never skipped. Standard libr
 """
 
 import argparse
+import html
 import json
 import re
 import subprocess
 import sys
+import zipfile
 from pathlib import Path
 from urllib.parse import urlsplit
 
@@ -39,7 +41,7 @@ DAX_KEYWORDS = {
 }
 M_KEYWORDS = {"expression", "sourceExpression", "pollingExpression"}
 # "=" is followed by something that names nothing in the model.
-PLAIN_KEYWORDS = {"annotation", "extendedProperty", "linguisticMetadata"}
+PLAIN_KEYWORDS = {"annotation", "changedProperty", "extendedProperty", "linguisticMetadata"}
 
 DAX_TOKEN = re.compile(
     r"""(?P<skip>\s+|//[^\n]*|--[^\n]*|/\*.*?\*/)
@@ -86,13 +88,19 @@ M_FILE_READERS = set(
     "Csv.Document Excel.Workbook File.Contents Folder.Contents Folder.Files "
     "Json.Document Xml.Document Xml.Tables".split()
 )
+# A dotted name that is no function: "Enter data" writes it in the type of a text column.
+M_PLAIN_NAMES = {"Serialized.Text"}
 CONNECTION = re.compile(
     r"(?i)\b(?:data source|server|host|address|addr|network address)\s*=\s*([^\s;\"'][^;\"\r\n]*)"
 )
 URL = re.compile(r"\bhttps?://[^\s\"']+")
 LOCAL_PATH = re.compile(r"(?<![A-Za-z0-9_])[A-Za-z]:[\\/]|(?<![\\\w])\\\\[A-Za-z0-9][\w.$-]*|/home/|/Users/")
+PASSWORD_NAME = re.compile(r"(?i)password|passwd|pwd")
+# A name that holds such a word, with anything before or after it, and the value given to it, on this line or the
+# next. The second form is a password inside a URL.
 PASSWORD = re.compile(
-    r"(?i)(?<![a-z])(?:password|passwd|pwd)[\"']?\]?\s*[=:]\s*\S|://[^/\s\"':]+:[^/\s\"'@]+@"
+    rf"(?i)(?:{PASSWORD_NAME.pattern[4:]})(?:[\w .-]*[\"']|\w*)\]?(?:\s*=\s*(?:```\s*)?|[ \t]*:[ \t]*)(?P<value>\S)"
+    r"|://[^/\s\"':]+:[^/\s\"'@]+@"
 )
 
 
@@ -267,7 +275,8 @@ def check_m(expression, parameters, report):
             report("uses '#shared', which this check cannot vouch for")
         if not M_NAME.fullmatch(token) or (before == "[" and after == "]"):  # [a.b] is the name of a field
             continue
-        if token in M_FILE_READERS or (token.split(".")[0] in M_LIBRARY and token != "Value.NativeQuery"):
+        library = token.split(".")[0] in M_LIBRARY and token != "Value.NativeQuery"
+        if library or token in M_FILE_READERS | M_PLAIN_NAMES:
             continue
         if not SOURCE_FUNCTION.fullmatch(token) or after != "(":
             report(f"uses '{token}', which this check cannot vouch for")
@@ -364,22 +373,27 @@ def check_report_json(data, tables, report):
 
     def check_field(kind, field, aliases):
         expression = field.get("Expression")
+        name = field.get({"Hierarchy": "Hierarchy", "HierarchyLevel": "Level"}.get(kind, "Property"), "")
+        inner = {}
         if kind == "HierarchyLevel":
             inner = expression.get("Hierarchy", {}) if isinstance(expression, dict) else {}
-            entity = entity_of(inner.get("Expression"), aliases)
-            levels = tables.get(str(entity).casefold(), {}).get("hierarchy", {})
-            name = field.get("Level", "")
-            if name.casefold() not in levels.get(inner.get("Hierarchy", "").casefold(), ()):
-                report(f"uses a hierarchy level that does not exist: '{entity}.{inner.get('Hierarchy')}.{name}'")
-            return
-        if not isinstance(expression, dict) or "SourceRef" not in expression:
+            expression = inner.get("Expression")
+        elif not isinstance(expression, dict) or "SourceRef" not in expression:
             report(f"has a form of {kind} that cannot be checked: {json.dumps(expression)}")
             return
         entity = entity_of(expression, aliases)
+        if entity is False:  # the alias of a subquery, which has no table of the model
+            alias = expression["SourceRef"]["Source"]
+            report(f"uses a {kind} of a subquery, which cannot be checked: '{alias}.{name}'")
+            return
+        if kind == "HierarchyLevel":
+            levels = tables.get(str(entity).casefold(), {}).get("hierarchy", {})
+            if name.casefold() not in levels.get(inner.get("Hierarchy", "").casefold(), ()):
+                report(f"uses a hierarchy level that does not exist: '{entity}.{inner.get('Hierarchy')}.{name}'")
+            return
         if entity is None:  # an unknown alias or table, reported at the SourceRef
             return
         key = {"Column": "column", "Measure": "measure", "Hierarchy": "hierarchy", "PropertyVariationSource": "column"}
-        name = field.get("Hierarchy" if kind == "Hierarchy" else "Property", "")
         if name.casefold() not in tables.get(entity.casefold(), {}).get(key[kind], ()):
             report(f"uses a {key[kind]} that does not exist: '{entity}.{name}'")
 
@@ -465,18 +479,74 @@ def json_strings(node, key=""):
         yield key, node
 
 
+def check_passwords(text, report):
+    for match in PASSWORD.finditer(text):
+        before = text[text.rfind("\n", 0, match.start()) + 1 : match.start()]
+        # The name of a measure or column may mention a password: only a fixed text given to it is one.
+        if re.match(r"\s*(?:measure|column)\s", before) and match["value"] not in ('"', None):
+            continue
+        report(f"line {text.count(chr(10), 0, match.start()) + 1} holds a password")
+
+
+def check_connections(strings, report):
+    for key, value in strings:
+        if "connectionstring" in key.lower() or (";" in value and CONNECTION.search(value)):
+            for problem in server_problems(value):
+                report(problem)
+
+
+def check_paths(strings, report):
+    for _, value in strings:
+        if match := LOCAL_PATH.search(URL.sub("", value)):
+            report(f"holds a local path: '{match.group()}'")
+
+
+def check_workbook(path, report):
+    """A workbook is a zip of XML parts: each gets the checks of a text file."""
+    try:
+        with zipfile.ZipFile(path) as archive:
+            parts = {part: archive.read(part) for part in archive.namelist() if not part.endswith("/")}
+    except Exception as error:  # a damaged zip raises errors of many types
+        report(f"cannot be read as a workbook: {error}")
+        return
+    for part, content in parts.items():
+        if Path(part).suffix.lower() in IMAGES:
+            continue
+
+        def report_part(message, part=part):
+            report(f"part '{part}' {message}")
+
+        try:
+            if not part.lower().endswith((".xml", ".rels", ".vml")):
+                raise ValueError("not an XML part")
+            text = content.decode("utf-8-sig")
+        except ValueError:
+            report_part("cannot be checked")
+            continue
+        # Tags and contents apart, so that "&quot;" and the like are read as the characters they stand for.
+        pieces = [html.unescape(piece) for piece in re.split("[<>]", text)]
+        check_passwords("\n".join(pieces), report_part)
+        strings = [("", piece) for piece in pieces]
+        check_connections(strings, report_part)
+        check_paths(strings, report_part)
+
+
 def check_content(name, path, tables, problems):
     def report(message):
         problems.append(f"{name}: {message}")
 
+    if path.suffix.lower() == ".xlsx":
+        check_workbook(path, report)
+        return
     try:
         text = path.read_bytes().decode("utf-8-sig")
     except UnicodeDecodeError:
         report("is not UTF-8 text and cannot be checked")
         return
-    for number, line in enumerate(text.splitlines(), 1):
-        if PASSWORD.search(line):
-            report(f"line {number} holds a password")
+    if "\0" in text:
+        report("is a binary file that cannot be checked")
+        return
+    check_passwords(text, report)
 
     strings = [("", line) for line in text.splitlines()]
     if path.suffix in JSON_SUFFIXES or path.name == ".platform":
@@ -491,12 +561,10 @@ def check_content(name, path, tables, problems):
                     report("has report-level measures, which cannot be checked")
                 check_report_json(data, tables, report)
             for key, value in strings:
-                if "connectionstring" in key.lower() or (";" in value and CONNECTION.search(value)):
-                    for problem in server_problems(value):
-                        report(problem)
-    for _, value in strings:
-        if match := LOCAL_PATH.search(URL.sub("", value)):
-            report(f"holds a local path: '{match.group()}'")
+                if PASSWORD_NAME.search(key) and value.strip():
+                    report(f"holds a password under the key '{key}'")
+            check_connections(strings, report)
+    check_paths(strings, report)
 
 
 def find_problems(root):

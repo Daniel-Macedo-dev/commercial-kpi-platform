@@ -52,6 +52,11 @@ A form the script does not understand is reported as a problem, never skipped. T
 measures, visual calculations and TMDL objects with expressions it does not read. If Power BI Desktop starts
 writing one of them, the script has to learn it.
 
+A password is a value given to a name that holds `password`, `passwd` or `pwd`, such as a parameter
+`DbPassword` or a JSON key `userPassword`; a measure or column whose name only mentions one is not. A `.xlsx`
+file is opened and its XML parts get the local path, server and password checks. A damaged workbook, a part
+that is not XML or an image, and any other binary file are reported.
+
 In Power Query (M), the script accepts the standard library that reaches no data (`Table`, `List`, `Text`,
 `Date`, `Number` and the like), the file readers, and the connectors whose server it reads (`*.Database`,
 `*.DataSource`, `*.Query` and the like). Any other `Namespace.Function`, `Value.NativeQuery` and `#shared` are
