@@ -1,7 +1,7 @@
 """The simulated world: fixed data, deals and invoices."""
 
 from collections import Counter, defaultdict
-from datetime import UTC, date, datetime, time
+from datetime import UTC, date, datetime, time, timedelta
 from decimal import ROUND_HALF_UP, Decimal
 from zoneinfo import ZoneInfo
 
@@ -60,6 +60,13 @@ def test_every_discount_rate_occurs(world):
     assert rates == {0, 5, 10, 15}
 
 
+def test_share_of_items_without_discount(world):
+    discounts = [item.discount_amount for deal in world.deals for item in deal.items]
+
+    # Two of the five equally likely draws give no discount; four equally likely rates would give 25%.
+    assert sum(discount == 0 for discount in discounts) / len(discounts) == pytest.approx(0.4, abs=0.02)
+
+
 def test_closing_delay_reaches_both_ends(world):
     delays = {(local(d.closed_at).date() - local(d.created_at).date()).days for d in world.deals if d.closed_at}
 
@@ -107,7 +114,10 @@ def test_deals(world):
 def test_deals_per_week_and_outcomes(world):
     weeks = Counter(local(d.created_at).isocalendar()[:2] for d in world.deals)
     # Weeks whose deals all close in 2025 or later, and that are complete at as_of.
-    full = [count for (year, week), count in weeks.items() if (2025, 2) <= (year, week) <= (2026, 51)]
+    first, last = date.fromisocalendar(2025, 2, 1), date.fromisocalendar(2026, 51, 1)
+    mondays = [first + timedelta(weeks=number) for number in range((last - first).days // 7 + 1)]
+    # From the calendar, so that a week without any deal counts as zero.
+    full = [weeks[monday.isocalendar()[:2]] for monday in mondays]
     closed = [d for d in world.deals if d.stage != "open"]
 
     assert all(50 <= count <= 70 for count in full)

@@ -225,6 +225,30 @@ def test_f2_a_corrected_week_is_sent_again():
     assert any(len(entry["keys"]["lines"]) == 2 for entry in planted(faulted, "F2"))
 
 
+def test_f2_is_not_listed_before_the_second_version_arrives():
+    def listed(as_of):
+        entries = planted(simulate("F2", as_of), "F2")
+        return [entry["keys"]["lines"] for entry in entries if entry["keys"]["period"] == "2026-W07"]
+
+    assert listed(date(2026, 3, 15)) == []
+    (lines,) = listed(date(2026, 3, 16))
+    assert lines
+
+
+def test_f2_corrects_the_only_invoice_that_fits():
+    # With this seed, one invoice of the week is of a deal that this fault may pick.
+    simulation = simulate("F2", date(2025, 3, 17), seed=2)
+    eligible = {
+        number
+        for (number, _), row in lines_of(simulation).items()
+        if week_of(date.fromisoformat(row["invoice_date"])) == "2025-W07" and int(row["deal_ref"][1:]) % 14 == 2
+    }
+    (entry,) = planted(simulation, "F2")
+
+    assert eligible == {"001216"} and entry["keys"]["period"] == "2025-W07"
+    assert [line["invoice_number"] for line in entry["keys"]["lines"]] == ["001216"]
+
+
 def test_f3_one_line_appears_twice():
     base, faulted = simulate(), simulate("F3")
     days = [date(year, month, 8) for year in (2025, 2026) for month in (1, 5, 9)]
@@ -549,6 +573,18 @@ def test_f11_a_deal_closes_late_on_the_last_day_of_the_month():
     }
 
 
+def test_f11_is_listed_by_the_date_after_the_fault():
+    def listed(as_of):
+        return [entry["keys"]["invoice_number"] for entry in planted(simulate("F11", as_of), "F11")]
+
+    # Without the fault the invoice is delivered a week earlier.
+    old = date.fromisoformat(lines_of(simulate())["001462", 1]["invoice_date"])
+    assert delivery(old) <= date(2025, 4, 6)
+
+    assert "001462" not in listed(date(2025, 4, 6))
+    assert "001462" in listed(date(2025, 4, 7))
+
+
 def test_f12_five_kinds_of_difference_each_month():
     base, faulted = simulate(), simulate("F12")
     deals = {deal.opportunity_id: deal for deal in faulted.world.deals}
@@ -864,6 +900,28 @@ def test_a_return_alone_gives_its_month_a_no_target_report():
     assert [report["month"] for report in reports if report["code"] == "NO_TARGET"] == ["2025-03", "2025-04"]
 
 
+def test_unreadable_line_alone_makes_no_totals_row():
+    world = build_world(42, date(2025, 5, 1))
+    product_of = {line: product for product, line in world.product_lines.items()}
+    lines = tuple(
+        InvoiceLine(number, product_of[name], 5, Decimal("100.00"), Decimal("500.00"), ZERO, Decimal("90.00"))
+        for number, name in enumerate(sorted(product_of)[:2], start=1)
+    )
+    # Deal 5 is one that F5 may pick, and the invoice is in a week that F5 writes in the old format.
+    deal = replace(next(d for d in world.deals if d.stage == "won"), opportunity_id="D00005", sales_rep_code="R01")
+    invoice = Invoice("001001", date(2025, 3, 18), deal.opportunity_id, "R01", "11222333000199", lines)
+    # Without targets, only invoice and return lines make rows.
+    small = replace(world, deals=(deal,), invoices=(invoice,), targets={})
+
+    truth = build_truth(plant(small, small.deals, small.invoices, ("F5",)), ("F5",))
+
+    (unreadable,) = truth["quarantined"]
+    (readable,) = [line for line in lines if line.line_number != unreadable["line_number"]]
+    assert [(row["month"], row["sales_rep_code"], row["product_line_code"]) for row in truth["totals"]] == [
+        ("2025-03", "R01", world.product_lines[readable.product_code])
+    ]
+
+
 def test_a_month_whose_only_invoice_is_cancelled_keeps_its_totals_row():
     truth = simulate("all", date(2026, 6, 15), seed=3).truth
     rows = {(t["month"], t["sales_rep_code"], t["product_line_code"]): t for t in truth["totals"]}
@@ -878,6 +936,21 @@ def test_a_month_whose_only_invoice_is_cancelled_keeps_its_totals_row():
     row = rows["2026-05", "R23", "CLINICAL_PRODUCTS"]
     amounts = (row["gross_sales"], row["discounts"], row["taxes"], row["returns"], row["net_sales"])
     assert amounts == ("0.00",) * 5 and (row["units"], row["target"]) == (0, None)
+
+
+def test_no_target_lists_a_combination_with_only_a_cancelled_invoice():
+    simulation = simulate("all", date(2026, 6, 15), seed=3)
+    month, rep, product_line = combination = ("2026-05", "R23", "CLINICAL_PRODUCTS")
+
+    def matches(row, day):
+        of_line = simulation.world.product_lines[row["product_code"]]
+        return (row[day][:7], row["sales_rep_code"], of_line) == combination
+
+    numbers = {row["invoice_number"] for row in read_lines(simulation) if matches(row, "invoice_date")}
+    assert len(numbers) == 1 and numbers <= cancelled_numbers(simulation)
+    assert not [row for row in current_records(simulation, "returns") if matches(row, "posted_on")]
+    reports = [report for entry in planted(simulation, "F13") for report in entry["reports"]]
+    assert {"code": "NO_TARGET", "month": month, "sales_rep_code": rep, "product_line_code": product_line} in reports
 
 
 def test_february_june_and_october_each_have_a_return_without_invoice():
