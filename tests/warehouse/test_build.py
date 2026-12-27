@@ -1,10 +1,15 @@
 """``python -m pipeline.build``: dbt builds and tests the tables, and only a green build is published."""
 
+import json
 import os
 from datetime import date
+from types import SimpleNamespace
 
 import pytest
 
+from pipeline import checks
+from pipeline.__main__ import report
+from pipeline.build import read_results
 from pipeline.files import start_run
 from pipeline.schema import apply_ddl
 from tests.warehouse.helpers import (
@@ -388,6 +393,33 @@ def test_a_dbt_result_missing_for_a_test_publishes_nothing(warehouse_db, tmp_pat
     assert "unique_dim_product_product_code" in result.stderr
     assert published(warehouse_db) == before
     assert warehouse_db.execute("select to_regclass('marts_build.dim_product')").fetchone()[0] is None
+
+
+def test_a_dbt_result_that_failed_or_is_missing_is_never_reported_as_fine(warehouse_db, tmp_path, capsys):
+    def node(name, code):
+        return {"resource_type": "test", "name": name, "config": {"meta": {"check_code": code} if code else {}}}
+
+    nodes = {
+        "test.ran": node("unique_ran", "UNIQUE_KEY"),
+        "test.left_out": node("unique_left_out", "UNIQUE_KEY"),
+        "test.plain": node("not_null_plain", None),
+    }
+    results = [{"unique_id": "test.ran", "status": "pass"}, {"unique_id": "test.plain", "status": "fail"}]
+    (tmp_path / "manifest.json").write_text(json.dumps({"nodes": nodes}), encoding="utf-8")
+    (tmp_path / "run_results.json").write_text(json.dumps({"results": results}), encoding="utf-8")
+    apply_ddl(warehouse_db)
+    run_id = start_run(warehouse_db, "2026-04-27")
+
+    tests, missing = read_results(tmp_path)
+    checks.from_dbt(warehouse_db, run_id, tests)
+    uncoded = checks.uncoded_failures(tests)
+    report(SimpleNamespace(summary_file=None), None, False, "build", uncoded)
+
+    assert missing == ["unique_left_out"]
+    # One test of the code did not run, so the code does not pass.
+    assert warehouse_db.execute("select count(*) from ops.quality_check").fetchone()[0] == 0
+    assert uncoded == [{"check_code": "", "subject": "not_null_plain"}]
+    assert capsys.readouterr().out == "Run failed at step build. Failed blocking checks: not_null_plain\n"
 
 
 def environment_with_user_settings(home, flags):

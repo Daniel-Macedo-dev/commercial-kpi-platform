@@ -3,6 +3,7 @@
 import json
 import os
 import shutil
+from pathlib import Path
 
 import pytest
 
@@ -75,7 +76,12 @@ def failed_run(connection, landing, url, tmp_path, before, step):
         "select check_code from marts.fct_quality_check "
         "where is_latest_run and severity = 'block' and status = 'fail' and run_status = 'failed'"
     ).fetchall()
-    assert {code for (code,) in shown} == codes
+    assert {code for (code,) in shown} == codes - {""}
+    passing_too = (
+        "select check_code from marts.fct_quality_check "
+        "where is_latest_run and subject = 'all' and check_code = any(%s)"
+    )
+    assert connection.execute(passing_too, [list(codes)]).fetchall() == []
     return codes
 
 
@@ -146,9 +152,17 @@ def filtered(model, condition):
     return change
 
 
+def repeat_a_target_row(project):
+    path = project / "models" / "marts" / "fct_target_month.sql"
+    original = path.read_text(encoding="utf-8")
+    repeated = "select * from original union all (select * from original limit 1)"
+    path.write_text(f"with original as (\n{original}\n)\n{repeated}\n", encoding="utf-8")
+
+
 @pytest.mark.parametrize(
     "code, change",
     [
+        ("UNIQUE_KEY", repeat_a_target_row),
         ("UNIQUE_KEY", repeat_a_product_code),
         ("NET_SALES_BALANCE", filtered("fct_invoice_line", "invoice_number <> '001002'")),
         ("COMPARISON_RESIDUAL", filtered("fct_crm_erp_match", "reason_code <> 'NO_DEAL'")),
@@ -208,6 +222,109 @@ def test_dbt_settings_that_leave_tests_out_publish_nothing(case, tmp_path, flags
     assert result.returncode == 1, result.stdout + result.stderr
     assert "incomplete" in result.stderr
     assert marts(connection) == before
+
+
+def test_a_build_left_by_a_killed_run_is_dropped_by_the_next_one(case, tmp_path):
+    connection, _, url, _ = case
+    connection.execute("create schema marts_build")
+
+    result = pipeline(tmp_path / "missing", url, AS_OF)
+
+    assert result.returncode == 1
+    assert connection.execute("select to_regnamespace('marts_build')").fetchone()[0] is None
+
+
+def test_a_summary_file_in_a_missing_folder_is_refused_before_the_run(case, tmp_path):
+    connection, landing, url, before = case
+    runs = "select count(*) from ops.run"
+    runs_before = connection.execute(runs).fetchone()[0]
+
+    result = pipeline(landing, url, AS_OF, summary=tmp_path / "no" / "summary.json")
+
+    assert result.returncode == 1
+    assert "summary.json" in result.stderr
+    assert "Traceback" not in result.stderr
+    assert connection.execute(runs).fetchone()[0] == runs_before
+    assert marts(connection) == before
+
+
+def test_a_file_held_by_another_program_is_named(case, tmp_path, monkeypatch, capsys):
+    connection, landing, url, before = case
+    held, _ = first_invoice_file(landing)
+    read_bytes = Path.read_bytes
+
+    # Only Windows locks an open file, so the error that it raises is made here.
+    def refuse_the_held_file(path):
+        if path == held:
+            raise PermissionError(13, "Permission denied", str(path))
+        return read_bytes(path)
+
+    monkeypatch.setattr(Path, "read_bytes", refuse_the_held_file)
+
+    assert failed_run(connection, landing, url, tmp_path, before, "load_files") == set()
+    said = capsys.readouterr().err
+    assert held.name in said
+    assert "Traceback" not in said
+
+
+def one_run_on_an_empty_database(connection, landing, change, summary=None):
+    drop_schemas(connection)
+    with crm_server(change) as url:
+        return pipeline(landing, url, AS_OF, summary=summary)
+
+
+def findings(connection, *codes):
+    query = "select check_code, subject, status from ops.quality_check where check_code = any(%s) order by 1, 2"
+    return connection.execute(query, [list(codes)]).fetchall()
+
+
+def refuse_a_deal_and_add_a_field(path, records):
+    if path.startswith("/v1/opportunities"):
+        records[0]["items"][0]["amount"] = "abc"
+        records[1]["cost_center"] = "x"
+
+
+def refuse_an_account(path, records):
+    if path.startswith("/v1/accounts"):
+        records[0]["name"] = ""
+
+
+def test_a_record_refused_by_this_run_is_among_its_checks(published):
+    # From here on each test empties the database of the module.
+    connection, landing, _, _ = published
+
+    result = one_run_on_an_empty_database(connection, landing, refuse_a_deal_and_add_a_field)
+
+    assert result.returncode == 0, result.stdout + result.stderr
+    assert findings(connection, "QUARANTINED_ROWS", "EXTRA_COLUMN") == [
+        ("EXTRA_COLUMN", "crm_opportunities|run-1|cost_center", "fail"),
+        ("QUARANTINED_ROWS", "crm_opportunities|run-1", "fail"),
+    ]
+
+
+def test_a_crm_load_that_stops_half_way_still_lists_what_it_refused(published):
+    connection, landing, _, _ = published
+
+    def stop_at_the_deals(path, records):
+        refuse_an_account(path, records)
+        return 404 if path.startswith("/v1/opportunities") else None
+
+    result = one_run_on_an_empty_database(connection, landing, stop_at_the_deals)
+
+    assert result.returncode == 1
+    assert findings(connection, "QUARANTINED_ROWS") == [("QUARANTINED_ROWS", "crm_accounts|run-1", "fail")]
+
+
+def test_a_deal_without_its_customer_is_an_orphan(published, tmp_path):
+    connection, landing, _, _ = published
+    summary = tmp_path / "summary.json"
+
+    result = one_run_on_an_empty_database(connection, landing, refuse_an_account, summary)
+
+    assert result.returncode == 1, result.stdout + result.stderr
+    orphan = {"check_code": "ORPHAN_KEY", "subject": "not_null_fct_opportunity_customer_key"}
+    assert orphan in json.loads(summary.read_text(encoding="utf-8"))["failed_checks"]
+    assert "ORPHAN_KEY not_null_fct_opportunity_customer_key" in result.stdout.splitlines()[-1]
 
 
 def test_a_failed_first_run_leaves_no_marts_and_says_so(published, tmp_path):

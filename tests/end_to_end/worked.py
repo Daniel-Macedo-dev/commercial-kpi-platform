@@ -1,6 +1,7 @@
 """The worked example for ``python -m pipeline``: its landing folder, its CRM over HTTP and what was published."""
 
 import contextlib
+import json
 import threading
 from datetime import date
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
@@ -23,14 +24,19 @@ RAW = (
 
 
 @contextlib.contextmanager
-def crm_server():
+def crm_server(change=None):
+    """The URL of the CRM. ``change(path, records)`` may alter the records of an answer, or return another status."""
     transport = crm_transport()
 
     class Handler(BaseHTTPRequestHandler):
         def do_GET(self):
             response = transport.handle_request(httpx2.Request("GET", f"http://crm.test{self.path}"))
-            body = response.read()
-            self.send_response(response.status_code)
+            body, status = response.read(), response.status_code
+            if change and status == 200:
+                answer = json.loads(body)
+                status = change(self.path, answer["items"]) or status
+                body = json.dumps(answer).encode()
+            self.send_response(status)
             self.send_header("Content-Type", "application/json")
             self.send_header("Content-Length", str(len(body)))
             self.end_headers()

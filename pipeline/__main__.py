@@ -45,12 +45,15 @@ class Run:
         self.as_of = arguments.as_of
         self.run_id = None
         self.step = "prepare"
+        self.uncoded = []
 
     def prepare(self):
         apply_ddl(self.connection)
         locked = self.connection.execute("select pg_try_advisory_lock(hashtextextended(%s, 0))", [RUN_LOCK])
         if not locked.fetchone()[0]:
             raise Failed("Another run is working on this database.")
+        # What a killed run left half checked must not be there to publish by hand.
+        build.drop_build(self.connection)
         # With the lock, a row that is still running belongs to a process that died.
         self.connection.execute(
             "update ops.run set status = 'failed', finished_at = clock_timestamp() where status = 'running'"
@@ -68,17 +71,25 @@ class Run:
             raise Failed(f"Cannot read {error.filename or landing}: {error.strerror or error}") from None
         if not loaded.files:
             raise Failed(f"There is no file of any contract up to {self.as_of} in the landing folder {landing}")
-        if checks.after_load(self.connection, self.run_id, self.as_of, loaded):
+        self.loaded = loaded
+        # A rejected file ends the run here, before the CRM.
+        if checks.rejected_files(self.connection, self.as_of, loaded):
+            checks.after_load(self.connection, self.run_id, self.as_of, loaded)
             raise Failed("The highest version received of a file is rejected.")
 
     def load_crm(self):
-        with crm_client(self.arguments.crm_url) as client:
-            load_crm(self.connection, client, self.run_id, self.as_of)
+        # The checks come after the CRM, to list what this run refused, also when its load stops half way.
+        try:
+            with crm_client(self.arguments.crm_url) as client:
+                load_crm(self.connection, client, self.run_id, self.as_of)
+        finally:
+            checks.after_load(self.connection, self.run_id, self.as_of, self.loaded)
 
     def build(self):
         # The unit tests are about the code, not about the data of this run.
         result = build.run_build(build.WAREHOUSE, self.as_of, unit_tests=False)
         checks.from_dbt(self.connection, self.run_id, result.tests)
+        self.uncoded = checks.uncoded_failures(result.tests)
         if not result.succeeded:
             raise Failed(result.problem)
 
@@ -120,15 +131,16 @@ class Run:
         if self.run_id is None:
             return []
         try:
-            return checks.failed_blocking(self.connection, self.run_id)
+            return checks.failed_blocking(self.connection, self.run_id) + self.uncoded
         except psycopg.Error:
-            return []
+            return self.uncoded
 
 
 def report(arguments, as_of, published, step, failed_checks):
     """The summary file, when asked for, and the last line."""
     status = "published" if published else "failed"
-    named = ", ".join(f"{check['check_code']} {check['subject']}" for check in failed_checks) or "none"
+    # A failed test of no check has an empty code.
+    named = ", ".join(" ".join(filter(None, (c["check_code"], c["subject"]))) for c in failed_checks) or "none"
     if arguments.summary_file:
         summary = {
             "as_of": None if as_of is None else as_of.isoformat(),
@@ -153,6 +165,11 @@ def main(argv=None):
     parser.add_argument("--summary-file", type=Path, help="write how the run ended as JSON")
     arguments = parser.parse_args(argv)
     logging.basicConfig(level=logging.WARNING, format="%(levelname)s: %(message)s")
+    summary = arguments.summary_file
+    # Said before the run: afterwards the tables would be published and the exit code would not tell.
+    if summary and (summary.is_dir() or not summary.parent.is_dir()):
+        print(f"The summary file cannot be written to {summary}: nothing was done.", file=sys.stderr, flush=True)
+        return 1
 
     try:
         connection = db.connect(autocommit=True)

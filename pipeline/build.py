@@ -114,16 +114,17 @@ def read_results(target):
     expected = {
         unique_id: node for unique_id, node in nodes.items() if node["resource_type"] in ("seed", "model", "test")
     }
+    # A test without a result is listed too, so that its check cannot pass without it.
     tests = [
         DbtTest(
             node["name"],
             node["config"].get("meta", {}).get("check_code"),
-            by_id[unique_id]["status"],
-            by_id[unique_id].get("failures"),
-            by_id[unique_id].get("message"),
+            by_id.get(unique_id, {}).get("status", "missing"),
+            by_id.get(unique_id, {}).get("failures"),
+            by_id.get(unique_id, {}).get("message"),
         )
         for unique_id, node in expected.items()
-        if node["resource_type"] == "test" and unique_id in by_id
+        if node["resource_type"] == "test"
     ]
     return tests, sorted(node["name"] for unique_id, node in expected.items() if unique_id not in by_id)
 

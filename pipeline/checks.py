@@ -75,12 +75,19 @@ def write(connection, run_id, code, findings):
         )
 
 
-def after_load(connection, run_id, as_of, loaded):
-    """The checks on the files and batches. Return whether a rejected file stops the run."""
+def rejected_files(connection, as_of, loaded):
+    """The contracts and periods whose current file is rejected, which stops the run."""
     files = connection.execute(CURRENT_FILES, [as_of]).fetchall()
     rejected = [f"{contract}|{period}" for contract, period, _, status, *_ in files if status == "rejected"]
     if loaded.blocked and not rejected:
         rejected = sorted({f"{file.contract}|{file.period}" for file in loaded.files if file.status == "rejected"})
+    return rejected
+
+
+def after_load(connection, run_id, as_of, loaded):
+    """The checks on the files and batches."""
+    files = connection.execute(CURRENT_FILES, [as_of]).fetchall()
+    rejected = rejected_files(connection, as_of, loaded)
     found = {
         "FILE_REJECTED": [(subject, 1, None) for subject in rejected],
         "MISSING_FILE": [(subject, 1, None) for subject in missing_files(files, as_of)],
@@ -102,7 +109,6 @@ def after_load(connection, run_id, as_of, loaded):
             found["QUARANTINED_ROWS"].append((subject, quarantined, None))
     for code, findings in found.items():
         write(connection, run_id, code, findings)
-    return bool(rejected) or loaded.blocked
 
 
 def missing_files(files, as_of):
@@ -130,7 +136,7 @@ def missing_files(files, as_of):
 def from_dbt(connection, run_id, tests):
     """The checks that are dbt tests, from the ``DbtTest`` results of a build.
 
-    A code passes only when all its tests ran and passed: a skipped one says nothing.
+    A code passes only when all its tests ran and passed: a skipped or missing one says nothing.
     """
     by_code = {}
     for test in tests:
@@ -140,6 +146,15 @@ def from_dbt(connection, run_id, tests):
         failed = [(test.name, test.failures, test.message) for test in of_code if test.status in ("fail", "error")]
         if failed or all(test.status == "pass" for test in of_code):
             write(connection, run_id, code, failed)
+
+
+def uncoded_failures(tests):
+    """The failed tests of no check, which have no row: in the form of a failed check without a code."""
+    return [
+        {"check_code": "", "subject": test.name}
+        for test in tests
+        if not test.check_code and test.status in ("fail", "error")
+    ]
 
 
 def from_new_tables(connection, run_id):
