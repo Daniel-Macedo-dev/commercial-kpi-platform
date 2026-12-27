@@ -1,0 +1,19 @@
+version: 2
+
+sources:
+  - name: raw
+    description: Typed rows as received, see ddl/02_raw.sql.
+    tables:
+      - name: erp_invoice_line
+      - name: erp_cancellation
+      - name: erp_return_line
+      - name: target_cell
+      - name: crm_account
+      - name: crm_sales_rep
+      - name: crm_opportunity
+      - name: crm_territory_assignment
+
+  - name: ops
+    description: What each run did, see ddl/01_ops.sql.
+    tables:
+      - name: load_batch

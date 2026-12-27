@@ -1,54 +1,27 @@
 """``python -m pipeline.build``: dbt builds and tests the tables, and only a green build is published."""
 
-import json
 import os
-import shutil
-import subprocess
-import sys
-from pathlib import Path
 
 import pytest
 
+from pipeline.files import start_run
+from pipeline.schema import apply_ddl
+from tests.warehouse.helpers import (
+    ROOT,
+    WAREHOUSE,
+    build,
+    copy_warehouse,
+    dbt_test_statuses,
+    read_target,
+    status_of,
+)
+
 pytestmark = pytest.mark.db
-
-ROOT = Path(__file__).resolve().parents[2]
-WAREHOUSE = ROOT / "warehouse"
-
-
-def build(*arguments, cwd=ROOT, env=None):
-    return subprocess.run(
-        [sys.executable, "-m", "pipeline.build", *arguments],
-        cwd=cwd,
-        env=env,
-        capture_output=True,
-        text=True,
-        encoding="utf-8",
-        errors="replace",
-    )
-
-
-def copy_warehouse(destination):
-    """A private copy of the dbt project, so a test can change its seeds and read its run results."""
-    ignored = shutil.ignore_patterns("target", "logs", "dbt_packages", ".user.yml")
-    return Path(shutil.copytree(WAREHOUSE, destination / "warehouse", ignore=ignored))
 
 
 def repeat_a_product_code(project):
     with (project / "seeds" / "products.csv").open("a", encoding="utf-8", newline="") as seed:
         seed.write("P01,Repeated Code,PATIENT_CARE\n")
-
-
-def dbt_test_statuses(project):
-    """Status of every dbt test in the last run, by (test kind, model, column)."""
-    manifest = json.loads((project / "target" / "manifest.json").read_text(encoding="utf-8"))
-    results = json.loads((project / "target" / "run_results.json").read_text(encoding="utf-8"))
-    statuses = {}
-    for result in results["results"]:
-        node = manifest["nodes"].get(result["unique_id"])
-        if node and node["resource_type"] == "test":
-            model = node["attached_node"].split(".")[-1]
-            statuses[(node["test_metadata"]["name"], model, node["column_name"])] = result["status"]
-    return statuses
 
 
 def published(connection):
@@ -59,13 +32,6 @@ def published(connection):
         "select product_code, name, product_line_code from marts.dim_product order by 1"
     ).fetchall()
     return lines, products
-
-
-@pytest.fixture
-def warehouse_db(db_connection):
-    for schema in ("marts", "marts_old", "marts_build"):
-        db_connection.execute(f"drop schema if exists {schema} cascade")
-    return db_connection
 
 
 def test_build_publishes_the_seed_products_and_lines(warehouse_db):
@@ -105,7 +71,10 @@ def test_build_runs_the_key_and_relationship_tests(warehouse_db, tmp_path):
     result = build("--project-dir", str(project))
 
     assert result.returncode == 0, result.stdout + result.stderr
-    assert dbt_test_statuses(project) == {
+    statuses = dbt_test_statuses(project)
+    assert set(statuses.values()) == {"pass"}
+    # The intermediate views have their own tests, see test_every_intermediate_view_has_its_key_tested.
+    assert {test: status for test, status in statuses.items() if not test[1].startswith("int_")} == {
         ("unique", "dim_product_line", "product_line_code"): "pass",
         ("not_null", "dim_product_line", "product_line_code"): "pass",
         ("not_null", "dim_product_line", "name_en"): "pass",
@@ -116,6 +85,103 @@ def test_build_runs_the_key_and_relationship_tests(warehouse_db, tmp_path):
         ("not_null", "dim_product", "product_line_code"): "pass",
         ("relationships", "dim_product", "product_line_code"): "pass",
     }
+
+
+KEYS = {
+    "int_current_file": ["contract", "period"],
+    "int_invoice_line": ["invoice_number", "line_number"],
+    "int_cancellation": ["invoice_number"],
+    "int_return_line": ["return_number", "line_number"],
+    "int_target_cell": ["sales_rep_code", "product_line_code", "month_start"],
+    "int_duplicate_line": ["batch_id", "source_row"],
+    "int_crm_account": ["account_id"],
+    "int_crm_sales_rep": ["sales_rep_code"],
+    "int_crm_opportunity": ["opportunity_id"],
+    "int_crm_territory_assignment": ["account_id", "valid_from"],
+    "int_customer_account": ["account_id"],
+    "int_customer": ["customer_id"],
+    "int_customer_review": ["check_code", "subject"],
+}
+UNIT_TESTS = [
+    "current_file_version",
+    "current_file_version_rejected",
+    "equal_invoice_lines_count_once",
+    "equal_cancellations_count_once",
+    "equal_return_lines_count_once",
+    "equal_workbook_lines_count_once",
+    "removed_copies_are_listed",
+    "latest_crm_version",
+    "latest_crm_version_of_each_start_date",
+    "customers_by_tax_id",
+    "customers_by_tax_id_accounts",
+    "customers_by_tax_id_review",
+]
+
+
+def test_every_intermediate_view_has_its_key_tested(warehouse_db, tmp_path):
+    project = copy_warehouse(tmp_path)
+
+    result = build("--project-dir", str(project))
+
+    assert result.returncode == 0, result.stdout + result.stderr
+    nodes = read_target(project, "manifest.json")["nodes"].values()
+    views = {node["name"] for node in nodes if node["resource_type"] == "model" and node["name"].startswith("int_")}
+    assert views == set(KEYS)
+    unique_keys = {
+        node["attached_node"].split(".")[-1]: node["test_metadata"]["kwargs"].get("columns") or [node["column_name"]]
+        for node in nodes
+        if node["resource_type"] == "test"
+        and node.get("test_metadata", {}).get("name") in ("unique", "unique_combination")
+        and node["attached_node"].split(".")[-1] in views
+    }
+    assert unique_keys == KEYS
+    statuses = dbt_test_statuses(project)
+    for view, columns in KEYS.items():
+        for column in columns:
+            assert statuses[("not_null", view, column)] == "pass"
+    assert {name: status_of(project, name) for name in UNIT_TESTS} == dict.fromkeys(UNIT_TESTS, "pass")
+
+
+def today_in_sao_paulo(connection):
+    return connection.execute("select (now() at time zone 'America/Sao_Paulo')::date::text").fetchone()[0]
+
+
+def date_given_to_dbt(project):
+    return read_target(project, "run_results.json")["args"]["vars"]["as_of"]
+
+
+def test_an_empty_database_is_built_as_of_today_in_sao_paulo(warehouse_db, tmp_path):
+    project = copy_warehouse(tmp_path)
+    before = today_in_sao_paulo(warehouse_db)
+
+    result = build("--project-dir", str(project))
+
+    assert result.returncode == 0, result.stdout + result.stderr
+    assert len(published(warehouse_db)[1]) == 20
+    assert date_given_to_dbt(project) in (before, today_in_sao_paulo(warehouse_db))
+
+
+def test_the_default_date_is_that_of_the_latest_erp_delivery(warehouse_db, tmp_path):
+    apply_ddl(warehouse_db)
+    run_id = start_run(warehouse_db, "2026-04-27")
+    for contract, received_on in [
+        ("erp_returns", "2026-03-16"),
+        ("erp_invoice_lines", "2026-03-09"),
+        ("targets", "2026-05-01"),
+        ("crm_accounts", "2026-05-02"),
+    ]:
+        warehouse_db.execute(
+            "insert into ops.load_batch (run_id, contract, period, file_version, sha256, file_name, received_on, "
+            "status, rows_read, rows_loaded, rows_quarantined) "
+            "values (%s, %s, '1', 1, 'x', 'x', %s, 'loaded', 0, 0, 0)",
+            [run_id, contract, received_on],
+        )
+    project = copy_warehouse(tmp_path)
+
+    result = build("--project-dir", str(project))
+
+    assert result.returncode == 0, result.stdout + result.stderr
+    assert date_given_to_dbt(project) == "2026-03-16"
 
 
 def test_publishing_twice_gives_the_same_rows(warehouse_db):

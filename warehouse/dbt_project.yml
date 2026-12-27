@@ -9,6 +9,7 @@ flags:
 model-paths: ["models"]
 seed-paths: ["seeds"]
 macro-paths: ["macros"]
+test-paths: ["tests"]
 clean-targets: ["target", "logs"]
 
 # Schema names are used as written, see macros/generate_schema_name.sql.
