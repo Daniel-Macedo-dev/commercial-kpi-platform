@@ -11,5 +11,8 @@ powerbi/check.py text eol=lf
 powerbi/check_references.py text eol=lf
 powerbi/model_rules.json text eol=lf
 
+# Shell scripts run on Linux, so they keep LF everywhere
+*.sh text eol=lf
+
 # Third-party file of the public page, kept byte for byte
 public_page/static/bootstrap.min.css binary
