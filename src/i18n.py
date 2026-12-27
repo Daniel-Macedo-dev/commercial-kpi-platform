@@ -108,6 +108,7 @@ _T: dict[str, dict[str, str]] = {
             "Showing the built-in **fictional sample dataset**.  \n"
             "To analyse your own file, select **Excel upload** above."
         ),
+        "sample_note": "This is the built-in sample: its data is fictitious.",
         "kept_file": "Using your file: **{name}**",
         "remove_file": "Remove file",
         # ── Warehouse ─────────────────────────────────────────────────────────
@@ -272,6 +273,7 @@ _T: dict[str, dict[str, str]] = {
             "Mostrando o **conjunto de dados fictício** padrão.  \n"
             "Para analisar seu próprio arquivo, selecione **Arquivo Excel** acima."
         ),
+        "sample_note": "Este é o exemplo incluído no app: os dados são fictícios.",
         "kept_file": "Usando seu arquivo: **{name}**",
         "remove_file": "Remover arquivo",
         # ── Warehouse ─────────────────────────────────────────────────────────

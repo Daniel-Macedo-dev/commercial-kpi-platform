@@ -635,6 +635,9 @@ def render_upload_screen(lang: str, *, sample_only: bool = False) -> None:
         st.sidebar.info(t(lang, "sample_only"))
     else:
         uploaded = _sidebar_upload(lang)
+    if uploaded is None:
+        # In the main area: the sidebar, which also says it, is closed on a phone.
+        st.caption(t(lang, "sample_note"))
 
     try:
         df, quality = load_data(uploaded)

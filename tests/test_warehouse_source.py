@@ -217,6 +217,36 @@ def test_kept_file_can_be_removed_after_the_source_changed() -> None:
     assert _metrics(app)["Total Revenue"] == "R$ 17,674,671"
 
 
+def _sample_notes(app: AppTest, lang: str) -> tuple[int, int]:
+    """How often the note on the sample is on the screen: in the main area, and anywhere."""
+    note = t(lang, "sample_note")
+    main, anywhere = ([caption.value for caption in area.caption].count(note) for area in (app.main, app))
+    return main, anywhere
+
+
+@pytest.mark.parametrize("lang,stem", [("en", "fictitious"), ("pt", "fictíci")])
+def test_the_sample_without_a_database_says_that_its_data_is_fictitious(lang: str, stem: str) -> None:
+    app = _app(lang)
+
+    assert not app.exception
+    assert stem in t(lang, "sample_note").lower()
+    assert _sample_notes(app, lang) == (1, 1)
+
+
+@pytest.mark.parametrize("lang", ["en", "pt"])
+def test_the_note_on_the_sample_is_not_there_with_a_file_of_the_user(lang: str) -> None:
+    app = _app(lang)
+    app.sidebar.radio(key="source_selector").set_value("upload").run()
+    assert _sample_notes(app, lang) == (1, 1)
+
+    app.sidebar.file_uploader(key="excel_upload").set_value(("mine.xlsx", _workbook(), "application/xlsx")).run()
+    assert not app.exception
+    assert _sample_notes(app, lang) == (0, 0)
+
+    app.sidebar.file_uploader(key="excel_upload").set_value(None).run()
+    assert _sample_notes(app, lang) == (1, 1)
+
+
 # ── A database without published tables ───────────────────────────────────────
 # Keep these before the tests of the worked example, which share one build of the module.
 
