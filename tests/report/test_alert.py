@@ -112,7 +112,7 @@ class Repository:
     def state(self):
         return json.loads(self.state_file.read_text(encoding="utf-8"))
 
-    def run(self, result, *, as_of="2026-04-27", failure_text="", fail="", unset=()):
+    def run(self, result, *, as_of="2026-04-27", failure_text="", fail="", unset=(), run_url=RUN_URL):
         env = {
             name: value
             for name, value in os.environ.items()
@@ -122,7 +122,7 @@ class Repository:
             "RUN_RESULT": result,
             "AS_OF": as_of,
             "FAILURE_TEXT": failure_text,
-            "RUN_URL": RUN_URL,
+            "RUN_URL": run_url,
             "GH_TOKEN": "bogus",
             "GH_REPO": "example/repository",
             "GH_CONFIG_DIR": str(self.folder / "gh-config"),
@@ -287,6 +287,16 @@ def test_a_good_run_without_its_link_still_closes_the_issue(repository):
     state = succeed(repository, "success", unset=("RUN_URL",))
 
     assert state["issues"][0]["state"] == "closed"
+
+
+def test_an_empty_link_leaves_the_run_line_out(repository):
+    succeed(repository, "failure", failure_text=FAILURE_TEXT, run_url="")
+    succeed(repository, "failure", failure_text=FAILURE_TEXT, run_url="")
+
+    [issue] = succeed(repository, "success", run_url="")["issues"]
+
+    for text in (issue["body"], *issue["comments"]):
+        assert "Run:" not in text
 
 
 def test_a_value_never_becomes_part_of_a_command(repository):
