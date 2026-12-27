@@ -1,5 +1,6 @@
 -- For each current file: rows read = rows loaded + rows in quarantine, and rows loaded = lines in the model +
 -- identical copies removed. The files that fail are written to the output, because dbt only shows their number.
+{{ config(meta={'check_code': 'ROW_BALANCE'}) }}
 
 {% set unbalanced_files %}
 with source_lines as (

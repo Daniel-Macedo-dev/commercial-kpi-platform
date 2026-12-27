@@ -1,4 +1,6 @@
 -- In every month the rows of the comparison add up to the CRM won amount minus the invoiced amount.
+{{ config(meta={'check_code': 'COMPARISON_RESIDUAL'}) }}
+
 with comparison as (
     select
         month_start,
