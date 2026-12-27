@@ -343,7 +343,7 @@ def test_the_cards_of_trust_say_which_counts_are_of_the_last_run():
         ("Quarantined Rows", "Linhas em quarentena na última execução", []),
         (
             "Files With Warning",
-            "Arquivos faltando ou substituídos na última execução",
+            "Arquivos com aviso na última execução",
             [("Missing Files", "Faltando"), ("Replaced Files", "Substituídos")],
         ),
     ]
