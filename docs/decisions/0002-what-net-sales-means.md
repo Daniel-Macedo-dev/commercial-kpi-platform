@@ -16,7 +16,7 @@ amount or what is left after taxes and returns. Which one does the platform repo
 Chosen option: "Net sales", with cancelled invoices left out. In the fictitious example, March 2026 is
 3,700.00 − 170.00 − 635.40 − 237.80 = **2,656.80**.
 
-The order of the deductions follows the Brazilian definition of net revenue
+The deductions follow the Brazilian definition of net revenue
 ([Decree-Law 1,598/1977, art. 12, §1](https://www.planalto.gov.br/ccivil_03/decreto-lei/del1598.htm)).
 Net sales is a management figure, not an accounting statement.
 

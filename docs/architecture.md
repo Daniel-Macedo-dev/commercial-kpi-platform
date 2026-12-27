@@ -3,8 +3,8 @@
 All data is fictitious.
 
 ```mermaid
-%%{init: {"flowchart": {"rankSpacing": 22, "nodeSpacing": 20, "padding": 8}}}%%
-flowchart LR
+%%{init: {"flowchart": {"rankSpacing": 30, "nodeSpacing": 16, "padding": 8}}}%%
+flowchart TB
     sim[Simulator]
     sim --> api[CRM API]
     sim --> erp[ERP files]
@@ -35,7 +35,8 @@ flowchart LR
    [warehouse](warehouse.md) page describes the tables.
 4. If every blocking [check](warehouse.md#checks) passes, a swap turns `marts_build` into `marts` in one transaction.
 5. If a check fails, the published `marts` stay as they were.
-6. Readers use `marts`: the dashboard, the Excel report, the public page and [Power BI](power-bi.md).
+6. Readers use `marts`: the dashboard, the Excel report, the public page and [Power BI](power-bi.md). The dashboard and the
+   public page also read the list of runs in `ops`.
 7. The truth file holds the right answers. The tests and the fault table of the public page read it. The pipeline
    never reads it.
 

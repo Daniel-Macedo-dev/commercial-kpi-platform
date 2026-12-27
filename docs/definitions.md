@@ -2,11 +2,9 @@
 
 **All data here is fictitious.** The company, its customers, its sales representatives and its amounts are invented.
 
-**Net sales is a management figure, not an accounting statement.** It follows the order of the Brazilian definition
+**Net sales is a management figure, not an accounting statement.** It takes off the deductions of the Brazilian definition
 of net revenue (returns and cancelled sales, unconditional discounts, taxes) in
 [Decree-Law 1,598/1977, art. 12](https://www.planalto.gov.br/ccivil_03/decreto-lei/del1598.htm).
-
-These documents define how the platform must behave; much of it is not built yet.
 
 ## The question
 
