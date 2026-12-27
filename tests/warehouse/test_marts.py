@@ -124,6 +124,20 @@ COLUMNS = {
         "difference_amount": MONEY,
         "is_explained": "boolean",
     },
+    "fct_quality_check": {
+        "run_id": "bigint",
+        "check_code": "text",
+        "subject": "text",
+        "severity": "text",
+        "expected": "numeric(None,None)",
+        "found": "numeric(None,None)",
+        "status": "text",
+        "detail": "text",
+        "run_status": "text",
+        "as_of": "date",
+        "started_at": "timestamp with time zone",
+        "is_latest_run": "boolean",
+    },
 }
 
 
