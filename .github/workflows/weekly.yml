@@ -1,6 +1,6 @@
 name: Weekly run
 
-# Every Monday: the whole pipeline on an empty database, then the Excel report. See docs/weekly-run.md.
+# Every Monday: the whole pipeline on an empty database, then the site with the Excel report. See docs/weekly-run.md.
 on:
   schedule:
     - cron: "0 9 * * 1" # 09:00 UTC, 06:00 in São Paulo
@@ -94,14 +94,36 @@ jobs:
       - id: build-the-report
         name: Build the report
         run: |
-          python -m report --output site
-      - id: upload-the-report
-        name: Upload the report
+          python -m report --output "$RUNNER_TEMP/report"
+      - id: build-the-data-catalogue
+        name: Build the data catalogue
+        env:
+          AS_OF: ${{ steps.choose-the-date.outputs.as_of }}
+        # The pipeline renamed the built schema to marts, so a copy of the dbt project has to say marts too.
+        run: |
+          project="$RUNNER_TEMP/warehouse"
+          cp -r warehouse "$project"
+          sed -i 's/+schema: marts_build$/+schema: marts/' "$project/dbt_project.yml"
+          dbt docs generate --static --project-dir "$project" --profiles-dir "$project" --vars "{\"as_of\": \"$AS_OF\"}"
+          # An empty catalogue never goes out.
+          jq -e 'any(.nodes[]; .metadata.schema == "marts" and (.columns | length) > 0)' "$project/target/catalog.json"
+      - id: build-the-site
+        name: Build the site
+        run: |
+          python -m public_page --truth simulation/truth/truth.json --output site \
+              --report "$RUNNER_TEMP"/report/*.xlsx --catalogue "$RUNNER_TEMP/warehouse/target/static_index.html"
+      - id: upload-the-site
+        name: Upload the site
         uses: actions/upload-artifact@v7
         with:
-          name: weekly-report
+          name: weekly-site
           path: site/
           if-no-files-found: error
+      - id: pack-the-site-for-pages
+        name: Pack the site for Pages
+        uses: actions/upload-pages-artifact@v5
+        with:
+          path: site
       - id: result
         name: Say how the run ended
         if: always()
@@ -126,9 +148,27 @@ jobs:
               echo "$delimiter"
           } >> "$GITHUB_OUTPUT"
 
+  # Off until GitHub Pages is turned on and the variable PUBLISH_SITE is `true`; see docs/weekly-run.md.
+  publish:
+    name: Put the site online
+    needs: run
+    if: needs.run.result == 'success' && vars.PUBLISH_SITE == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - uses: actions/configure-pages@v6
+      - id: deploy
+        uses: actions/deploy-pages@v5
+
   alert:
     name: Issue about the run
-    needs: run
+    needs: [run, publish]
     if: always()
     runs-on: ubuntu-latest
     timeout-minutes: 5
@@ -140,6 +180,7 @@ jobs:
       - name: Open, comment or close the Issue
         env:
           RUN_RESULT: ${{ needs.run.result }}
+          PUBLISH_RESULT: ${{ needs.publish.result }}
           AS_OF: ${{ needs.run.outputs.as_of }}
           FAILURE_TEXT: ${{ needs.run.outputs.failure_text }}
           RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}

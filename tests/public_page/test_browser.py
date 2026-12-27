@@ -2,8 +2,9 @@
 
 import pytest
 
+from public_page.downloads import find_downloads
 from public_page.render import REPOSITORY, render
-from tests.public_page.sample import sample_data
+from tests.public_page.sample import download_files, sample_data
 
 PAGES = {"pt": ("index.html", "en/index.html"), "en": ("en/index.html", "index.html")}
 FOCUSABLE = "a[href], [tabindex='0']"
@@ -19,7 +20,7 @@ FOCUSED = f"""() => {{
 @pytest.fixture(scope="module")
 def site(tmp_path_factory):
     folder = tmp_path_factory.mktemp("site")
-    render(sample_data(), folder)
+    render(sample_data(), folder, find_downloads(*download_files(tmp_path_factory.mktemp("sources"))))
     return folder
 
 
@@ -43,6 +44,8 @@ def test_a_narrow_screen_does_not_scroll_sideways(page, site, lang):
     open_page(page, site, PAGES[lang][0])
 
     assert page.evaluate("document.documentElement.scrollWidth") <= 390
+    # The pictures are wider than the screen, so they were loaded and then fitted to it.
+    assert page.locator("img").evaluate_all("all => all.map(e => e.naturalWidth > 390 && e.width <= 390)") == [True] * 3
     assert page.evaluate("document.styleSheets.length") == 2
     assert all(url.startswith("file:") for url in requests)
 
@@ -51,9 +54,10 @@ def test_a_narrow_screen_does_not_scroll_sideways(page, site, lang):
 def test_tab_reaches_every_link_and_table_with_visible_focus(page, site, lang):
     open_page(page, site, PAGES[lang][0])
 
-    # The language link, the two tables and the repository link.
-    assert page.locator(FOCUSABLE).evaluate_all("all => all.map(e => e.tagName)") == ["A", "DIV", "DIV", "A"]
-    tab_to(page, 3)
+    # The language link, the two tables, the three downloads and the repository link.
+    tags = page.locator(FOCUSABLE).evaluate_all("all => all.map(e => e.tagName)")
+    assert tags == ["A", "DIV", "DIV", "A", "A", "A", "A"]
+    tab_to(page, 6)
 
 
 @pytest.mark.parametrize("lang", PAGES)
@@ -72,7 +76,7 @@ def test_enter_on_the_repository_link_opens_it(page, site, lang):
     page.context.route("https://github.com/**", lambda route: route.fulfill(body="stopped here"))
     open_page(page, site, PAGES[lang][0])
 
-    tab_to(page, 3)
+    tab_to(page, 6)
     page.keyboard.press("Enter")
 
     page.wait_for_url(REPOSITORY)
