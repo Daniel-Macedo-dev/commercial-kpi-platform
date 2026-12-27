@@ -47,8 +47,14 @@ def add_to_table(root: Path, block: str) -> None:
 
 
 def add_relationship(root: Path, from_column: str, to_column: str) -> None:
-    text = f"relationship planted\n\tfromColumn: {from_column}\n\ttoColumn: {to_column}\n"
-    write(root, f"{MODEL}/relationships.tmdl", text)
+    append_relationships(root, f"relationship planted\n\tfromColumn: {from_column}\n\ttoColumn: {to_column}\n")
+
+
+def append_relationships(root: Path, block: str) -> None:
+    """Adds relationships after those of the project, which stay."""
+    name = f"{MODEL}/relationships.tmdl"
+    present = read(root, name) + "\n" if (root / name).exists() else ""
+    write(root, name, present + block)
 
 
 def add_page(root: Path, folder: str, display_name: str) -> None:
