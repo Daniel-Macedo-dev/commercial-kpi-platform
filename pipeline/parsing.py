@@ -28,6 +28,11 @@ AMBIGUOUS = re.compile(r"(?:R\$ *)?[0-9]+[.,][0-9]{3}")
 ISO_DATE = re.compile(r"[0-9]{4}-[0-9]{2}-[0-9]{2}")
 UTC_TIMESTAMP = re.compile(r"[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}Z")
 TAX_ID = re.compile(r"[A-Za-z0-9]{14}")
+# JSON can write these characters, but PostgreSQL has no place for them: NUL and halves of a surrogate pair.
+UNSTORABLE = re.compile("[\0\ud800-\udfff]")
+
+# The reason for a JSON value of the wrong type; the other column types give BAD_CODE.
+WRONG_JSON_TYPE = {"integer": BAD_NUMBER, "money": BAD_NUMBER, "date": BAD_DATE, "timestamp": BAD_DATE}
 
 
 class Refused(ValueError):
@@ -47,6 +52,18 @@ def as_text(value):
     if isinstance(value, float):
         return format(Decimal(repr(value)), "f")
     return str(value)
+
+
+def json_text(column, value):
+    """The text of a JSON value whose own type fits the column; any other is refused, never converted."""
+    if value is None:
+        return None
+    if column.type == "integer":
+        if type(value) is int:  # A boolean is also an int for isinstance.
+            return str(value)
+    elif isinstance(value, str) and not UNSTORABLE.search(value):
+        return value
+    raise Refused(WRONG_JSON_TYPE.get(column.type, BAD_CODE))
 
 
 def plain_spaces(text):
@@ -111,7 +128,7 @@ def parse_tax_id(text):
     return characters.upper()
 
 
-def parse_list(column, items):
+def parse_list(column, items, from_json=False):
     """The items of a deal as a list of dictionaries; the first bad item gives the reason."""
     if items is None or items == []:
         raise Refused(MISSING_VALUE)
@@ -121,7 +138,7 @@ def parse_list(column, items):
     for item in items:
         if not isinstance(item, dict):
             raise Refused(ROW_RULE)
-        parsed.append({part.name: parse_value(part, item.get(part.name)) for part in column.items})
+        parsed.append({part.name: parse_value(part, item.get(part.name), from_json) for part in column.items})
     if len(parsed) < column.min_items:
         raise Refused(MISSING_VALUE)
     keys = {tuple(item[name] for name in column.unique_by) for item in parsed}
@@ -141,11 +158,14 @@ PARSERS = {
 TYPES = {*PARSERS, "list"}
 
 
-def parse_value(column, received):
-    """The typed value, ``None`` for an empty optional one; raises ``Refused``."""
+def parse_value(column, received, from_json=False):
+    """The typed value, ``None`` for an empty optional one; raises ``Refused``.
+
+    A value ``from_json`` must also have the JSON type of its column: whole numbers for integers, text for the others.
+    """
     if column.type == "list":
-        return parse_list(column, received)
-    text = as_text(received)
+        return parse_list(column, received, from_json)
+    text = json_text(column, received) if from_json else as_text(received)
     if is_empty(text):
         if column.nullable:
             return None
@@ -160,7 +180,7 @@ def parse_value(column, received):
     return value
 
 
-def parse_row(columns, row_rules, received):
+def parse_row(columns, row_rules, received, from_json=False):
     """``(row, [])`` for a good row, ``(None, errors)`` for a bad one.
 
     Errors follow the order of the columns. The row rules need every value, so they run only when all are good.
@@ -168,7 +188,7 @@ def parse_row(columns, row_rules, received):
     row, errors = {}, []
     for column in columns:
         try:
-            row[column.name] = parse_value(column, received.get(column.name))
+            row[column.name] = parse_value(column, received.get(column.name), from_json)
         except Refused as refused:
             errors.append({"reason_code": refused.reason, "column_name": column.name})
     if not errors:
