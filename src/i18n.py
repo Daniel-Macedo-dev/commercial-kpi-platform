@@ -6,10 +6,7 @@ _T: dict[str, dict[str, str]] = {
     "en": {
         # ── Page ──────────────────────────────────────────────────────────────
         "page_title": "Commercial KPI Dashboard",
-        "subtitle": (
-            "An interactive portfolio dashboard for commercial analytics. "
-            "**All data is entirely fictional** and for demonstration purposes only."
-        ),
+        "subtitle": "An interactive portfolio dashboard for commercial analytics.",
         # ── Sidebar ───────────────────────────────────────────────────────────
         "language_label": "Language / Idioma",
         "data_source": "Data Source",
@@ -129,7 +126,12 @@ _T: dict[str, dict[str, str]] = {
         "wh_closed": "closed",
         "wh_open": "open",
         "wh_run_failed": "The last run failed on {failed_on}; these are the numbers of {as_of}.",
-        "wh_failed_checks": "Failed checks of the last run: {n} ({names}). Details at the end of the page.",
+        "wh_blocking_failures": "Blocking failures in the last run: {n} ({names}). Details at the end of the page.",
+        "wh_warnings": (
+            "Warnings in the last run: {n} ({names}). None of them stops publication. Details at the end of the page."
+        ),
+        "wh_result_failure": "Failure",
+        "wh_result_warning": "Warning",
         "wh_select_month": "No month is selected. Select at least one month in the sidebar.",
         "wh_no_data": "no data",
         "wh_not_apply": "does not apply",
@@ -168,10 +170,7 @@ _T: dict[str, dict[str, str]] = {
     "pt": {
         # ── Page ──────────────────────────────────────────────────────────────
         "page_title": "Dashboard de KPIs Comerciais",
-        "subtitle": (
-            "Dashboard interativo de análise comercial para portfólio. "
-            "**Todos os dados são fictícios** e apenas para fins de demonstração."
-        ),
+        "subtitle": "Dashboard interativo de análise comercial para portfólio.",
         # ── Sidebar ───────────────────────────────────────────────────────────
         "language_label": "Language / Idioma",
         "data_source": "Fonte de Dados",
@@ -292,7 +291,14 @@ _T: dict[str, dict[str, str]] = {
         "wh_closed": "fechado",
         "wh_open": "aberto",
         "wh_run_failed": "A última execução falhou em {failed_on}; estes são os números de {as_of}.",
-        "wh_failed_checks": "Verificações com falha na última execução: {n} ({names}). Detalhes no fim da página.",
+        "wh_blocking_failures": (
+            "Falhas que bloqueiam a publicação na última execução: {n} ({names}). Detalhes no fim da página."
+        ),
+        "wh_warnings": (
+            "Avisos na última execução: {n} ({names}). Nenhum deles impede a publicação. Detalhes no fim da página."
+        ),
+        "wh_result_failure": "Falha",
+        "wh_result_warning": "Aviso",
         "wh_select_month": "Nenhum mês selecionado. Selecione pelo menos um mês na barra lateral.",
         "wh_no_data": "sem dados",
         "wh_not_apply": "não se aplica",

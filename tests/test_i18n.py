@@ -51,6 +51,12 @@ def test_every_key_exists_in_both_languages(texts: dict) -> None:
     assert set(texts["en"]) == set(texts["pt"])
 
 
+@pytest.mark.parametrize("lang,stem", [("en", "fiction"), ("pt", "fictíci")])
+def test_subtitle_leaves_the_fictitious_note_to_the_status_line(lang: str, stem: str) -> None:
+    assert stem not in t(lang, "subtitle").lower()
+    assert t(lang, "subtitle").endswith(".")
+
+
 # ── Number formats ────────────────────────────────────────────────────────────
 
 @pytest.mark.parametrize("value,en,pt", [
