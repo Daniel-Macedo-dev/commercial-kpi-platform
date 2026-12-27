@@ -5,6 +5,9 @@ import json
 import os
 import re
 
+import pytest
+
+from pipeline import labels
 from tests.powerbi import project as p
 
 spec = importlib.util.spec_from_file_location("check_references", p.REPOSITORY / "powerbi" / "check_references.py")
@@ -39,6 +42,9 @@ COLUMNS = {
                             net_sales_now=DEC, change_after_close=DEC),
     "fct_quality_check": dict(run_id=INT, check_code=STR, subject=STR, severity=STR, expected=DEC, found=DEC,
                               status=STR, detail=STR, run_status=STR, as_of=DAY, started_at=DAY, is_latest_run=BOOL),
+    "dim_reason": dict(reason_code=STR, reason_pt=STR),
+    "dim_check": dict(check_code=STR, check_pt=STR),
+    "what_if_target": dict(month_start=DAY, sales_rep_code=STR, product_line_code=STR, target_amount=DEC),
 }
 OTHER_TABLES = {"Chart Month": dict(month_start=DAY, month_label=STR), "Key Measures": dict(placeholder=STR)}
 
@@ -60,6 +66,11 @@ RELATIONSHIPS = {
     ("fct_invoice_line.product_line_code", "dim_product_line.product_line_code"),
     ("fct_return_line.product_line_code", "dim_product_line.product_line_code"),
     ("fct_target_month.product_line_code", "dim_product_line.product_line_code"),
+    ("fct_crm_erp_match.reason_code", "dim_reason.reason_code"),
+    ("fct_quality_check.check_code", "dim_check.check_code"),
+    ("what_if_target.month_start", "dim_date.date_day"),
+    ("what_if_target.sales_rep_code", "dim_sales_rep.sales_rep_code"),
+    ("what_if_target.product_line_code", "dim_product_line.product_line_code"),
 }
 
 MEASURES = [
@@ -68,7 +79,9 @@ MEASURES = [
     "Average Order Value", "Average Price per Unit", "Deals Won", "Deals Lost", "Win Rate", "CRM Won Amount",
     "CRM Minus ERP", "Explained Difference", "Unexplained Difference", "Year to Date", "Same Month Last Year",
     "Growth %", "Net Sales at Close", "Change After Close", "As Of", "Chart Net Sales With Target",
-    "Chart Net Sales Without Target", "Chart Target",
+    "Chart Net Sales Without Target", "Chart Target", "Selected Month", "Month State", "Rep Status", "Closing Text",
+    "Result Message", "CRM Message", "Trust Message", "All Checks", "Failed Checks", "Quarantined Rows",
+    "Missing Files", "Replaced Files", "What-if Target", "What-if Achievement",
 ]  # fmt: skip
 
 
@@ -149,6 +162,23 @@ def test_each_measure_exists_once_with_format_description_and_folder():
     ((table, written, _),) = found["products"]
     assert table == "dim_product"
     assert written.get("formatString")
+
+
+@pytest.mark.parametrize(("table", "names"), [("dim_reason", labels.REASONS), ("dim_check", labels.CHECKS)])
+def test_typed_tables_hold_the_words_of_pipeline_labels(table, names):
+    text = (SEMANTIC_MODEL / "definition" / "tables" / f"{table}.tmdl").read_text(encoding="utf-8-sig")
+    rows = re.findall(r'\{"([A-Z_]+)", "([^"]+)"\}', text)
+    assert rows == [(code, name["pt"]) for code, name in names.items()]
+
+
+def test_official_measures_never_read_the_what_if_targets():
+    (measures_table,) = [table for table in nodes("table") if table.name == "Key Measures"]
+    reading = {
+        node.name
+        for node in measures_table.children
+        if node.keyword == "measure" and re.search(r"what_if_target|\[What-if", node.expression)
+    }
+    assert reading == {"What-if Target", "What-if Achievement"}
 
 
 def test_desktop_does_not_add_relationships():

@@ -1,0 +1,109 @@
+/// Targets of the what-if workbook; empty while the parameter WhatIfWorkbook is empty
+table what_if_target
+
+	column month_start
+		dataType: dateTime
+		isHidden
+		formatString: dd/mm/yyyy
+		summarizeBy: none
+		sourceColumn: month_start
+
+	column sales_rep_code
+		dataType: string
+		isHidden
+		summarizeBy: none
+		sourceColumn: sales_rep_code
+
+	column product_line_code
+		dataType: string
+		isHidden
+		summarizeBy: none
+		sourceColumn: product_line_code
+
+	column target_amount
+		dataType: decimal
+		isHidden
+		summarizeBy: none
+		sourceColumn: target_amount
+
+	partition what_if_target = m
+		mode: import
+		source =
+				let
+					Columns = type table [month_start = date, sales_rep_code = text, product_line_code = text, target_amount = Currency.Type],
+					Fail = (message as text) => error Error.Record("What-if workbook", "What-if workbook: " & message),
+					Load = () =>
+						let
+							Warehouse = PostgreSQL.Database(Server, Database),
+							Reps = List.Buffer(Warehouse{[Schema = "marts", Item = "dim_sales_rep"]}[Data][sales_rep_code]),
+							ProductLines = List.Buffer(Warehouse{[Schema = "marts", Item = "dim_product_line"]}[Data][product_line_code]),
+							Book = Excel.Workbook(File.Contents(WhatIfWorkbook), null, true),
+							Sheets = Table.SelectRows(Book, each [Item] = "WhatIf" and [Kind] = "Sheet"),
+							Grid = if Table.IsEmpty(Sheets) then Fail("there is no sheet WhatIf") else Table.ToRows(Sheets{0}[Data]),
+							// An Excel error in a cell is caught here: it is neither empty nor a value.
+							ReadCell = (cells as list, position as number) =>
+								let
+									Attempt = try cells{position},
+									Content = if Attempt[HasError] then null else Attempt[Value],
+									Empty = not Attempt[HasError] and (Content = null or (Content is text and Text.Trim(Content) = ""))
+								in
+									[Blank = Empty, Bad = Attempt[HasError], Value = Content],
+							Cells = List.Transform(Grid, (cells) => List.Transform(List.Positions(cells), (position) => ReadCell(cells, position))),
+							Filled = List.Buffer(List.Select(Cells, (cells) => not List.AllTrue(List.Transform(cells, each [Blank])))),
+							Header = if List.IsEmpty(Filled) then Fail("the sheet WhatIf is empty") else Filled{0},
+							// A column with nothing in it, not even a header, is not a column.
+							Used = List.Select(List.Positions(Header), (position) => List.AnyTrue(List.Transform(Filled, each not _{position}[Blank]))),
+							TextOf = (cell as record) => if cell[Blank] then "" else if not cell[Bad] and cell[Value] is text then Text.Trim(cell[Value]) else "(not a text)",
+							Names = List.Transform(Used, (position) => TextOf(Header{position})),
+							Years = List.Transform(List.Select(Names, each Text.Length(_) = 7 and Text.Middle(_, 4, 1) = "-"), each Text.Start(_, 4)),
+							Year = if List.IsEmpty(Years) then Fail("missing column: no month such as 2026-01") else List.Mode(Years),
+							Months = List.Transform({1..12}, each Year & "-" & Text.PadStart(Text.From(_), 2, "0")),
+							Expected = {"sales_rep_code", "product_line_code"} & Months,
+							ColumnProblems =
+								List.Transform(List.Select(Names, each not List.Contains(Expected, _)), each "unexpected column '" & _ & "'")
+								& List.Transform(
+									List.Distinct(List.Select(Names, (name) => List.Count(List.Select(Names, each _ = name)) > 1)),
+									each "repeated column '" & _ & "'")
+								& List.Transform(List.Select(Expected, each not List.Contains(Names, _)), each "missing column '" & _ & "'"),
+							At = (name as text) => Used{List.PositionOf(Names, name)},
+							Records =
+								if not List.IsEmpty(ColumnProblems) then Fail(Text.Combine(ColumnProblems, "; "))
+								else List.Transform(
+									List.Skip(Filled, 1),
+									(cells) => [
+										Rep = TextOf(cells{At("sales_rep_code")}),
+										Line = TextOf(cells{At("product_line_code")}),
+										Cells = cells
+									]),
+							IsAmount = (cell as record) => not cell[Bad] and cell[Value] is number and cell[Value] >= 0.01,
+							RowProblems = List.Combine(List.Transform(Records, (row) =>
+								(if List.Contains(Reps, row[Rep]) then {}
+									else {"unknown sales rep code '" & row[Rep] & "' (line " & row[Line] & ")"})
+								& (if List.Contains(ProductLines, row[Line]) then {}
+									else {"unknown product line code '" & row[Line] & "' (rep " & row[Rep] & ")"})
+								& List.Transform(
+									List.Select(Months, (month) => not row[Cells]{At(month)}[Blank] and not IsAmount(row[Cells]{At(month)})),
+									(month) => "the cell of rep " & row[Rep] & ", line " & row[Line] & ", month " & month
+										& " is neither empty nor a number of at least 0.01"))),
+							Keys = List.Transform(Records, each "rep " & [Rep] & ", line " & [Line]),
+							Problems = RowProblems & List.Transform(
+								List.Distinct(List.Select(Keys, (key) => List.Count(List.Select(Keys, each _ = key)) > 1)),
+								each "repeated row for " & _),
+							Unpivoted = List.Combine(List.Transform(Records, (row) =>
+								List.Transform(
+									List.Select(Months, (month) => not row[Cells]{At(month)}[Blank]),
+									(month) => [
+										month_start = #date(Number.FromText(Year), Number.FromText(Text.End(month, 2)), 1),
+										sales_rep_code = row[Rep],
+										product_line_code = row[Line],
+										target_amount = Currency.From(row[Cells]{At(month)}[Value])
+									])))
+						in
+							if List.IsEmpty(Problems) then Table.FromRecords(Unpivoted, Columns)
+							else Fail(Text.Combine(Problems, "; ")),
+					// With no workbook, neither a file nor the database is touched.
+					Result = if WhatIfWorkbook = null or Text.Trim(WhatIfWorkbook) = "" then #table(Columns, {}) else Load()
+				in
+					Result
+
+	annotation PBI_ResultType = Table

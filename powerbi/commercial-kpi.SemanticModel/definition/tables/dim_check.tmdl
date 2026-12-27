@@ -1,0 +1,47 @@
+/// The checks of a run, in Portuguese
+table dim_check
+
+	column check_code
+		dataType: string
+		isKey
+		isHidden
+		summarizeBy: none
+		sourceColumn: check_code
+
+	column check_pt
+		dataType: string
+		summarizeBy: none
+		sourceColumn: check_pt
+
+	partition dim_check = m
+		mode: import
+		source =
+				let
+					Source = #table(
+						type table [check_code = text, check_pt = text],
+						{
+							{"FILE_REJECTED", "Arquivo recusado"},
+							{"KEY_CONFLICT", "Mesma chave com valores diferentes"},
+							{"ROW_BALANCE", "Linhas perdidas entre arquivo e tabela"},
+							{"UNIQUE_KEY", "Chave repetida"},
+							{"ORPHAN_KEY", "Linha sem cadastro correspondente"},
+							{"NET_SALES_BALANCE", "Venda líquida mudou entre etapas"},
+							{"COMPARISON_RESIDUAL", "Comparação CRM e ERP não fecha"},
+							{"MISSING_FILE", "Arquivo da semana não chegou"},
+							{"FILE_REPLACED", "Arquivo trocado por nova versão"},
+							{"DUPLICATE_LINES", "Linha enviada duas vezes"},
+							{"EXTRA_COLUMN", "Coluna nova inesperada"},
+							{"OLD_ENCODING", "Arquivo em codificação antiga"},
+							{"QUARANTINED_ROWS", "Linhas ilegíveis em quarentena"},
+							{"RETURN_WITHOUT_INVOICE", "Devolução sem a nota"},
+							{"SHARED_TAX_ID", "Clientes com o mesmo CNPJ"},
+							{"NO_TAX_ID", "Cliente sem CNPJ"},
+							{"NO_TARGET", "Venda sem meta"},
+							{"INFERRED_CUSTOMER", "Cliente faturado fora do CRM"},
+							{"UNEXPLAINED_DIFFERENCE", "Diferença sem explicação"}
+						}
+					)
+				in
+					Source
+
+	annotation PBI_ResultType = Table

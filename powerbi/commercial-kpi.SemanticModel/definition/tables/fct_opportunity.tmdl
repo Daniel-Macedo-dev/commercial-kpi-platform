@@ -46,8 +46,10 @@ table fct_opportunity
 		source =
 				let
 					Source = PostgreSQL.Database(Server, Database),
-					FctOpportunity = Source{[Schema = "marts", Item = "fct_opportunity"]}[Data]
+					FctOpportunity = Source{[Schema = "marts", Item = "fct_opportunity"]}[Data],
+					// An open deal has no closing date and counts nowhere; it would add a blank month to dim_date.
+					Closed = Table.SelectRows(FctOpportunity, each [closed_on] <> null)
 				in
-					FctOpportunity
+					Closed
 
 	annotation PBI_ResultType = Table

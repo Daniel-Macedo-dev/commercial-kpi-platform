@@ -10,6 +10,7 @@ table fct_quality_check
 
 	column check_code
 		dataType: string
+		isHidden
 		summarizeBy: none
 		sourceColumn: check_code
 

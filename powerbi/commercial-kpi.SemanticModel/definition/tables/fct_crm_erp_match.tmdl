@@ -31,6 +31,7 @@ table fct_crm_erp_match
 
 	column reason_code
 		dataType: string
+		isHidden
 		summarizeBy: none
 		sourceColumn: reason_code
 

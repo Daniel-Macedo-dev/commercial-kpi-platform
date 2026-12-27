@@ -61,3 +61,23 @@ relationship return_line_product_line
 relationship target_month_product_line
 	fromColumn: fct_target_month.product_line_code
 	toColumn: dim_product_line.product_line_code
+
+relationship crm_erp_match_reason
+	fromColumn: fct_crm_erp_match.reason_code
+	toColumn: dim_reason.reason_code
+
+relationship quality_check_check
+	fromColumn: fct_quality_check.check_code
+	toColumn: dim_check.check_code
+
+relationship what_if_month_date
+	fromColumn: what_if_target.month_start
+	toColumn: dim_date.date_day
+
+relationship what_if_sales_rep
+	fromColumn: what_if_target.sales_rep_code
+	toColumn: dim_sales_rep.sales_rep_code
+
+relationship what_if_product_line
+	fromColumn: what_if_target.product_line_code
+	toColumn: dim_product_line.product_line_code

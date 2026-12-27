@@ -1,0 +1,35 @@
+/// The reasons of a difference between CRM and ERP, in Portuguese
+table dim_reason
+
+	column reason_code
+		dataType: string
+		isKey
+		isHidden
+		summarizeBy: none
+		sourceColumn: reason_code
+
+	column reason_pt
+		dataType: string
+		summarizeBy: none
+		sourceColumn: reason_pt
+
+	partition dim_reason = m
+		mode: import
+		source =
+				let
+					Source = #table(
+						type table [reason_code = text, reason_pt = text],
+						{
+							{"MATCHED", "CRM e nota batem"},
+							{"TIMING", "Faturado em outro mês"},
+							{"INVOICE_CANCELLED", "Nota cancelada"},
+							{"PARTIAL_INVOICE", "Só uma parte foi faturada"},
+							{"NOT_INVOICED", "Negócio ganho sem nota"},
+							{"NO_DEAL", "Nota sem negócio ganho"},
+							{"AMOUNT_DIFFERS", "Valor diferente, motivo desconhecido"}
+						}
+					)
+				in
+					Source
+
+	annotation PBI_ResultType = Table
