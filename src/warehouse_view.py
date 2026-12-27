@@ -61,21 +61,35 @@ def _plain_number(value, lang: str) -> str:
     return format_money(value, lang).replace("R$ ", "")
 
 
-def _table(rows: list[dict], columns: list[str], right: list[str], tints: dict | None = None) -> None:
-    """A table of texts already formatted; ``tints`` gives each column one colour name of COLORS (or None) by row."""
-    frame = pd.DataFrame(rows, columns=columns)
-    shown = frame
+def _frame(rows: list[dict], columns: list[str], tints: dict | None):
+    """The rows as a frame; ``tints`` gives each column one colour name of COLORS (or None) by row."""
+    shown = frame = pd.DataFrame(rows, columns=columns)
     if tints:
         shown = frame.style
         for column, meanings in tints.items():
             styles = ["" if m is None else f"background-color: {charts.COLORS[m]}26" for m in meanings]
             shown = shown.apply(lambda _, styles=styles: styles, subset=[column])
+    return shown
+
+
+def _table(rows: list[dict], columns: list[str], right: list[str], tints: dict | None = None) -> None:
+    """A table of texts already formatted."""
     st.dataframe(
-        shown,
+        _frame(rows, columns, tints),
         width="stretch",
         hide_index=True,
         column_config={name: st.column_config.Column(alignment="right") for name in right},
     )
+
+
+def _static_table(rows: list[dict], columns: list[str], tints: dict | None = None) -> None:
+    """A static table wraps its texts, so that a phone shows every column."""
+    st.table(_frame(rows, columns, tints), hide_index=True)
+
+
+def _unbroken_money(value, missing: str, lang: str) -> str:
+    """Money for a static table: it never wraps between the currency and the number."""
+    return _money(value, missing, lang).replace(" ", "\u00a0") if value is not None else missing
 
 
 # ── Sidebar ───────────────────────────────────────────────────────────────────
@@ -261,20 +275,20 @@ def _crm(results: dict, filters: dict, lang: str) -> None:
     if not results["reasons"]:
         st.info(t(lang, "wh_no_difference"))
         return
-    # The amount comes before the long texts, so that a narrow screen shows it without scrolling.
     columns = [t(lang, "wh_reason"), t(lang, "wh_amount"), t(lang, "wh_kind")]
     rows = [
         dict(zip(columns, [
             label("reason", code, lang),
-            format_money(amount, lang),
+            _unbroken_money(amount, no_data, lang),
             t(lang, "wh_explained" if explained else "wh_unexplained"),
         ], strict=True))
         for code, explained, amount in results["reasons"]
     ]
     kinds = ["passed" if explained else "warning" for _, explained, _ in results["reasons"]]
-    _table(rows, columns, columns[1:2], {columns[2]: kinds})
+    _static_table(rows, columns, {columns[2]: kinds})
 
     st.markdown(f"**{t(lang, 'wh_rows')}**")
+    # The amount comes before the long texts, so that a narrow screen shows it without scrolling.
     columns = [
         t(lang, "wh_deal"), t(lang, "wh_invoice"), t(lang, "wh_amount"), t(lang, "wh_reason"), t(lang, "month"),
     ]
@@ -308,13 +322,12 @@ def _month_close(results: dict, months: list[date], filters: dict, lang: str) ->
         else:
             is_closed, at_close, now, change = close
             values = [
-                _money(at_close, no_data, lang) if is_closed else still_open,
-                _money(now, no_data, lang),
-                _money(change, no_data, lang) if is_closed else still_open,
+                _unbroken_money(at_close, no_data, lang) if is_closed else still_open,
+                _unbroken_money(now, no_data, lang),
+                _unbroken_money(change, no_data, lang) if is_closed else still_open,
             ]
         rows.append(dict(zip(columns, [_month(month, lang), *values], strict=True)))
-    # A static table wraps its texts, so the sentence of an open month is never cut.
-    st.table(pd.DataFrame(rows, columns=columns), hide_index=True)
+    _static_table(rows, columns)
 
 
 def _checks(checks: list[tuple], lang: str) -> None:

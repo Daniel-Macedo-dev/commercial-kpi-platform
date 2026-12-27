@@ -607,6 +607,10 @@ def main() -> None:
     st.markdown(t(lang, "subtitle"))
 
     st.sidebar.title(t(lang, "data_source"))
+    # The option texts change with the language, and the browser holds the choice as its text: setting it again from
+    # here sends the choice back under the new text.
+    if "source_selector" in st.session_state:
+        st.session_state["source_selector"] = st.session_state["source_selector"]
     source = st.sidebar.radio(
         t(lang, "data_source"),
         _SOURCES,

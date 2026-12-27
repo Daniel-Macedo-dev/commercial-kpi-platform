@@ -173,6 +173,16 @@ def test_uploaded_file_survives_a_change_of_language_and_of_source() -> None:
     assert _metrics(app)["Total Revenue"] == "R$ 1,234"
 
 
+def test_source_survives_every_change_of_language() -> None:
+    app = _upload()
+
+    for lang in ("pt", "en", "pt"):
+        app.sidebar.selectbox(key="lang_selector").set_value(lang).run()
+
+        assert not app.exception
+        assert app.sidebar.radio(key="source_selector").value == "upload"
+
+
 def test_removing_the_file_returns_to_the_example() -> None:
     app = _upload()
 
@@ -263,7 +273,7 @@ def test_open_month_and_month_without_data_say_so(worked_example_marts) -> None:
 
     app = _select(_app(), "wh_months", [date(2026, 4, 1)])
     assert "2026-04 (open)" in _texts(app)
-    [closes] = [table.value for table in app.table]
+    [closes] = [table.value for table in app.table if "Net sales at close" in table.value.columns]
     assert list(closes["Net sales at close"]) == ["open month, no value at close"]
 
     _select(app, "wh_months", [date(2025, 6, 1)])
@@ -290,9 +300,12 @@ def test_language_change_keeps_the_filters(worked_example_marts) -> None:
 def test_difference_by_reason_adds_up_to_the_difference(worked_example_marts) -> None:
     app = _app()
 
-    reasons = _table(app, "Kind")
+    # Static tables, which wrap on a phone; their money never breaks after the currency.
+    [reasons] = [table.value for table in app.table if "Kind" in table.value.columns]
+    assert all(amount.lstrip("-").startswith("R$\u00a0") and " " not in amount for amount in reasons["Amount"])
 
-    assert sum(map(_amount, reasons["Amount"])) == Decimal(EXPECTED["cases"]["march_total"]["crm_minus_erp"])
+    amounts = [_amount(amount.replace("\u00a0", " ")) for amount in reasons["Amount"]]
+    assert sum(amounts) == Decimal(EXPECTED["cases"]["march_total"]["crm_minus_erp"])
     assert _metrics(app)["CRM minus ERP"] == "R$ 1,045.00"
     rows = _table(app, "Deal")
     assert list(rows.loc[rows["Deal"] == "–", "Invoice"]) == ["001002"]
