@@ -1,0 +1,72 @@
+table dim_date
+	dataCategory: Time
+
+	column date_day
+		dataType: dateTime
+		isKey
+		isHidden
+		formatString: dd/mm/yyyy
+		summarizeBy: none
+		sourceColumn: date_day
+
+	column month_start
+		dataType: dateTime
+		formatString: dd/mm/yyyy
+		summarizeBy: none
+		sourceColumn: month_start
+
+	column month_number
+		dataType: int64
+		formatString: 0
+		summarizeBy: none
+		sourceColumn: month_number
+
+	column quarter
+		dataType: int64
+		formatString: 0
+		summarizeBy: none
+		sourceColumn: quarter
+
+	column year
+		dataType: int64
+		formatString: 0
+		summarizeBy: none
+		sourceColumn: year
+
+	column month_is_closed
+		dataType: boolean
+		summarizeBy: none
+		sourceColumn: month_is_closed
+
+	column closes_on
+		dataType: dateTime
+		formatString: dd/mm/yyyy
+		summarizeBy: none
+		sourceColumn: closes_on
+
+	column month_label
+		dataType: string
+		summarizeBy: none
+		sourceColumn: month_label
+		sortByColumn: month_start
+
+	partition dim_date = m
+		mode: import
+		source =
+				let
+					Source = PostgreSQL.Database(Server, Database),
+					Days = Source{[Schema = "marts", Item = "dim_date"]}[Data],
+					LastClosed = List.Max(Table.SelectRows(Days, each [month_is_closed] = true)[month_start]),
+					Abbreviations = {"jan", "fev", "mar", "abr", "mai", "jun", "jul", "ago", "set", "out", "nov", "dez"},
+					Labelled = Table.AddColumn(
+						Days,
+						"month_label",
+						each if [month_start] = LastClosed
+							then "Último mês fechado"
+							else Abbreviations{Date.Month([month_start]) - 1} & "/" & Text.From(Date.Year([month_start])),
+						type text
+					)
+				in
+					Labelled
+
+	annotation PBI_ResultType = Table

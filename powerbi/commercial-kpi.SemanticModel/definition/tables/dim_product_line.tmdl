@@ -1,0 +1,29 @@
+table dim_product_line
+
+	column product_line_code
+		dataType: string
+		isKey
+		isHidden
+		summarizeBy: none
+		sourceColumn: product_line_code
+
+	column name_en
+		dataType: string
+		summarizeBy: none
+		sourceColumn: name_en
+
+	column name_pt
+		dataType: string
+		summarizeBy: none
+		sourceColumn: name_pt
+
+	partition dim_product_line = m
+		mode: import
+		source =
+				let
+					Source = PostgreSQL.Database(Server, Database),
+					DimProductLine = Source{[Schema = "marts", Item = "dim_product_line"]}[Data]
+				in
+					DimProductLine
+
+	annotation PBI_ResultType = Table

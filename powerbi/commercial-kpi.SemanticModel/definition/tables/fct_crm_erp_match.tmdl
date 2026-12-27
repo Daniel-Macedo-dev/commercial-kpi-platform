@@ -1,0 +1,57 @@
+table fct_crm_erp_match
+
+	column match_key
+		dataType: string
+		isHidden
+		summarizeBy: none
+		sourceColumn: match_key
+
+	column month_start
+		dataType: dateTime
+		isHidden
+		formatString: dd/mm/yyyy
+		summarizeBy: none
+		sourceColumn: month_start
+
+	column opportunity_id
+		dataType: string
+		summarizeBy: none
+		sourceColumn: opportunity_id
+
+	column invoice_number
+		dataType: string
+		summarizeBy: none
+		sourceColumn: invoice_number
+
+	column sales_rep_code
+		dataType: string
+		isHidden
+		summarizeBy: none
+		sourceColumn: sales_rep_code
+
+	column reason_code
+		dataType: string
+		summarizeBy: none
+		sourceColumn: reason_code
+
+	column difference_amount
+		dataType: decimal
+		isHidden
+		summarizeBy: none
+		sourceColumn: difference_amount
+
+	column is_explained
+		dataType: boolean
+		summarizeBy: none
+		sourceColumn: is_explained
+
+	partition fct_crm_erp_match = m
+		mode: import
+		source =
+				let
+					Source = PostgreSQL.Database(Server, Database),
+					FctCrmErpMatch = Source{[Schema = "marts", Item = "fct_crm_erp_match"]}[Data]
+				in
+					FctCrmErpMatch
+
+	annotation PBI_ResultType = Table

@@ -1,0 +1,34 @@
+/// Months for the axis of the monthly chart. It has no relationship, so the month slicer does not filter it.
+table 'Chart Month'
+
+	column month_start
+		dataType: dateTime
+		isHidden
+		formatString: dd/mm/yyyy
+		summarizeBy: none
+		sourceColumn: month_start
+
+	column month_label
+		dataType: string
+		summarizeBy: none
+		sourceColumn: month_label
+		sortByColumn: month_start
+
+	partition 'Chart Month' = m
+		mode: import
+		source =
+				let
+					Source = PostgreSQL.Database(Server, Database),
+					Days = Source{[Schema = "marts", Item = "dim_date"]}[Data],
+					Months = Table.Distinct(Table.SelectColumns(Days, {"month_start"})),
+					Abbreviations = {"jan", "fev", "mar", "abr", "mai", "jun", "jul", "ago", "set", "out", "nov", "dez"},
+					Labelled = Table.AddColumn(
+						Months,
+						"month_label",
+						each Abbreviations{Date.Month([month_start]) - 1} & "/" & Text.From(Date.Year([month_start])),
+						type text
+					)
+				in
+					Labelled
+
+	annotation PBI_ResultType = Table

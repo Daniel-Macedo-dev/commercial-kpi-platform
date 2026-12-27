@@ -1,0 +1,96 @@
+table fct_return_line
+
+	column return_number
+		dataType: string
+		summarizeBy: none
+		sourceColumn: return_number
+
+	column line_number
+		dataType: int64
+		isHidden
+		formatString: 0
+		summarizeBy: none
+		sourceColumn: line_number
+
+	column posted_on
+		dataType: dateTime
+		isHidden
+		formatString: dd/mm/yyyy
+		summarizeBy: none
+		sourceColumn: posted_on
+
+	column customer_key
+		dataType: string
+		isHidden
+		summarizeBy: none
+		sourceColumn: customer_key
+
+	column product_code
+		dataType: string
+		isHidden
+		summarizeBy: none
+		sourceColumn: product_code
+
+	column product_line_code
+		dataType: string
+		isHidden
+		summarizeBy: none
+		sourceColumn: product_line_code
+
+	column sales_rep_code
+		dataType: string
+		isHidden
+		summarizeBy: none
+		sourceColumn: sales_rep_code
+
+	column units
+		dataType: int64
+		isHidden
+		formatString: #,0
+		summarizeBy: none
+		sourceColumn: units
+
+	column gross_amount
+		dataType: decimal
+		isHidden
+		summarizeBy: none
+		sourceColumn: gross_amount
+
+	column discount_amount
+		dataType: decimal
+		isHidden
+		summarizeBy: none
+		sourceColumn: discount_amount
+
+	column tax_amount
+		dataType: decimal
+		isHidden
+		summarizeBy: none
+		sourceColumn: tax_amount
+
+	column net_amount
+		dataType: decimal
+		isHidden
+		summarizeBy: none
+		sourceColumn: net_amount
+
+	column invoice_number
+		dataType: string
+		summarizeBy: none
+		sourceColumn: invoice_number
+
+	column invoice_found
+		dataType: boolean
+		summarizeBy: none
+		sourceColumn: invoice_found
+
+	partition fct_return_line = m
+		mode: import
+		source =
+				let
+					Source = PostgreSQL.Database(Server, Database),
+					FctReturnLine = Source{[Schema = "marts", Item = "fct_return_line"]}[Data]
+				in
+					FctReturnLine
+
+	annotation PBI_ResultType = Table

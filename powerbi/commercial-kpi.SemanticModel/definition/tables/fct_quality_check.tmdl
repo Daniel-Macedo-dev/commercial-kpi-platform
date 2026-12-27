@@ -1,0 +1,83 @@
+/// The checks of the last run and of the last published run
+table fct_quality_check
+
+	column run_id
+		dataType: int64
+		isHidden
+		formatString: 0
+		summarizeBy: none
+		sourceColumn: run_id
+
+	column check_code
+		dataType: string
+		summarizeBy: none
+		sourceColumn: check_code
+
+	column subject
+		dataType: string
+		summarizeBy: none
+		sourceColumn: subject
+
+	column severity
+		dataType: string
+		summarizeBy: none
+		sourceColumn: severity
+
+	column expected
+		dataType: decimal
+		summarizeBy: none
+		sourceColumn: expected
+
+	column found
+		dataType: decimal
+		summarizeBy: none
+		sourceColumn: found
+
+	column status
+		dataType: string
+		summarizeBy: none
+		sourceColumn: status
+
+	column detail
+		dataType: string
+		summarizeBy: none
+		sourceColumn: detail
+
+	column run_status
+		dataType: string
+		isHidden
+		summarizeBy: none
+		sourceColumn: run_status
+
+	column as_of
+		dataType: dateTime
+		isHidden
+		formatString: dd/mm/yyyy
+		summarizeBy: none
+		sourceColumn: as_of
+
+	column started_at
+		dataType: dateTime
+		isHidden
+		formatString: dd/mm/yyyy hh:nn
+		summarizeBy: none
+		sourceColumn: started_at
+
+	column is_latest_run
+		dataType: boolean
+		isHidden
+		summarizeBy: none
+		sourceColumn: is_latest_run
+
+	partition fct_quality_check = m
+		mode: import
+		source =
+				let
+					Source = PostgreSQL.Database(Server, Database),
+					Checks = Source{[Schema = "marts", Item = "fct_quality_check"]}[Data],
+					LastPublished = List.Max(Table.SelectRows(Checks, each [run_status] = "published")[run_id]),
+					Kept = Table.SelectRows(Checks, each [is_latest_run] = true or [run_id] = LastPublished)
+				in
+					Kept
+
+	annotation PBI_ResultType = Table
