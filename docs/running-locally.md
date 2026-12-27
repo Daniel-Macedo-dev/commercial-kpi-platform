@@ -41,6 +41,13 @@ python -m pipeline.build
 dbt loads the seed files, builds the tables and tests them. When every test passes, the tables are published in the
 schema `marts`. When something fails, what was published before stays.
 
+The build uses nothing received after its date. That is the date of the latest ERP delivery, or today without any; to
+choose another one:
+
+```
+python -m pipeline.build --as-of 2026-04-27
+```
+
 ## Look at the tables
 
 ```
