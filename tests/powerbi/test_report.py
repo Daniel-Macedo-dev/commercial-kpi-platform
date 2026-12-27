@@ -161,6 +161,7 @@ def test_the_rep_table_shows_both_parts_of_the_sales_so_the_gap_can_be_recompute
         ("name", "Vendedor"),
         ("Net Sales With Target", "Com meta"),
         ("Net Sales Without Target", "Sem meta"),
+        ("Product Net Sales", "Do produto"),
         ("Target", "Meta"),
         ("Achievement", "Atingimento"),
         ("Gap Signed", "Diferença"),
@@ -170,7 +171,7 @@ def test_the_rep_table_shows_both_parts_of_the_sales_so_the_gap_can_be_recompute
     assert (sort["field"]["Measure"]["Property"], sort["direction"]) == ("Gap Signed", "Ascending")
     (general,) = table["visualContainerObjects"]["general"]
     assert general["properties"]["altText"]["expr"]["Literal"]["Value"] == (
-        "'Tabela por vendedor com vendas com meta, vendas sem meta, meta, atingimento, diferença e situação, "
-        "da maior falta para a menor'"
+        "'Tabela por vendedor com vendas com meta, vendas sem meta, vendas do produto selecionado, meta, "
+        "atingimento, diferença e situação, da maior falta para a menor'"
     )
     assert "columnWidth" not in table["objects"]

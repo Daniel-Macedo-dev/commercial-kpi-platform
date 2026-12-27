@@ -27,6 +27,12 @@
               "displayName": "Sem meta"
             },
             {
+              "field": { "Measure": { "Expression": { "SourceRef": { "Entity": "Key Measures" } }, "Property": "Product Net Sales" } },
+              "queryRef": "Key Measures.Product Net Sales",
+              "nativeQueryRef": "Product Net Sales",
+              "displayName": "Do produto"
+            },
+            {
               "field": { "Measure": { "Expression": { "SourceRef": { "Entity": "Key Measures" } }, "Property": "Target" } },
               "queryRef": "Key Measures.Target",
               "nativeQueryRef": "Target",
@@ -92,7 +98,7 @@
       "general": [
         {
           "properties": {
-            "altText": { "expr": { "Literal": { "Value": "'Tabela por vendedor com vendas com meta, vendas sem meta, meta, atingimento, diferença e situação, da maior falta para a menor'" } } }
+            "altText": { "expr": { "Literal": { "Value": "'Tabela por vendedor com vendas com meta, vendas sem meta, vendas do produto selecionado, meta, atingimento, diferença e situação, da maior falta para a menor'" } } }
           }
         }
       ]

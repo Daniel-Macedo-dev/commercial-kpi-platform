@@ -158,8 +158,9 @@ month, by region and by channel; a table of sales reps, ordered by the gap to ta
 fictitious. Every number, sentence and state is a measure of the model. The text measures write percentages and
 amounts with two decimals, as the cards do.
 
-The table has the columns Vendedor, Com meta, Sem meta, Meta, Atingimento, Diferença and Situação. Atingimento is Com
-meta divided by Meta, and Diferença is Com meta minus Meta.
+The table has the columns Vendedor, Com meta, Sem meta, Do produto, Meta, Atingimento, Diferença and Situação; Do
+produto is filled only while a product is selected. Atingimento is Com meta divided by Meta, and Diferença is Com meta
+minus Meta.
 
 A click on a region, a channel or a sales rep filters the card, the other charts and the table; it does not highlight
 them.
