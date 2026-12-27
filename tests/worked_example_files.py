@@ -1,6 +1,6 @@
-"""The ERP and target rows of the worked example, written as the files a landing folder would hold.
+"""The worked example as its sources would deliver it: files of a landing folder, and the answers of the CRM's API.
 
-The files are written here from the contracts alone, so that the loader is not tested only against files made by the
+They are written here from the contracts alone, so that the loader is not tested only against files made by the
 project's own data generator.
 """
 
@@ -13,11 +13,19 @@ from decimal import Decimal
 from pathlib import Path
 from zipfile import ZipFile, ZipInfo
 
+import httpx2
 from openpyxl import Workbook
 
 ROOT = Path(__file__).resolve().parents[1]
 INPUTS_PATH = ROOT / "tests" / "fixtures" / "worked_example" / "inputs.json"
 ERP_INPUTS = {"erp_invoice_lines": "invoice_lines", "erp_cancellations": "cancellations", "erp_returns": "returns"}
+CRM_INPUTS = {
+    "crm_accounts": "accounts",
+    "crm_sales_reps": "sales_reps",
+    "crm_territory_assignments": "territory_assignments",
+    "crm_opportunities": "deals",
+}
+CRM_PAGE_SIZE = 100
 
 
 def _contract(name):
@@ -113,3 +121,30 @@ def write_landing(folder):
     _write_erp_files(folder, inputs)
     _write_target_files(folder, inputs)
     return folder
+
+
+def _crm_page(contract, rows, params):
+    """One answer of the API: records from ``updated_since`` on, ordered by ``updated_at`` and then the key."""
+    since, page = params.get("updated_since", ""), int(params.get("page", 1))
+    # Timestamps all have the same form, so their text order is their time order.
+    found = sorted(
+        (row for row in rows if row["updated_at"] >= since),
+        key=lambda row: (row["updated_at"], *(row[name] for name in contract["key"])),
+    )
+    end = page * CRM_PAGE_SIZE
+    return {"items": found[end - CRM_PAGE_SIZE : end], "next_page": page + 1 if end < len(found) else None}
+
+
+def crm_transport():
+    """The CRM of the worked example as a transport for ``httpx2.Client``: the API's answers, without a network."""
+    inputs = json.loads(INPUTS_PATH.read_text(encoding="utf-8"))
+    contracts = {contract["endpoint"]: contract for contract in map(_contract, CRM_INPUTS)}
+
+    def respond(request):
+        contract = contracts.get(request.url.path)
+        if contract is None:
+            return httpx2.Response(404, json={"detail": "Not Found"})
+        rows = inputs[CRM_INPUTS[contract["name"]]]
+        return httpx2.Response(200, json=_crm_page(contract, rows, request.url.params))
+
+    return httpx2.MockTransport(respond)
