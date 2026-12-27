@@ -181,6 +181,26 @@ def test_official_measures_never_read_the_what_if_targets():
     assert reading == {"What-if Target", "What-if Achievement"}
 
 
+def test_decimal_columns_are_fixed_decimal_in_power_query():
+    # Without the type, Power Query hands over a plain number and Desktop saves the column as double.
+    money_tables = 0
+    for table in nodes("table"):
+        decimals = {name for name, column in columns_of(table).items() if column["dataType"] == DEC}
+        for partition in (node for node in table.children if node.keyword == "partition" and node.expression == "m"):
+            (source,) = [node.expression for node in partition.children if node.keyword == "source"]
+            typed = re.findall(r'\{"(\w+)", Currency\.Type\}|\b(\w+) = Currency\.Type\b', source)
+            assert {name for pair in typed for name in pair if name} == decimals, table.name
+            money_tables += bool(decimals)
+    assert money_tables == len([columns for columns in COLUMNS.values() if DEC in columns.values()])
+
+
+@pytest.mark.parametrize("name", ["Result Message", "CRM Message", "Trust Message"])
+def test_a_page_sentence_says_sem_dados_before_anything_else_without_an_as_of_date(name):
+    (measures_table,) = [table for table in nodes("table") if table.name == "Key Measures"]
+    (expression,) = [node.expression for node in measures_table.children if node.name == name]
+    assert re.search(r'\bRETURN\s+SWITCH\(\s*TRUE\(\),\s*ISBLANK\(\[As Of\]\), "sem dados",', expression)
+
+
 def test_desktop_does_not_add_relationships():
     settings = json.loads((SEMANTIC_MODEL / ".pbi" / "editorSettings.json").read_text(encoding="utf-8-sig"))
     assert settings["autodetectRelationships"] is False

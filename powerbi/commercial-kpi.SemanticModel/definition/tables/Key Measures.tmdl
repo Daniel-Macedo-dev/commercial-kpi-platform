@@ -448,6 +448,7 @@ table 'Key Measures'
 			RETURN
 				SWITCH(
 					TRUE(),
+					ISBLANK([As Of]), "sem dados",
 					ISCROSSFILTERED(dim_product), "Com um produto selecionado não há meta: as metas são por linha de produto.",
 					ISBLANK(SalesTotal), "sem dados",
 					ISBLANK(Reached), Heading & ": não há meta.",
@@ -475,6 +476,7 @@ table 'Key Measures'
 			RETURN
 				SWITCH(
 					TRUE(),
+					ISBLANK([As Of]), "sem dados",
 					ISCROSSFILTERED(dim_product) || ISCROSSFILTERED(dim_product_line),
 					"Com um produto selecionado não há comparação: os negócios do CRM são comparados inteiros.",
 					ISBLANK(Difference), "sem dados",
@@ -524,7 +526,11 @@ table 'Key Measures'
 					"Mês fechado; mudou " & ChangeText & " depois do fechamento." & WarningText
 				)
 			RETURN
-				IF(LastRunFailed, "A última execução falhou: os números são os da execução anterior. ") & MonthText
+				SWITCH(
+					TRUE(),
+					ISBLANK([As Of]), "sem dados",
+					IF(LastRunFailed, "A última execução falhou: os números são os da execução anterior. ") & MonthText
+				)
 		formatString: General
 		displayFolder: Messages
 		lineageTag: b4e46716-d617-4f9e-85ed-c45cafa1e722

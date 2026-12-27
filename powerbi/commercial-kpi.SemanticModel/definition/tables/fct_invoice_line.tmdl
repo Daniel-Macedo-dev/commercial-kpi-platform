@@ -133,8 +133,9 @@ table fct_invoice_line
 		source =
 				let
 					Source = PostgreSQL.Database(Server, Database),
-					FctInvoiceLine = Source{[Schema = "marts", Item = "fct_invoice_line"]}[Data]
+					FctInvoiceLine = Source{[Schema = "marts", Item = "fct_invoice_line"]}[Data],
+					Typed = Table.TransformColumnTypes(FctInvoiceLine, {{"unit_price", Currency.Type}, {"gross_amount", Currency.Type}, {"discount_amount", Currency.Type}, {"tax_amount", Currency.Type}})
 				in
-					FctInvoiceLine
+					Typed
 
 	annotation PBI_ResultType = Table

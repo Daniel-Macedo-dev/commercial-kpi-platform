@@ -60,8 +60,9 @@ table fct_opportunity
 					Source = PostgreSQL.Database(Server, Database),
 					FctOpportunity = Source{[Schema = "marts", Item = "fct_opportunity"]}[Data],
 					// An open deal has no closing date and counts nowhere; it would add a blank month to dim_date.
-					Closed = Table.SelectRows(FctOpportunity, each [closed_on] <> null)
+					Closed = Table.SelectRows(FctOpportunity, each [closed_on] <> null),
+					Typed = Table.TransformColumnTypes(Closed, {{"amount", Currency.Type}})
 				in
-					Closed
+					Typed
 
 	annotation PBI_ResultType = Table

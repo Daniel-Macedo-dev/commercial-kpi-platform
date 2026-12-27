@@ -37,8 +37,9 @@ table fct_target_month
 		source =
 				let
 					Source = PostgreSQL.Database(Server, Database),
-					FctTargetMonth = Source{[Schema = "marts", Item = "fct_target_month"]}[Data]
+					FctTargetMonth = Source{[Schema = "marts", Item = "fct_target_month"]}[Data],
+					Typed = Table.TransformColumnTypes(FctTargetMonth, {{"target_amount", Currency.Type}})
 				in
-					FctTargetMonth
+					Typed
 
 	annotation PBI_ResultType = Table

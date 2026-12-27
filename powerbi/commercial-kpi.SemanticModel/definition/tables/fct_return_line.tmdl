@@ -106,8 +106,9 @@ table fct_return_line
 		source =
 				let
 					Source = PostgreSQL.Database(Server, Database),
-					FctReturnLine = Source{[Schema = "marts", Item = "fct_return_line"]}[Data]
+					FctReturnLine = Source{[Schema = "marts", Item = "fct_return_line"]}[Data],
+					Typed = Table.TransformColumnTypes(FctReturnLine, {{"gross_amount", Currency.Type}, {"discount_amount", Currency.Type}, {"tax_amount", Currency.Type}, {"net_amount", Currency.Type}})
 				in
-					FctReturnLine
+					Typed
 
 	annotation PBI_ResultType = Table

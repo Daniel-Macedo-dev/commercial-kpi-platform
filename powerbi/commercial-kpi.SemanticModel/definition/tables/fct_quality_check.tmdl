@@ -92,8 +92,9 @@ table fct_quality_check
 					Source = PostgreSQL.Database(Server, Database),
 					Checks = Source{[Schema = "marts", Item = "fct_quality_check"]}[Data],
 					LastPublished = List.Max(Table.SelectRows(Checks, each [run_status] = "published")[run_id]),
-					Kept = Table.SelectRows(Checks, each [is_latest_run] = true or [run_id] = LastPublished)
+					Kept = Table.SelectRows(Checks, each [is_latest_run] = true or [run_id] = LastPublished),
+					Typed = Table.TransformColumnTypes(Kept, {{"expected", Currency.Type}, {"found", Currency.Type}})
 				in
-					Kept
+					Typed
 
 	annotation PBI_ResultType = Table

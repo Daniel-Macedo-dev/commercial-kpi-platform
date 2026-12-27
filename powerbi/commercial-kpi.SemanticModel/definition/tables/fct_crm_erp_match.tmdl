@@ -62,8 +62,9 @@ table fct_crm_erp_match
 		source =
 				let
 					Source = PostgreSQL.Database(Server, Database),
-					FctCrmErpMatch = Source{[Schema = "marts", Item = "fct_crm_erp_match"]}[Data]
+					FctCrmErpMatch = Source{[Schema = "marts", Item = "fct_crm_erp_match"]}[Data],
+					Typed = Table.TransformColumnTypes(FctCrmErpMatch, {{"difference_amount", Currency.Type}})
 				in
-					FctCrmErpMatch
+					Typed
 
 	annotation PBI_ResultType = Table

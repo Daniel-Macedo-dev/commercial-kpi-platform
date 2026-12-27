@@ -54,8 +54,9 @@ table fct_month_close
 		source =
 				let
 					Source = PostgreSQL.Database(Server, Database),
-					FctMonthClose = Source{[Schema = "marts", Item = "fct_month_close"]}[Data]
+					FctMonthClose = Source{[Schema = "marts", Item = "fct_month_close"]}[Data],
+					Typed = Table.TransformColumnTypes(FctMonthClose, {{"net_sales_at_close", Currency.Type}, {"net_sales_now", Currency.Type}, {"change_after_close", Currency.Type}})
 				in
-					FctMonthClose
+					Typed
 
 	annotation PBI_ResultType = Table
