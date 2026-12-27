@@ -112,7 +112,9 @@ class Repository:
     def state(self):
         return json.loads(self.state_file.read_text(encoding="utf-8"))
 
-    def run(self, result, *, as_of="2026-04-27", failure_text="", fail="", unset=(), run_url=RUN_URL):
+    def run(
+        self, result, *, publish="skipped", as_of="2026-04-27", failure_text="", fail="", unset=(), run_url=RUN_URL
+    ):
         env = {
             name: value
             for name, value in os.environ.items()
@@ -120,6 +122,7 @@ class Repository:
         }
         env |= {
             "RUN_RESULT": result,
+            "PUBLISH_RESULT": publish,
             "AS_OF": as_of,
             "FAILURE_TEXT": failure_text,
             "RUN_URL": run_url,
@@ -260,7 +263,42 @@ def test_a_run_that_ended_early_says_so_and_gives_what_is_known(repository, as_o
     assert failure_text in body
 
 
-VARIABLES = ("RUN_RESULT", "AS_OF", "FAILURE_TEXT", "RUN_URL")
+@pytest.mark.parametrize("publish", ["failure", "cancelled"])
+def test_a_site_that_did_not_go_online_is_a_failure_of_a_good_run(repository, publish):
+    state = succeed(repository, "success", publish=publish)
+
+    [issue] = state["issues"]
+    assert issue["state"] == "open"
+    assert issue["body"].startswith("The weekly run failed.")
+    assert "The site was not updated" in issue["body"]
+    assert "2026-04-27" in issue["body"] and RUN_URL in issue["body"]
+    assert "before it could say why" not in issue["body"]
+
+    state = succeed(repository, "success", publish=publish)
+
+    [issue] = state["issues"]
+    assert issue["state"] == "open"
+    assert "The site was not updated" in issue["comments"][-1]
+
+
+@pytest.mark.parametrize("publish", ["skipped", "success"])
+def test_a_good_run_that_did_not_fail_to_publish_closes_the_issue(repository, publish):
+    succeed(repository, "failure", failure_text=FAILURE_TEXT)
+
+    state = succeed(repository, "success", publish=publish)
+
+    [issue] = state["issues"]
+    assert issue["state"] == "closed"
+    assert issue["comments"][-1].startswith("The weekly run succeeded.")
+
+
+def test_a_failed_run_with_publish_skipped_says_nothing_about_the_site(repository):
+    state = succeed(repository, "failure", failure_text=FAILURE_TEXT)
+
+    assert "site" not in state["issues"][0]["body"]
+
+
+VARIABLES = ("RUN_RESULT", "PUBLISH_RESULT", "AS_OF", "FAILURE_TEXT", "RUN_URL")
 
 
 @pytest.mark.parametrize("unset", [*[(name,) for name in VARIABLES], VARIABLES], ids=[*VARIABLES, "all"])
