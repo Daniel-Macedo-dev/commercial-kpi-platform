@@ -14,7 +14,7 @@ models:
         description: First day of the month of this day.
         data_type: date
         data_tests:
-          - not_null
+          - not_null: {config: &orphan {meta: {check_code: ORPHAN_KEY}}}
           - relationships: {arguments: {to: ref('dim_date'), field: date_day}}
       - name: month_number
         description: Month of the year, from 1 to 12.
@@ -111,7 +111,7 @@ models:
         description: Product line of the product.
         data_type: text
         data_tests:
-          - not_null
+          - not_null: {config: *orphan}
           - relationships:
               arguments:
                 to: ref('dim_product_line')
@@ -133,7 +133,7 @@ models:
         description: Code of the region of the rep.
         data_type: text
         data_tests:
-          - not_null
+          - not_null: {config: *orphan}
           - relationships: {arguments: {to: ref('regions'), field: region_code}}
       - name: region_en
         description: Name of the region in English.
@@ -147,7 +147,7 @@ models:
         description: Code of the sales channel of the rep.
         data_type: text
         data_tests:
-          - not_null
+          - not_null: {config: *orphan}
           - relationships: {arguments: {to: ref('channels'), field: channel_code}}
       - name: channel_en
         description: Name of the channel in English.
@@ -176,31 +176,31 @@ models:
         description: Date of the invoice, which decides the month of the sale.
         data_type: date
         data_tests:
-          - not_null
+          - not_null: {config: *orphan}
           - relationships: {arguments: {to: ref('dim_date'), field: date_day}}
       - name: customer_key
         description: Customer version that was valid on the invoice date.
         data_type: text
         data_tests:
-          - not_null
+          - not_null: {config: *orphan}
           - relationships: {arguments: {to: ref('dim_customer'), field: customer_key}}
       - name: product_code
         description: Product sold.
         data_type: text
         data_tests:
-          - not_null
+          - not_null: {config: *orphan}
           - relationships: {arguments: {to: ref('dim_product'), field: product_code}}
       - name: product_line_code
         description: Product line of the product.
         data_type: text
         data_tests:
-          - not_null
+          - not_null: {config: *orphan}
           - relationships: {arguments: {to: ref('dim_product_line'), field: product_line_code}}
       - name: sales_rep_code
         description: Sales rep on the invoice.
         data_type: text
         data_tests:
-          - not_null
+          - not_null: {config: *orphan}
           - relationships: {arguments: {to: ref('dim_sales_rep'), field: sales_rep_code}}
       - name: units
         description: Units sold.
@@ -261,31 +261,31 @@ models:
         description: Date when the return was posted, which decides its month.
         data_type: date
         data_tests:
-          - not_null
+          - not_null: {config: *orphan}
           - relationships: {arguments: {to: ref('dim_date'), field: date_day}}
       - name: customer_key
         description: Customer of the invoice, in the version valid on the posting date; empty when the invoice is not found.
         data_type: text
         data_tests:
-          - not_null: {config: {where: invoice_found}}
+          - not_null: {config: {where: invoice_found, meta: {check_code: ORPHAN_KEY}}}
           - relationships: {arguments: {to: ref('dim_customer'), field: customer_key}}
       - name: product_code
         description: Product returned.
         data_type: text
         data_tests:
-          - not_null
+          - not_null: {config: *orphan}
           - relationships: {arguments: {to: ref('dim_product'), field: product_code}}
       - name: product_line_code
         description: Product line of the product.
         data_type: text
         data_tests:
-          - not_null
+          - not_null: {config: *orphan}
           - relationships: {arguments: {to: ref('dim_product_line'), field: product_line_code}}
       - name: sales_rep_code
         description: Sales rep on the return.
         data_type: text
         data_tests:
-          - not_null
+          - not_null: {config: *orphan}
           - relationships: {arguments: {to: ref('dim_sales_rep'), field: sales_rep_code}}
       - name: units
         description: Units returned.
@@ -328,13 +328,13 @@ models:
         description: Customer version valid on the closing date, or on the creation date while the deal is open.
         data_type: text
         data_tests:
-          - not_null
+          - not_null: {config: *orphan}
           - relationships: {arguments: {to: ref('dim_customer'), field: customer_key}}
       - name: sales_rep_code
         description: Sales rep of the deal.
         data_type: text
         data_tests:
-          - not_null
+          - not_null: {config: *orphan}
           - relationships: {arguments: {to: ref('dim_sales_rep'), field: sales_rep_code}}
       - name: stage
         description: Stage of the deal, which is open, won or lost.
@@ -350,7 +350,7 @@ models:
         description: Date when the deal was closed, which decides its month; empty while it is open.
         data_type: date
         data_tests:
-          - not_null: {config: {where: "stage <> 'open'"}}
+          - not_null: {config: {where: "stage <> 'open'", meta: {check_code: ORPHAN_KEY}}}
           - relationships: {arguments: {to: ref('dim_date'), field: date_day}}
       - name: amount
         description: Sum of the item amounts of the deal in R$.
@@ -369,7 +369,7 @@ models:
         description: First day of the month to which the amount belongs.
         data_type: date
         data_tests:
-          - not_null
+          - not_null: {config: *orphan}
           - relationships: {arguments: {to: ref('dim_date'), field: date_day}}
       - name: opportunity_id
         description: Deal of the row; empty for NO_DEAL.
@@ -383,7 +383,7 @@ models:
         description: Sales rep on the invoice for TIMING and NO_DEAL, and of the deal otherwise.
         data_type: text
         data_tests:
-          - not_null
+          - not_null: {config: *orphan}
           - relationships: {arguments: {to: ref('dim_sales_rep'), field: sales_rep_code}}
       - name: reason_code
         description: Why CRM and ERP differ, or MATCHED when they do not.
@@ -419,19 +419,19 @@ models:
         description: First day of the month of the target.
         data_type: date
         data_tests:
-          - not_null
+          - not_null: {config: *orphan}
           - relationships: {arguments: {to: ref('dim_date'), field: date_day}}
       - name: sales_rep_code
         description: Sales rep with the target.
         data_type: text
         data_tests:
-          - not_null
+          - not_null: {config: *orphan}
           - relationships: {arguments: {to: ref('dim_sales_rep'), field: sales_rep_code}}
       - name: product_line_code
         description: Product line of the target.
         data_type: text
         data_tests:
-          - not_null
+          - not_null: {config: *orphan}
           - relationships: {arguments: {to: ref('dim_product_line'), field: product_line_code}}
       - name: target_amount
         description: Net sales to reach in the month, in R$.
@@ -493,7 +493,7 @@ models:
         data_type: date
         data_tests:
           - unique
-          - not_null
+          - not_null: {config: *orphan}
           - relationships: {arguments: {to: ref('dim_date'), field: date_day}}
       - name: closes_on
         description: Closing day of the month, which is day 10 of the next month.
