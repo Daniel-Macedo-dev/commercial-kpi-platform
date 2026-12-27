@@ -1,0 +1,298 @@
+// Run in the DAX query view of Power BI Desktop and save the result as CSV. See docs/power-bi.md.
+// One row per case and term. tests/powerbi/sql_checks.py compares the values by these names.
+EVALUATE
+    VAR March = TREATAS({ DATE(2026, 3, 1) }, dim_date[month_start])
+    VAR April = TREATAS({ DATE(2026, 4, 1) }, dim_date[month_start])
+    VAR September = TREATAS({ DATE(2026, 9, 1) }, dim_date[month_start])
+    VAR TwoMonths = TREATAS({ DATE(2026, 3, 1), DATE(2026, 4, 1) }, dim_date[month_start])
+    VAR LastClosed = TREATAS({ "Último mês fechado" }, dim_date[month_label])
+    VAR Southeast = TREATAS({ "SOUTHEAST" }, dim_sales_rep[region_code])
+    VAR RepWithTargets = TREATAS({ "R16" }, dim_sales_rep[sales_rep_code])
+    VAR RepWithoutTarget = TREATAS({ "R23" }, dim_sales_rep[sales_rep_code])
+    VAR MedicalDevices = TREATAS({ "MEDICAL_DEVICES" }, dim_product_line[product_line_code])
+    VAR OneProduct = TREATAS({ "P01" }, dim_product[product_code])
+
+    // 1. Points that only Desktop can confirm
+    VAR TargetRule =
+        CALCULATETABLE(
+            {
+                ("target", [Target]),
+                ("net_sales_with_target", [Net Sales With Target]),
+                ("net_sales_without_target", [Net Sales Without Target]),
+                ("achievement", [Achievement]),
+                ("gap_to_target", [Gap to Target])
+            },
+            TwoMonths
+        )
+    VAR LabelMonth =
+        CALCULATETABLE({ ("selected_month", FORMAT([Selected Month], "yyyy-mm-dd", "en-US")) }, LastClosed)
+    VAR LabelNumbers =
+        CALCULATETABLE(
+            {
+                ("year_to_date", [Year to Date]),
+                ("same_month_last_year", [Same Month Last Year]),
+                ("growth", [Growth %]),
+                ("net_sales", [Net Sales])
+            },
+            LastClosed
+        )
+    VAR ChartMonths =
+        CALCULATETABLE(
+            ADDCOLUMNS(
+                FILTER(
+                    VALUES('Chart Month'[month_start]),
+                    'Chart Month'[month_start] >= DATE(2025, 4, 1) && 'Chart Month'[month_start] <= DATE(2026, 3, 1)
+                ),
+                "@with", [Chart Net Sales With Target],
+                "@without", [Chart Net Sales Without Target],
+                "@target", [Chart Target]
+            ),
+            March
+        )
+    VAR ChartOutside =
+        CALCULATE(
+            COUNTROWS(
+                FILTER(
+                    VALUES('Chart Month'[month_start]),
+                    ('Chart Month'[month_start] < DATE(2025, 4, 1) || 'Chart Month'[month_start] > DATE(2026, 3, 1))
+                        && NOT (
+                            ISBLANK([Chart Net Sales With Target])
+                                && ISBLANK([Chart Net Sales Without Target])
+                                && ISBLANK([Chart Target])
+                        )
+                )
+            ),
+            March
+        ) + 0
+    VAR BlankCrmMonths =
+        COUNTROWS(
+            FILTER(
+                SUMMARIZECOLUMNS(
+                    dim_date[month_start],
+                    "@won", [Deals Won],
+                    "@lost", [Deals Lost],
+                    "@crm", [CRM Won Amount],
+                    "@explained", [Explained Difference],
+                    "@unexplained", [Unexplained Difference]
+                ),
+                ISBLANK(dim_date[month_start])
+            )
+        ) + 0
+    VAR BlankLabels = COUNTROWS(FILTER(VALUES(dim_date[month_label]), ISBLANK(dim_date[month_label]))) + 0
+    VAR CloseRule =
+        {
+            ("net_sales_at_close", CALCULATE([Net Sales at Close], March)),
+            ("net_sales_at_close_rep_filter", CALCULATE([Net Sales at Close], March, RepWithTargets)),
+            ("net_sales_at_close_two_months", CALCULATE([Net Sales at Close], TwoMonths))
+        }
+
+    // 2. The five cases of the worked example
+    VAR MarchTotal =
+        CALCULATETABLE(
+            {
+                ("gross_sales", [Gross Sales]),
+                ("discounts", [Discount]),
+                ("taxes", [Tax]),
+                ("returns", [Returns]),
+                ("net_sales", [Net Sales]),
+                ("invoiced_amount", [Invoiced Amount]),
+                ("valid_invoices", [Valid Invoices]),
+                ("units", [Units]),
+                ("average_order_value", [Average Order Value]),
+                ("average_price_per_unit", [Average Price per Unit]),
+                ("discount_rate", [Discount Rate]),
+                ("target", [Target]),
+                ("net_sales_with_target", [Net Sales With Target]),
+                ("net_sales_without_target", [Net Sales Without Target]),
+                ("achievement", [Achievement]),
+                ("gap_to_target", [Gap to Target]),
+                ("net_sales_at_close", [Net Sales at Close]),
+                ("change_after_close", [Change After Close]),
+                ("deals_won", [Deals Won]),
+                ("deals_lost", [Deals Lost]),
+                ("win_rate", [Win Rate]),
+                ("crm_won_amount", [CRM Won Amount]),
+                ("crm_minus_erp", [CRM Minus ERP]),
+                ("explained_difference", [Explained Difference]),
+                ("unexplained_difference", [Unexplained Difference])
+            },
+            March
+        )
+    VAR MarchClosesOn = CALCULATETABLE({ ("closes_on", FORMAT(MIN(dim_date[closes_on]), "yyyy-mm-dd", "en-US")) }, March)
+    VAR MarchSoutheast =
+        CALCULATETABLE(
+            {
+                ("net_sales", [Net Sales]),
+                ("target", [Target]),
+                ("achievement", [Achievement]),
+                ("crm_won_amount", [CRM Won Amount]),
+                ("invoiced_amount", [Invoiced Amount]),
+                ("crm_minus_erp", [CRM Minus ERP])
+            },
+            March,
+            Southeast
+        )
+    VAR MarchMedicalDevices =
+        CALCULATETABLE(
+            { ("net_sales", [Net Sales]), ("target", [Target]), ("achievement", [Achievement]) },
+            March,
+            MedicalDevices
+        )
+    VAR RepCode =
+        CALCULATETABLE({ ("sales_rep_code", SELECTEDVALUE(dim_sales_rep[sales_rep_code])) }, RepWithoutTarget)
+    VAR RepNumbers =
+        CALCULATETABLE(
+            { ("net_sales", [Net Sales]), ("target", [Target]), ("achievement", [Achievement]) },
+            March,
+            RepWithoutTarget
+        )
+    VAR AprilTotal =
+        CALCULATETABLE(
+            {
+                ("gross_sales", [Gross Sales]),
+                ("discounts", [Discount]),
+                ("taxes", [Tax]),
+                ("returns", [Returns]),
+                ("net_sales", [Net Sales]),
+                ("invoiced_amount", [Invoiced Amount]),
+                ("crm_won_amount", [CRM Won Amount]),
+                ("crm_minus_erp", [CRM Minus ERP]),
+                ("win_rate", [Win Rate])
+            },
+            April
+        )
+
+    // 3. Time measures
+    VAR TimeApril =
+        CALCULATETABLE(
+            {
+                ("year_to_date", [Year to Date]),
+                ("same_month_last_year", [Same Month Last Year]),
+                ("growth", [Growth %]),
+                ("net_sales", [Net Sales])
+            },
+            April
+        )
+    VAR TimeSeptember =
+        CALCULATETABLE(
+            {
+                ("year_to_date", [Year to Date]),
+                ("same_month_last_year", [Same Month Last Year]),
+                ("growth", [Growth %]),
+                ("net_sales", [Net Sales])
+            },
+            September
+        )
+
+    // 4. A product filter empties everything that is set or compared above the product
+    VAR ProductFilter =
+        CALCULATETABLE(
+            {
+                ("target", [Target]),
+                ("net_sales_with_target", [Net Sales With Target]),
+                ("net_sales_without_target", [Net Sales Without Target]),
+                ("achievement", [Achievement]),
+                ("gap_to_target", [Gap to Target]),
+                ("what_if_target", [What-if Target]),
+                ("what_if_achievement", [What-if Achievement]),
+                ("deals_won", [Deals Won]),
+                ("deals_lost", [Deals Lost]),
+                ("win_rate", [Win Rate]),
+                ("crm_won_amount", [CRM Won Amount]),
+                ("crm_minus_erp", [CRM Minus ERP]),
+                ("explained_difference", [Explained Difference]),
+                ("unexplained_difference", [Unexplained Difference])
+            },
+            March,
+            OneProduct
+        )
+
+    // 5. What-if, month by month
+    VAR WhatIfMonths =
+        ADDCOLUMNS(
+            FILTER(VALUES(dim_date[month_start]), YEAR(dim_date[month_start]) = 2026),
+            "@whatif", [What-if Target],
+            "@target", [Target],
+            "@achievement", [What-if Achievement]
+        )
+
+    // 6. What the pages show
+    VAR PagesMarchTexts =
+        CALCULATETABLE(
+            {
+                ("selected_month 2026-03", FORMAT([Selected Month], "yyyy-mm-dd", "en-US")),
+                ("month_state 2026-03", [Month State]),
+                ("rep_status 2026-03", [Rep Status]),
+                ("closing_text 2026-03", [Closing Text]),
+                ("result_message 2026-03", [Result Message]),
+                ("crm_message 2026-03", [CRM Message]),
+                ("trust_message 2026-03", [Trust Message])
+            },
+            March
+        )
+    VAR PagesMarchCounts =
+        CALCULATETABLE(
+            {
+                ("all_checks 2026-03", [All Checks]),
+                ("failed_checks 2026-03", [Failed Checks]),
+                ("quarantined_rows 2026-03", [Quarantined Rows]),
+                ("missing_files 2026-03", [Missing Files]),
+                ("replaced_files 2026-03", [Replaced Files])
+            },
+            March
+        )
+    VAR PagesAprilTexts =
+        CALCULATETABLE(
+            {
+                ("selected_month 2026-04", FORMAT([Selected Month], "yyyy-mm-dd", "en-US")),
+                ("month_state 2026-04", [Month State]),
+                ("rep_status 2026-04", [Rep Status]),
+                ("closing_text 2026-04", [Closing Text]),
+                ("result_message 2026-04", [Result Message]),
+                ("crm_message 2026-04", [CRM Message]),
+                ("trust_message 2026-04", [Trust Message])
+            },
+            April
+        )
+    VAR PagesAprilCounts =
+        CALCULATETABLE(
+            {
+                ("all_checks 2026-04", [All Checks]),
+                ("failed_checks 2026-04", [Failed Checks]),
+                ("quarantined_rows 2026-04", [Quarantined Rows]),
+                ("missing_files 2026-04", [Missing Files]),
+                ("replaced_files 2026-04", [Replaced Files])
+            },
+            April
+        )
+
+    RETURN
+        UNION(
+            SELECTCOLUMNS(TargetRule, "case", "probe_target_rule", "term", [Value1], "value", FORMAT([Value2], "0.000000", "en-US")),
+            SELECTCOLUMNS(LabelMonth, "case", "probe_month_label", "term", [Value1], "value", [Value2]),
+            SELECTCOLUMNS(LabelNumbers, "case", "probe_month_label", "term", [Value1], "value", FORMAT([Value2], "0.000000", "en-US")),
+            SELECTCOLUMNS(ChartMonths, "case", "probe_chart", "term", "chart_net_sales_with_target " & FORMAT('Chart Month'[month_start], "yyyy-mm", "en-US"), "value", FORMAT([@with], "0.000000", "en-US")),
+            SELECTCOLUMNS(ChartMonths, "case", "probe_chart", "term", "chart_net_sales_without_target " & FORMAT('Chart Month'[month_start], "yyyy-mm", "en-US"), "value", FORMAT([@without], "0.000000", "en-US")),
+            SELECTCOLUMNS(ChartMonths, "case", "probe_chart", "term", "chart_target " & FORMAT('Chart Month'[month_start], "yyyy-mm", "en-US"), "value", FORMAT([@target], "0.000000", "en-US")),
+            ROW("case", "probe_chart", "term", "chart_months_outside_window", "value", FORMAT(ChartOutside, "0.000000", "en-US")),
+            ROW("case", "probe_blank_months", "term", "blank_crm_months", "value", FORMAT(BlankCrmMonths, "0.000000", "en-US")),
+            ROW("case", "probe_blank_months", "term", "blank_month_labels", "value", FORMAT(BlankLabels, "0.000000", "en-US")),
+            SELECTCOLUMNS(CloseRule, "case", "probe_close", "term", [Value1], "value", FORMAT([Value2], "0.000000", "en-US")),
+            SELECTCOLUMNS(MarchTotal, "case", "march_total", "term", [Value1], "value", FORMAT([Value2], "0.000000", "en-US")),
+            SELECTCOLUMNS(MarchClosesOn, "case", "march_total", "term", [Value1], "value", [Value2]),
+            SELECTCOLUMNS(MarchSoutheast, "case", "march_southeast", "term", [Value1], "value", FORMAT([Value2], "0.000000", "en-US")),
+            SELECTCOLUMNS(MarchMedicalDevices, "case", "march_medical_devices", "term", [Value1], "value", FORMAT([Value2], "0.000000", "en-US")),
+            SELECTCOLUMNS(RepCode, "case", "march_rep_without_target", "term", [Value1], "value", [Value2]),
+            SELECTCOLUMNS(RepNumbers, "case", "march_rep_without_target", "term", [Value1], "value", FORMAT([Value2], "0.000000", "en-US")),
+            SELECTCOLUMNS(AprilTotal, "case", "april_total", "term", [Value1], "value", FORMAT([Value2], "0.000000", "en-US")),
+            SELECTCOLUMNS(TimeApril, "case", "time_2026_04", "term", [Value1], "value", FORMAT([Value2], "0.000000", "en-US")),
+            SELECTCOLUMNS(TimeSeptember, "case", "time_2026_09", "term", [Value1], "value", FORMAT([Value2], "0.000000", "en-US")),
+            SELECTCOLUMNS(ProductFilter, "case", "product_filter", "term", [Value1], "value", FORMAT([Value2], "0.000000", "en-US")),
+            SELECTCOLUMNS(WhatIfMonths, "case", "what_if", "term", "what_if_target " & FORMAT(dim_date[month_start], "yyyy-mm", "en-US"), "value", FORMAT([@whatif], "0.000000", "en-US")),
+            SELECTCOLUMNS(WhatIfMonths, "case", "what_if", "term", "target " & FORMAT(dim_date[month_start], "yyyy-mm", "en-US"), "value", FORMAT([@target], "0.000000", "en-US")),
+            SELECTCOLUMNS(WhatIfMonths, "case", "what_if", "term", "what_if_achievement " & FORMAT(dim_date[month_start], "yyyy-mm", "en-US"), "value", FORMAT([@achievement], "0.000000", "en-US")),
+            SELECTCOLUMNS(PagesMarchTexts, "case", "pages", "term", [Value1], "value", [Value2]),
+            SELECTCOLUMNS(PagesMarchCounts, "case", "pages", "term", [Value1], "value", FORMAT([Value2], "0.000000", "en-US")),
+            SELECTCOLUMNS(PagesAprilTexts, "case", "pages", "term", [Value1], "value", [Value2]),
+            SELECTCOLUMNS(PagesAprilCounts, "case", "pages", "term", [Value1], "value", FORMAT([Value2], "0.000000", "en-US"))
+        )
