@@ -117,20 +117,32 @@ table 'Key Measures'
 		formatString: "R$" #,0.00;-"R$" #,0.00;"R$" 0.00
 		displayFolder: Targets
 
-	/// Won deals, by closing date. Empty when a product or product line is filtered.
+	/// 0 when the selection has a valid invoice line, a deal or a comparison row, else empty
+	measure 'CRM and ERP Zero' =
+			IF(
+				NOT ISEMPTY(CALCULATETABLE(fct_invoice_line, KEEPFILTERS(fct_invoice_line[status] = "valid")))
+					|| NOT ISEMPTY(fct_opportunity)
+					|| NOT ISEMPTY(fct_crm_erp_match),
+				0
+			)
+		isHidden
+		formatString: #,0
+		displayFolder: CRM and ERP
+
+	/// Won deals, by closing date; 0 when the selection has data and none was won. Empty when a product or product line is filtered.
 	measure 'Deals Won' =
 			IF(
 				NOT (ISCROSSFILTERED(dim_product) || ISCROSSFILTERED(dim_product_line)),
-				CALCULATE(COUNTROWS(fct_opportunity), KEEPFILTERS(fct_opportunity[stage] = "won"))
+				CALCULATE(COUNTROWS(fct_opportunity), KEEPFILTERS(fct_opportunity[stage] = "won")) + [CRM and ERP Zero]
 			)
 		formatString: #,0
 		displayFolder: CRM and ERP
 
-	/// Lost deals, by closing date. Empty when a product or product line is filtered.
+	/// Lost deals, by closing date; 0 when the selection has data and none was lost. Empty when a product or product line is filtered.
 	measure 'Deals Lost' =
 			IF(
 				NOT (ISCROSSFILTERED(dim_product) || ISCROSSFILTERED(dim_product_line)),
-				CALCULATE(COUNTROWS(fct_opportunity), KEEPFILTERS(fct_opportunity[stage] = "lost"))
+				CALCULATE(COUNTROWS(fct_opportunity), KEEPFILTERS(fct_opportunity[stage] = "lost")) + [CRM and ERP Zero]
 			)
 		formatString: #,0
 		displayFolder: CRM and ERP
@@ -144,11 +156,11 @@ table 'Key Measures'
 		formatString: 0.00%
 		displayFolder: CRM and ERP
 
-	/// Amount of the won deals, by closing date
+	/// Amount of the won deals, by closing date; 0 when the selection has data and none was won
 	measure 'CRM Won Amount' =
 			IF(
 				NOT (ISCROSSFILTERED(dim_product) || ISCROSSFILTERED(dim_product_line)),
-				CALCULATE(SUM(fct_opportunity[amount]), KEEPFILTERS(fct_opportunity[stage] = "won"))
+				CALCULATE(SUM(fct_opportunity[amount]), KEEPFILTERS(fct_opportunity[stage] = "won")) + [CRM and ERP Zero]
 			)
 		formatString: "R$" #,0.00;-"R$" #,0.00;"R$" 0.00
 		displayFolder: CRM and ERP
@@ -162,26 +174,26 @@ table 'Key Measures'
 		formatString: "R$" #,0.00;-"R$" #,0.00;"R$" 0.00
 		displayFolder: CRM and ERP
 
-	/// Differences with a known cause
+	/// Differences with a known cause; 0 when the selection has data and no such difference
 	measure 'Explained Difference' =
 			IF(
 				NOT (ISCROSSFILTERED(dim_product) || ISCROSSFILTERED(dim_product_line)),
 				CALCULATE(
 					SUM(fct_crm_erp_match[difference_amount]),
 					KEEPFILTERS(fct_crm_erp_match[reason_code] <> "AMOUNT_DIFFERS")
-				)
+				) + [CRM and ERP Zero]
 			)
 		formatString: "R$" #,0.00;-"R$" #,0.00;"R$" 0.00
 		displayFolder: CRM and ERP
 
-	/// Differences with no known cause
+	/// Differences with no known cause; 0 when the selection has data and no such difference
 	measure 'Unexplained Difference' =
 			IF(
 				NOT (ISCROSSFILTERED(dim_product) || ISCROSSFILTERED(dim_product_line)),
 				CALCULATE(
 					SUM(fct_crm_erp_match[difference_amount]),
 					KEEPFILTERS(fct_crm_erp_match[reason_code] = "AMOUNT_DIFFERS")
-				)
+				) + [CRM and ERP Zero]
 			)
 		formatString: "R$" #,0.00;-"R$" #,0.00;"R$" 0.00
 		displayFolder: CRM and ERP
