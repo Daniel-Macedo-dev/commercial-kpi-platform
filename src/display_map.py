@@ -59,9 +59,10 @@ _COL_HEADERS_PT: dict[str, str] = {
     "Conversions": "Conversões",
     "Conversion Rate": "Taxa de Conversão",
     "Units Sold": "Unidades Vendidas",
-    "Average Ticket": "Ticket Médio",
+    "Average Price per Unit": "Preço médio por unidade",
     "Discount": "Desconto",
     "Achievement %": "Atingimento %",
+    "Sales without Target": "Vendas sem Meta",
 }
 
 

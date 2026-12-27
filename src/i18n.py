@@ -1,4 +1,6 @@
-"""UI translations for English (en) and Portuguese (pt)."""
+"""UI translations and number formats for English (en) and Portuguese (pt)."""
+
+from decimal import ROUND_HALF_UP, Decimal
 
 _T: dict[str, dict[str, str]] = {
     "en": {
@@ -16,6 +18,8 @@ _T: dict[str, dict[str, str]] = {
             "Using the built-in **fictional sample dataset**.  \n"
             "Upload your own `.xlsx` file above to analyze your own data."
         ),
+        "house_mark": "House conversion mark (%)",
+        "help_house_mark": "A house rule, adjustable here. Conversion below it is flagged.",
         # ── Filters ───────────────────────────────────────────────────────────
         "filters": "Filters",
         "start_date": "Start date",
@@ -31,20 +35,33 @@ _T: dict[str, dict[str, str]] = {
         "total_target": "Total Target",
         "target_achievement": "Target Achievement",
         "gap_to_target": "Gap to Target",
+        "sales_without_target": "Sales without target",
         "conversion_rate": "Conversion Rate",
-        "avg_ticket": "Avg Ticket",
-        "avg_discount": "Avg Discount",
+        "price_per_unit": "Average Price per Unit",
+        "discount_rate": "Discount Rate",
         "units_sold": "Units Sold",
+        "no_target": "no target",
+        "not_in_file": "Returns, CRM and month close are not in this file.",
         # ── KPI card help texts ───────────────────────────────────────────────
         "help_revenue": "Sum of all revenue in the selected period and filters.",
-        "help_target": "Sum of all targets in the selected period and filters.",
-        "help_achievement": "Total Revenue ÷ Total Target. Green = above 100%, red = below.",
-        "help_gap": "Revenue minus Target. Positive = above target, negative = below.",
+        "help_target": "Sum of the targets set per month, sales representative and product line.",
+        "help_achievement": (
+            "Revenue of the sales that have a target ÷ Total Target. Green = above 100%, red = below."
+        ),
+        "help_gap": "Revenue of the sales that have a target minus Total Target. Negative = below target.",
+        "help_without_target": (
+            "Revenue with no target for its month, sales representative and product line. "
+            "Not counted in achievement or gap."
+        ),
         "help_conversion": "Total Conversions ÷ Total Opportunities.",
-        "help_ticket": "Total Revenue ÷ Total Units Sold.",
-        "help_discount": "Mean discount rate across all records in the current selection.",
+        "help_price_per_unit": "Total Revenue ÷ Total Units Sold.",
+        "help_discount": "Discounts divided by sales before discount, so big sales weigh more.",
         "help_units": "Total units sold across all products.",
         "vs_goal": "vs goal",
+        # ── Data quality ──────────────────────────────────────────────────────
+        "quality_title": "Data quality:",
+        "quality_cells": "{n} unreadable numeric cell(s) counted as 0 ({columns}).",
+        "quality_dates": "{n} row(s) without a readable date left out (column Date).",
         # ── Section headings ──────────────────────────────────────────────────
         "executive_summary": "Executive Summary",
         "revenue_trends": "Revenue Trends",
@@ -85,7 +102,7 @@ _T: dict[str, dict[str, str]] = {
             "Try expanding the date range or clearing one or more filter selections."
         ),
         "warn_date_range": "Start date must be before or equal to end date. Please adjust the date range.",
-        "rows_shown": "{n:,} rows shown",
+        "rows_shown": "{n} rows shown",
         "no_summary": "No data available for summary.",
     },
 
@@ -104,6 +121,8 @@ _T: dict[str, dict[str, str]] = {
             "Usando o **conjunto de dados fictício** padrão.  \n"
             "Carregue seu próprio arquivo `.xlsx` acima para analisar seus dados."
         ),
+        "house_mark": "Referência interna de conversão (%)",
+        "help_house_mark": "Uma regra da casa, ajustável aqui. Conversão abaixo dela é sinalizada.",
         # ── Filters ───────────────────────────────────────────────────────────
         "filters": "Filtros",
         "start_date": "Data inicial",
@@ -119,20 +138,33 @@ _T: dict[str, dict[str, str]] = {
         "total_target": "Meta Total",
         "target_achievement": "Atingimento de Meta",
         "gap_to_target": "Gap para Meta",
+        "sales_without_target": "Vendas sem meta",
         "conversion_rate": "Taxa de Conversão",
-        "avg_ticket": "Ticket Médio",
-        "avg_discount": "Desconto Médio",
+        "price_per_unit": "Preço médio por unidade",
+        "discount_rate": "Taxa de desconto",
         "units_sold": "Unidades Vendidas",
+        "no_target": "sem meta",
+        "not_in_file": "Devoluções, CRM e fechamento do mês não constam neste arquivo.",
         # ── KPI card help texts ───────────────────────────────────────────────
         "help_revenue": "Soma de toda a receita no período e filtros selecionados.",
-        "help_target": "Soma de todas as metas no período e filtros selecionados.",
-        "help_achievement": "Receita Total ÷ Meta Total. Verde = acima de 100%, vermelho = abaixo.",
-        "help_gap": "Receita menos Meta. Positivo = acima da meta, negativo = abaixo.",
+        "help_target": "Soma das metas definidas por mês, representante e linha de produto.",
+        "help_achievement": (
+            "Receita das vendas que têm meta ÷ Meta Total. Verde = acima de 100%, vermelho = abaixo."
+        ),
+        "help_gap": "Receita das vendas que têm meta menos a Meta Total. Negativo = abaixo da meta.",
+        "help_without_target": (
+            "Receita sem meta para o seu mês, representante e linha de produto. "
+            "Não entra no atingimento nem no gap."
+        ),
         "help_conversion": "Total de Conversões ÷ Total de Oportunidades.",
-        "help_ticket": "Receita Total ÷ Total de Unidades Vendidas.",
-        "help_discount": "Taxa média de desconto em todos os registros da seleção atual.",
+        "help_price_per_unit": "Receita Total ÷ Total de Unidades Vendidas.",
+        "help_discount": "Descontos divididos pelas vendas antes do desconto; assim, vendas grandes pesam mais.",
         "help_units": "Total de unidades vendidas em todos os produtos.",
         "vs_goal": "vs meta",
+        # ── Data quality ──────────────────────────────────────────────────────
+        "quality_title": "Qualidade dos dados:",
+        "quality_cells": "{n} célula(s) numérica(s) ilegível(is) contada(s) como 0 ({columns}).",
+        "quality_dates": "{n} linha(s) sem data legível ficaram de fora (coluna Date).",
         # ── Section headings ──────────────────────────────────────────────────
         "executive_summary": "Sumário Executivo",
         "revenue_trends": "Tendência de Receita",
@@ -173,7 +205,7 @@ _T: dict[str, dict[str, str]] = {
             "Tente ampliar o intervalo de datas ou limpar uma ou mais seleções."
         ),
         "warn_date_range": "A data inicial deve ser anterior ou igual à data final. Por favor, ajuste o período.",
-        "rows_shown": "{n:,} linhas exibidas",
+        "rows_shown": "{n} linhas exibidas",
         "no_summary": "Nenhum dado disponível para o resumo.",
     },
 }
@@ -189,3 +221,45 @@ def t(lang: str, key: str, **kwargs: object) -> str:
     """
     text: str = _T.get(lang, _T["en"]).get(key) or _T["en"].get(key, key)
     return text.format(**kwargs) if kwargs else text
+
+
+# ── Number formats ────────────────────────────────────────────────────────────
+
+_PT_SEPARATORS = str.maketrans(",.", ".,")
+
+
+def _round(value: Decimal | int | float, places: int) -> Decimal:
+    """Round half up, through the decimal text of *value*."""
+    return Decimal(str(value)).quantize(Decimal(1).scaleb(-places), rounding=ROUND_HALF_UP)
+
+
+def _digits(number: Decimal, lang: str) -> str:
+    """Unsigned digits of an already rounded number, with the separators of *lang*."""
+    text = f"{number.copy_abs():,f}"
+    return text.translate(_PT_SEPARATORS) if lang == "pt" else text
+
+
+def _sign(number: Decimal) -> str:
+    # A negative zero is not below zero, so "-0" is never written.
+    return "-" if number < 0 else ""
+
+
+def format_money(value: Decimal | int | float, lang: str, places: int = 2) -> str:
+    number = _round(value, places)
+    return f"{_sign(number)}R$ {_digits(number, lang)}"
+
+
+def format_percent(value: Decimal | int | float, lang: str, places: int = 1) -> str:
+    """Format a ratio as a percentage: 0.975 is 97.5%."""
+    number = _round(Decimal(str(value)) * 100, places)
+    return f"{_sign(number)}{_digits(number, lang)}%"
+
+
+def format_number(value: Decimal | int | float, lang: str) -> str:
+    number = _round(value, 0)
+    return f"{_sign(number)}{_digits(number, lang)}"
+
+
+def escape_markdown(text: str) -> str:
+    """Keep Streamlit markdown from reading "$" as the start of a formula."""
+    return text.replace("$", "\\$")

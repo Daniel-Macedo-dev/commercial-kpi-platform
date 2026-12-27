@@ -7,6 +7,8 @@ from src.insights import build_dimension_diagnostics, generate, generate_executi
 @pytest.fixture
 def sample_df() -> pd.DataFrame:
     return pd.DataFrame({
+        "Month": ["2025-01"] * 4,
+        "Sales Representative": ["Ana", "Bruno", "Carla", "Davi"],
         "Revenue": [100_000.0, 200_000.0, 50_000.0, 80_000.0],
         "Target": [90_000.0, 180_000.0, 100_000.0, 70_000.0],
         "Region": ["North", "South", "North", "East"],
@@ -69,8 +71,10 @@ def test_diagnostics_sorted_by_revenue_descending(sample_df: pd.DataFrame) -> No
     assert revenues == sorted(revenues, reverse=True)
 
 
-def test_diagnostics_zero_target_does_not_crash() -> None:
+def test_diagnostics_zero_target_has_no_achievement() -> None:
     df = pd.DataFrame({
+        "Month": ["2025-01"],
+        "Sales Representative": ["Ana"],
         "Revenue": [1000.0],
         "Target": [0.0],
         "Region": ["North"],
@@ -78,7 +82,10 @@ def test_diagnostics_zero_target_does_not_crash() -> None:
         "Product Line": ["Medical Devices"],
     })
     result = build_dimension_diagnostics(df)
-    assert result["Region"]["Achievement %"].values[0] == 0.0
+    row = result["Region"].iloc[0]
+    assert pd.isna(row["Achievement %"])
+    assert pd.isna(row["Gap to Target"])
+    assert row["Sales without Target"] == 1000.0
 
 
 # ── generate_executive_summary ────────────────────────────────────────────────
@@ -110,6 +117,8 @@ def test_executive_summary_revenue_label_present(sample_df: pd.DataFrame) -> Non
 
 def test_executive_summary_above_target_status() -> None:
     df = pd.DataFrame({
+        "Month": ["2025-01"],
+        "Sales Representative": ["Ana"],
         "Revenue": [200_000.0],
         "Target": [100_000.0],
         "Region": ["North"],
@@ -127,6 +136,8 @@ def test_executive_summary_above_target_status() -> None:
 
 def test_executive_summary_below_target_status() -> None:
     df = pd.DataFrame({
+        "Month": ["2025-01"],
+        "Sales Representative": ["Ana"],
         "Revenue": [70_000.0],
         "Target": [100_000.0],
         "Region": ["North"],
@@ -145,6 +156,8 @@ def test_executive_summary_below_target_status() -> None:
 def test_executive_summary_flags_revenue_leader_below_target() -> None:
     # Southeast: highest revenue but below target → must flag
     df = pd.DataFrame({
+        "Month": ["2025-01"] * 2,
+        "Sales Representative": ["Ana", "Bruno"],
         "Revenue": [500_000.0, 300_000.0],
         "Target": [700_000.0, 200_000.0],
         "Region": ["Southeast", "South"],
@@ -167,6 +180,8 @@ def test_executive_summary_flags_revenue_leader_below_target() -> None:
 def test_executive_summary_no_flag_when_revenue_leader_above_target() -> None:
     # Southeast: highest revenue AND above target → no flag
     df = pd.DataFrame({
+        "Month": ["2025-01"] * 2,
+        "Sales Representative": ["Ana", "Bruno"],
         "Revenue": [500_000.0, 300_000.0],
         "Target": [400_000.0, 350_000.0],
         "Region": ["Southeast", "South"],
@@ -184,6 +199,8 @@ def test_executive_summary_no_flag_when_revenue_leader_above_target() -> None:
 
 def test_executive_summary_flags_revenue_leader_below_target_pt() -> None:
     df = pd.DataFrame({
+        "Month": ["2025-01"] * 2,
+        "Sales Representative": ["Ana", "Bruno"],
         "Revenue": [500_000.0, 300_000.0],
         "Target": [700_000.0, 200_000.0],
         "Region": ["Southeast", "South"],
@@ -204,6 +221,8 @@ def test_executive_summary_flags_revenue_leader_below_target_pt() -> None:
 
 def test_executive_summary_single_region_skips_underperformer() -> None:
     df = pd.DataFrame({
+        "Month": ["2025-01"],
+        "Sales Representative": ["Ana"],
         "Revenue": [100_000.0],
         "Target": [90_000.0],
         "Region": ["North"],
@@ -233,6 +252,8 @@ def _make_df(
     units: int = 50,
 ) -> pd.DataFrame:
     return pd.DataFrame({
+        "Month": ["2025-01"],
+        "Sales Representative": ["Ana"],
         "Revenue": [float(revenue)],
         "Target": [float(target)],
         "Opportunities": [int(opportunities)],
@@ -311,16 +332,59 @@ def test_generate_conversion_moderate_en() -> None:
     assert any("moderate" in s for s in result)
 
 
-def test_generate_conversion_below_benchmark_en() -> None:
+def test_generate_conversion_below_house_mark_en() -> None:
     df = _make_df(revenue=100_000, target=100_000, conversions=20, opportunities=100, discount=0.05)
     result = generate(df, lang="en")
-    assert any("below the 30% benchmark" in s for s in result)
+    assert any("below the house mark of 30%" in s for s in result)
 
 
-def test_generate_conversion_below_benchmark_pt() -> None:
+def test_generate_conversion_below_house_mark_pt() -> None:
     df = _make_df(revenue=100_000, target=100_000, conversions=20, opportunities=100, discount=0.05)
     result = generate(df, lang="pt")
-    assert any("abaixo do benchmark" in s for s in result)
+    assert any("abaixo da referência interna da casa de 30%" in s for s in result)
+
+
+@pytest.mark.parametrize("lang,below", [("en", "below the house mark"), ("pt", "abaixo da referência interna")])
+def test_house_mark_changes_the_conversion_sentences(lang: str, below: str) -> None:
+    df = _make_df(revenue=100_000, target=100_000, conversions=35, opportunities=100, discount=0.05)
+
+    default = generate(df, lang=lang)
+    raised = generate(df, lang=lang, house_mark=0.40)
+
+    assert not any(below in s for s in default)
+    assert any("30%" in s for s in default)
+    assert any(below in s and "40%" in s for s in raised)
+
+    default_item = generate_executive_summary(df, lang=lang)[-2]
+    raised_item = generate_executive_summary(df, lang=lang, house_mark=0.40)[-2]
+    assert default_item["status"] == "warning"
+    assert raised_item["status"] == "bad"
+    assert "30%" in default_item["text"]
+    assert below in raised_item["text"] and "40%" in raised_item["text"]
+
+
+@pytest.mark.parametrize("lang,no_target", [("en", "no target"), ("pt", "Não há meta")])
+def test_sentences_without_any_target(lang: str, no_target: str) -> None:
+    df = _make_df(revenue=1_000, target=0, conversions=0, opportunities=0, discount=0.05)
+
+    insights = generate(df, lang=lang)
+    summary = generate_executive_summary(df, lang=lang)
+
+    assert no_target in insights[0]
+    assert no_target in summary[0]["text"]
+    assert summary[0]["status"] == "neutral"
+    assert all("None" not in text and "nan" not in text.split() for text in insights)
+    assert all("None" not in item["text"] for item in summary)
+
+
+def test_sentences_escape_the_currency_sign_and_use_the_language_format() -> None:
+    df = _make_df(revenue=80_000, target=100_000, conversions=40, opportunities=100, discount=0.05)
+
+    text = generate_executive_summary(df, lang="pt")[0]["text"]
+
+    assert "R\\$ 80.000" in text
+    assert "R\\$ 100.000" in text
+    assert "80,0%" in text
 
 
 # ── discount branches ─────────────────────────────────────────────────────────
