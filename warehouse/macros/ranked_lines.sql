@@ -3,8 +3,11 @@
     identical copies, in the same file or in another one. Two lines are identical when every column of the contract is
     equal; partition by puts two nulls together. In a target workbook the line is the unit, so its months are
     compared as one value.
+
+    The files are those of the date of the run. To choose lines for several dates at once, give a relation with the
+    columns of the macro current_files: the lines then have its cutoff, and each date has its own copy numbers.
 -#}
-{% macro ranked_lines(contract) -%}
+{% macro ranked_lines(contract, files_by_cutoff=none) -%}
     {#- Only the view of this contract is referenced: a model depends on what it reads, and on nothing else. -#}
     {%- if contract == 'erp_invoice_lines' -%}
         {%- set lines = ref('stg_erp__invoice_line') -%}
@@ -27,6 +30,7 @@
     {%- endif -%}
     {%- set columns = columns | join(', ') -%}
     select
+        {% if files_by_cutoff %}cutoff,{% endif %}
         batch_id,
         source_row,
         current_file.period,
@@ -34,11 +38,11 @@
         current_file.file_version,
         {{ columns }},
         row_number() over (
-            partition by {{ columns }}
+            partition by {% if files_by_cutoff %}cutoff, {% endif %}{{ columns }}
             order by current_file.received_on, batch_id, source_row
         ) as copy_number
     from {{ lines }} as line
-    inner join {{ ref('int_current_file') }} as current_file using (batch_id)
+    inner join {{ files_by_cutoff or ref('int_current_file') }} as current_file using (batch_id)
 {%- endmacro %}
 
 

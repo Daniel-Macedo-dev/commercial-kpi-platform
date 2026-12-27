@@ -1,0 +1,101 @@
+version: 2
+
+unit_tests:
+  - name: customer_version_on_sale_date
+    description: The customer moves from South to North on 10 March; each sale takes the territory of its own date.
+    model: fct_invoice_line
+    given:
+      - input: ref('int_invoice_line')
+        rows:
+          - {invoice_number: BEFORE, line_number: 1, invoice_date: 2026-03-09, customer_tax_id: "11222333000100", product_code: P01}
+          - {invoice_number: MOVE, line_number: 1, invoice_date: 2026-03-10, customer_tax_id: "11222333000100", product_code: P01}
+          - {invoice_number: AFTER, line_number: 1, invoice_date: 2026-03-11, customer_tax_id: "11222333000100", product_code: P01}
+      - input: ref('int_cancellation')
+        rows: []
+      - input: ref('dim_product')
+        rows: &products
+          - {product_code: P01, product_line_code: MEDICAL_DEVICES}
+      - input: ref('dim_customer')
+        rows: &moved_customer
+          - {customer_key: in the south, tax_id: "11222333000100", territory_code: SOUTH, valid_from: 2000-01-01, valid_to: 2026-03-09}
+          - {customer_key: in the north, tax_id: "11222333000100", territory_code: NORTH, valid_from: 2026-03-10, valid_to: 9999-12-31}
+          - {customer_key: no tax id, tax_id: null, territory_code: SOUTH, valid_from: 2000-01-01, valid_to: 9999-12-31}
+    expect:
+      rows:
+        - {invoice_number: BEFORE, customer_key: in the south}
+        - {invoice_number: MOVE, customer_key: in the north}
+        - {invoice_number: AFTER, customer_key: in the north}
+
+  - name: customer_version_on_posting_date
+    description: A return takes the territory of its posting date, also when its invoice is older than the move.
+    model: fct_return_line
+    given:
+      - input: ref('int_return_line')
+        rows:
+          - {return_number: BEFORE, line_number: 1, posted_on: 2026-03-09, invoice_number: OLD, invoice_line_number: 1, product_code: P01}
+          - {return_number: AFTER, line_number: 1, posted_on: 2026-03-10, invoice_number: OLD, invoice_line_number: 1, product_code: P01}
+          # Line 7 of the invoice is not in the model, as when it is in quarantine.
+          - {return_number: OTHER LINE, line_number: 1, posted_on: 2026-03-11, invoice_number: OLD, invoice_line_number: 7, product_code: P01}
+          - {return_number: NO INVOICE, line_number: 1, posted_on: 2026-03-11, invoice_number: UNKNOWN, invoice_line_number: 1, product_code: P01}
+      - input: ref('int_invoice_line')
+        rows:
+          - {invoice_number: OLD, line_number: 1, invoice_date: 2026-03-05, customer_tax_id: "11222333000100"}
+          - {invoice_number: OLD, line_number: 2, invoice_date: 2026-03-05, customer_tax_id: "11222333000100"}
+      - input: ref('dim_product')
+        rows: *products
+      - input: ref('dim_customer')
+        rows: *moved_customer
+    expect:
+      rows:
+        - {return_number: BEFORE, customer_key: in the south, invoice_found: true}
+        - {return_number: AFTER, customer_key: in the north, invoice_found: true}
+        - {return_number: OTHER LINE, customer_key: in the north, invoice_found: true}
+        - {return_number: NO INVOICE, customer_key: null, invoice_found: false}
+
+  - name: customer_versions
+    description: One version per assignment of the lead account, without gaps, and one without a territory if it has none.
+    model: dim_customer
+    overrides:
+      vars: {as_of: "2026-03-09"}
+    given:
+      - input: ref('int_customer')
+        rows:
+          - {customer_id: "11222333000100", tax_id: "11222333000100", name: Clinic One, lead_account_id: A001}
+          - {customer_id: "account:A003", tax_id: null, name: Clinic Three, lead_account_id: A003}
+      - input: ref('int_crm_territory_assignment')
+        rows:
+          - {account_id: A001, valid_from: 2026-03-10, region_code: NORTH}
+          - {account_id: A001, valid_from: 2026-01-05, region_code: SOUTH}
+          # Another account with the same tax ID does not lead.
+          - {account_id: A002, valid_from: 2026-02-01, region_code: MIDWEST}
+      - input: ref('int_invoice_line')
+        rows: []
+    expect:
+      rows:
+        - {customer_id: "11222333000100", territory_code: SOUTH, valid_from: 2000-01-01, valid_to: 2026-03-09, is_current: true, is_inferred: false}
+        - {customer_id: "11222333000100", territory_code: NORTH, valid_from: 2026-03-10, valid_to: 9999-12-31, is_current: false, is_inferred: false}
+        - {customer_id: "account:A003", territory_code: null, valid_from: 2000-01-01, valid_to: 9999-12-31, is_current: true, is_inferred: false}
+
+  - name: customer_not_in_crm
+    description: One placeholder per unknown tax ID, however many lines it has, and none for a tax ID that the CRM has.
+    model: dim_customer
+    given:
+      - input: ref('int_customer')
+        rows:
+          - {customer_id: "11222333000100", tax_id: "11222333000100", name: Clinic One, lead_account_id: A001}
+          # An account without a tax ID must not hide the placeholders.
+          - {customer_id: "account:A003", tax_id: null, name: Clinic Three, lead_account_id: A003}
+      - input: ref('int_crm_territory_assignment')
+        rows: []
+      - input: ref('int_invoice_line')
+        rows:
+          - {invoice_number: A, line_number: 1, customer_tax_id: "11222333000100"}
+          - {invoice_number: B, line_number: 1, customer_tax_id: "99888777000100"}
+          - {invoice_number: B, line_number: 2, customer_tax_id: "99888777000100"}
+          - {invoice_number: C, line_number: 1, customer_tax_id: "99888777000200"}
+    expect:
+      rows:
+        - {customer_id: "11222333000100", tax_id: "11222333000100", name: Clinic One, territory_code: null, is_inferred: false}
+        - {customer_id: "account:A003", tax_id: null, name: Clinic Three, territory_code: null, is_inferred: false}
+        - {customer_id: "99888777000100", tax_id: "99888777000100", name: Not in CRM, territory_code: null, is_inferred: true}
+        - {customer_id: "99888777000200", tax_id: "99888777000200", name: Not in CRM, territory_code: null, is_inferred: true}
