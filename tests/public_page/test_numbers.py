@@ -87,6 +87,33 @@ def test_the_page_shows_march_of_the_warehouse(site, lang):
     assert places == sorted(places)
 
 
+@pytest.mark.parametrize(("lang", "header", "total", "rows"), [
+    ("pt", "Motivo Valor", "Diferença explicada", [
+        "Faturado em outro mês R$ 600,00",
+        "Nota cancelada R$ 300,00",
+        "Só uma parte foi faturada R$ 225,00",
+        "Negócio ganho sem nota R$ 400,00",
+        "Nota sem negócio ganho -R$ 500,00",
+        "Valor diferente, motivo desconhecido R$ 20,00",
+    ]),
+    ("en", "Reason Amount", "Explained difference", [
+        "Invoiced in another month R$ 600.00",
+        "Invoice was cancelled R$ 300.00",
+        "Only part was invoiced R$ 225.00",
+        "Won deal without an invoice R$ 400.00",
+        "Invoice without a won deal -R$ 500.00",
+        "Different amount, reason unknown R$ 20.00",
+    ]),
+])  # fmt: skip
+def test_the_reasons_table_of_march_has_exactly_these_rows(site, lang, header, total, rows):
+    table = site[lang].rows
+    start = table.index(header) + 1
+    end = next(place for place, row in enumerate(table) if row.startswith(total))
+
+    # No row for the matched amounts, which are no difference.
+    assert table[start:end] == rows
+
+
 @pytest.mark.parametrize(("lang", "rows"), [
     ("pt", [
         "Arquivo uma semana atrasado 1 0 de 1 não encontrada",
