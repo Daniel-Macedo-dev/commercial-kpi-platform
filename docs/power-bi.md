@@ -145,9 +145,29 @@ empty where empty. `--dataset simulated` leaves `expected.json` out, `--append` 
 `sql --out <csv> --dataset <name>` writes the SQL side alone. The texts of the pages have no SQL side and are only
 listed.
 
-The command expects Desktop to have read the sample workbook. Give `--workbook <path>` for another one, or
-`--workbook none` when the parameter was empty. `--label <text>` adds a text to the section heading, to tell several
-runs of one dataset apart.
+Without `--workbook`, the command expects Desktop to have read the sample workbook. Give `--workbook <path>` for
+another one, or `--workbook none` when the parameter was empty. `--label <text>` adds a text to the section heading,
+to tell several runs of one dataset apart.
+
+## The report
+
+The report has one page, "Resultado contra a meta", 1920 x 1080. From the top: the page name with the month,
+"aberto" or "fechado" and the date of the data; the product and month slicers, with the month opening on the last
+closed one; one sentence with the result; one card visual with five numbers and their comparisons; sales and target by
+month, by region and by channel; a table of sales reps, ordered by the gap to target; and a note that the data is
+fictitious. Every number, sentence and state is a measure of the model.
+
+The look comes from the Fluent 2 base theme and a small theme of the project,
+`commercial-kpi.Report/StaticResources/RegisteredResources/CommercialKpi-7c1e4a92.json`. It holds text sizes and the
+colours, and no visual sets either one, except the status word in the table, whose colour a measure gives.
+
+| Colour | Meaning |
+|---|---|
+| `#2563EB` blue | Net sales with a target; sales of the filtered product in the charts |
+| `#B45309` amber | Sales without a target; warning (`neutral`) |
+| `#64748B` grey | Target, last year |
+| `#0F766E` teal | On target (`good`) |
+| `#B91C1C` red | Below target (`bad`) |
 
 ## Map of the model
 
@@ -163,7 +183,7 @@ The model imports the `marts` tables of the [warehouse](warehouse.md), with the 
 | `fct_invoice_line`, `fct_return_line`, `fct_target_month`, `fct_opportunity`, `fct_crm_erp_match`, `fct_month_close` | The facts |
 | `fct_quality_check` | Only the rows of the last run and of the last published run |
 | `Chart Month` | One row per month, for the axis of the monthly chart. No relationship |
-| `Key Measures` | Every business measure. `Products` stays on `dim_product` |
+| `Key Measures` | Every measure |
 
 Relationships are one to many and filter in one direction:
 
@@ -183,15 +203,15 @@ relationships.
 
 | Measure folder | Measures |
 |---|---|
-| Sales | Gross Sales, Discount, Discount Rate, Tax, Returns, Net Sales, Invoiced Amount, Valid Invoices, Units, Average Order Value, Average Price per Unit |
-| Targets | Target, Net Sales With Target, Achievement, Gap to Target, Net Sales Without Target |
+| Sales | Gross Sales, Discount, Discount Rate, Tax, Returns, Net Sales, Invoiced Amount, Valid Invoices, Units, Average Order Value, Average Price per Unit, Product Net Sales |
+| Targets | Target, Net Sales With Target, Achievement, Gap to Target, Gap Signed, Net Sales Without Target |
 | CRM and ERP | Deals Won, Deals Lost, Win Rate, CRM Won Amount, CRM Minus ERP, Explained Difference, Unexplained Difference |
-| Time | Selected Month, Year to Date, Same Month Last Year, Growth % |
-| Messages | Month State, Rep Status, Closing Text, Result Message, CRM Message, Trust Message |
+| Time | Selected Month, Year to Date, Same Month Last Year, Last Year Text, Growth %, Growth Text |
+| Messages | Page Subtitle, Month State, Rep Status, Rep Status Color, Closing Text, Result Message, Without Target Text, Product Sales Color, CRM Message, Trust Message |
 | Quality | All Checks, Failed Checks, Quarantined Rows, Missing Files, Replaced Files |
 | What if | What-if Target, What-if Achievement |
 | Month close | Net Sales at Close, Change After Close |
-| Monthly chart | Chart Net Sales With Target, Chart Net Sales Without Target, Chart Target |
+| Monthly chart | Chart Net Sales With Target, Chart Net Sales Without Target, Chart Product Net Sales, Chart Target |
 | Run | As Of |
 
 - Targets are set per month, rep and product line, so a selection of some days of a month compares with the target
