@@ -51,9 +51,10 @@ Without the option there is no fault. F10 belongs to the API: it changes no file
 Amounts that change are calculated again from units, price and discount, each rounded half up to the cent.
 
 Each place is fixed by the calendar, so a later `as_of` only adds files. Each fault picks its own deals, and no deal
-has two faults. Where a month or a week has no suitable deal, it has none. Only F1 touches an invoice of a week that
-F1 delays. An occurrence is listed once everything it changes is delivered; F1 is listed from the day its file is
-missing, and has no report after the file arrives.
+has two faults. F10 is the exception: it can also edit a deal that another fault changed, and the latest values of
+that deal, apart from `updated_at`, stay the same. Where a month or a week has no suitable deal, it has none. Only F1
+touches an invoice of a week that F1 delays. An occurrence is listed once everything it changes is delivered; F1 is
+listed from the day its file is missing, and has no report after the file arrives.
 
 ## Truth file
 
