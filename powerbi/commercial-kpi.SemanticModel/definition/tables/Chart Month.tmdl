@@ -1,15 +1,20 @@
 /// Months for the axis of the monthly chart. It has no relationship, so the month slicer does not filter it.
 table 'Chart Month'
+	lineageTag: fcd53b20-338d-44b3-8579-e1590cf70827
 
 	column month_start
 		dataType: dateTime
 		isHidden
 		formatString: dd/mm/yyyy
+		lineageTag: b000e203-08a2-4e6f-97d2-5f11d2215769
 		summarizeBy: none
 		sourceColumn: month_start
 
+		annotation UnderlyingDateTimeDataType = Date
+
 	column month_label
 		dataType: string
+		lineageTag: e3ad8e0c-1eb8-4e85-915d-dac7c3ec4677
 		summarizeBy: none
 		sourceColumn: month_label
 		sortByColumn: month_start

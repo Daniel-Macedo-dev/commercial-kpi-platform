@@ -1,27 +1,34 @@
 table fct_target_month
+	lineageTag: bf39f63b-00d7-41fd-acea-7c33943059c8
 
 	column month_start
 		dataType: dateTime
 		isHidden
 		formatString: dd/mm/yyyy
+		lineageTag: d330da86-e034-43c1-b5cc-ba1e92ca9711
 		summarizeBy: none
 		sourceColumn: month_start
+
+		annotation UnderlyingDateTimeDataType = Date
 
 	column sales_rep_code
 		dataType: string
 		isHidden
+		lineageTag: 80afe528-e02f-4d81-a1a8-2e08fb1d9515
 		summarizeBy: none
 		sourceColumn: sales_rep_code
 
 	column product_line_code
 		dataType: string
 		isHidden
+		lineageTag: 678db499-e499-404f-bd2f-0fba6f1e96a1
 		summarizeBy: none
 		sourceColumn: product_line_code
 
 	column target_amount
 		dataType: decimal
 		isHidden
+		lineageTag: ef4e648c-ee0a-41e9-a66a-c6e7654c4e4c
 		summarizeBy: none
 		sourceColumn: target_amount
 

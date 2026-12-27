@@ -1,7 +1,9 @@
 table fct_invoice_line
+	lineageTag: f100de78-0e22-4b58-80b5-d4013cade659
 
 	column invoice_number
 		dataType: string
+		lineageTag: f9ed1b0e-2dba-476a-92ae-bf7cc8ff4554
 		summarizeBy: none
 		sourceColumn: invoice_number
 
@@ -9,6 +11,7 @@ table fct_invoice_line
 		dataType: int64
 		isHidden
 		formatString: 0
+		lineageTag: c14973bf-6b8e-4f1a-885a-5a14ad916e20
 		summarizeBy: none
 		sourceColumn: line_number
 
@@ -16,30 +19,37 @@ table fct_invoice_line
 		dataType: dateTime
 		isHidden
 		formatString: dd/mm/yyyy
+		lineageTag: fb31b0d7-02a1-44f8-a5d7-1493f0f1f683
 		summarizeBy: none
 		sourceColumn: invoice_date
+
+		annotation UnderlyingDateTimeDataType = Date
 
 	column customer_key
 		dataType: string
 		isHidden
+		lineageTag: d11d213b-af9b-411e-99c4-b9e1d5b8e89b
 		summarizeBy: none
 		sourceColumn: customer_key
 
 	column product_code
 		dataType: string
 		isHidden
+		lineageTag: ebf199ed-8b21-4ed3-9939-8eed237e97cb
 		summarizeBy: none
 		sourceColumn: product_code
 
 	column product_line_code
 		dataType: string
 		isHidden
+		lineageTag: 201257ed-1189-46ec-b97a-d2898a69d783
 		summarizeBy: none
 		sourceColumn: product_line_code
 
 	column sales_rep_code
 		dataType: string
 		isHidden
+		lineageTag: 04db980c-36a5-47e1-985b-dc1a34fe7350
 		summarizeBy: none
 		sourceColumn: sales_rep_code
 
@@ -47,46 +57,56 @@ table fct_invoice_line
 		dataType: int64
 		isHidden
 		formatString: #,0
+		lineageTag: 6fe53a68-2e96-459f-9c5c-9505b30d6ece
 		summarizeBy: none
 		sourceColumn: units
 
 	column unit_price
 		dataType: decimal
 		isHidden
+		lineageTag: 5c943f1c-a7d5-4266-a9f6-737d27f3e0ca
 		summarizeBy: none
 		sourceColumn: unit_price
 
 	column gross_amount
 		dataType: decimal
 		isHidden
+		lineageTag: 08826e2c-97a3-48c2-9718-fc45e28536d1
 		summarizeBy: none
 		sourceColumn: gross_amount
 
 	column discount_amount
 		dataType: decimal
 		isHidden
+		lineageTag: da357109-8e7d-44ba-8006-ff853ee856c8
 		summarizeBy: none
 		sourceColumn: discount_amount
 
 	column tax_amount
 		dataType: decimal
 		isHidden
+		lineageTag: 3766d838-1d78-4983-ae46-e436aa2da5ff
 		summarizeBy: none
 		sourceColumn: tax_amount
 
 	column status
 		dataType: string
+		lineageTag: cbbc13a7-940f-4310-b130-96e51d48ff61
 		summarizeBy: none
 		sourceColumn: status
 
 	column cancelled_on
 		dataType: dateTime
 		formatString: dd/mm/yyyy
+		lineageTag: 8aa25459-051c-49d3-8c17-050a6fdf7d2d
 		summarizeBy: none
 		sourceColumn: cancelled_on
 
+		annotation UnderlyingDateTimeDataType = Date
+
 	column deal_ref
 		dataType: string
+		lineageTag: 551fc22f-5224-4565-ba16-d8b9d97cc7be
 		summarizeBy: none
 		sourceColumn: deal_ref
 
@@ -94,13 +114,17 @@ table fct_invoice_line
 		dataType: dateTime
 		isHidden
 		formatString: dd/mm/yyyy
+		lineageTag: 963fdd1a-d977-4d42-8e8f-a6327a73eeed
 		summarizeBy: none
 		sourceColumn: received_on
+
+		annotation UnderlyingDateTimeDataType = Date
 
 	column file_version
 		dataType: int64
 		isHidden
 		formatString: 0
+		lineageTag: 0102af93-218a-4632-9b2f-fae6bf7dfdd1
 		summarizeBy: none
 		sourceColumn: file_version
 

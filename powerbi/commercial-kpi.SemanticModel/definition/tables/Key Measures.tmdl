@@ -1,4 +1,5 @@
 table 'Key Measures'
+	lineageTag: 9a3970b8-7f57-4d15-9c1e-e2da09c22316
 
 	/// 0 when the selection has a valid invoice line or a return line, else empty
 	measure 'Sales Zero' =
@@ -7,64 +8,76 @@ table 'Key Measures'
 					|| NOT ISEMPTY(fct_return_line),
 				0
 			)
-		isHidden
 		formatString: #,0
+		isHidden
 		displayFolder: Sales
+		lineageTag: daa9f3c4-2852-4881-8981-6637a44e0a8f
 
 	/// Sum of units times unit price on the valid invoice lines
 	measure 'Gross Sales' = CALCULATE(SUM(fct_invoice_line[gross_amount]), KEEPFILTERS(fct_invoice_line[status] = "valid")) + [Sales Zero]
 		formatString: "R$" #,0.00;-"R$" #,0.00;"R$" 0.00
 		displayFolder: Sales
+		lineageTag: 85d4f991-86a3-41c5-90db-8746518c25bc
 
 	/// Discount written on the valid invoice lines
 	measure Discount = CALCULATE(SUM(fct_invoice_line[discount_amount]), KEEPFILTERS(fct_invoice_line[status] = "valid")) + [Sales Zero]
 		formatString: "R$" #,0.00;-"R$" #,0.00;"R$" 0.00
 		displayFolder: Sales
+		lineageTag: 90aa43be-5f95-470e-8bc5-1e92c23a0489
 
 	/// Discount divided by gross sales
 	measure 'Discount Rate' = DIVIDE([Discount], [Gross Sales])
 		formatString: 0.00%
 		displayFolder: Sales
+		lineageTag: c7029490-8559-49e5-a500-ee2163153488
 
 	/// Tax written by the ERP on the valid invoice lines
 	measure Tax = CALCULATE(SUM(fct_invoice_line[tax_amount]), KEEPFILTERS(fct_invoice_line[status] = "valid")) + [Sales Zero]
 		formatString: "R$" #,0.00;-"R$" #,0.00;"R$" 0.00
 		displayFolder: Sales
+		lineageTag: ce0e86b9-863c-4b47-9b93-c0b20321c203
 
 	/// Gross minus discount minus tax of the returned lines, in the month the return is posted
 	measure Returns = SUM(fct_return_line[net_amount]) + [Sales Zero]
 		formatString: "R$" #,0.00;-"R$" #,0.00;"R$" 0.00
 		displayFolder: Sales
+		lineageTag: a0fa8bff-62dc-4154-9315-dc65d4727e58
 
 	/// Gross sales minus discount, tax and returns
 	measure 'Net Sales' = [Gross Sales] - [Discount] - [Tax] - [Returns]
 		formatString: "R$" #,0.00;-"R$" #,0.00;"R$" 0.00
 		displayFolder: Sales
+		lineageTag: 376a0a23-51fe-4bb1-a9ad-821d3e8b0320
 
 	/// Gross sales minus discount, before tax and returns
 	measure 'Invoiced Amount' = [Gross Sales] - [Discount]
 		formatString: "R$" #,0.00;-"R$" #,0.00;"R$" 0.00
 		displayFolder: Sales
+		lineageTag: 99e61307-d470-41c6-8ea9-8250c157cc99
 
 	/// Invoices that are not cancelled
 	measure 'Valid Invoices' = CALCULATE(DISTINCTCOUNT(fct_invoice_line[invoice_number]), KEEPFILTERS(fct_invoice_line[status] = "valid")) + [Sales Zero]
 		formatString: #,0
 		displayFolder: Sales
+		lineageTag: 83df911a-f08e-4a67-90f8-60b8e3ec8c3d
 
 	/// Units on the valid invoice lines; returned units are not subtracted
 	measure Units = CALCULATE(SUM(fct_invoice_line[units]), KEEPFILTERS(fct_invoice_line[status] = "valid")) + [Sales Zero]
 		formatString: #,0
 		displayFolder: Sales
+		lineageTag: 659b23a2-83c5-432f-8618-2abae511a2e9
 
 	/// Invoiced amount per valid invoice
 	measure 'Average Order Value' = DIVIDE([Invoiced Amount], [Valid Invoices])
 		formatString: "R$" #,0.00;-"R$" #,0.00;"R$" 0.00
 		displayFolder: Sales
+		lineageTag: 9a1223e4-b861-471d-977d-d3a25457bd24
 
 	/// Invoiced amount per unit invoiced
 	measure 'Average Price per Unit' = DIVIDE([Invoiced Amount], [Units])
 		formatString: "R$" #,0.00;-"R$" #,0.00;"R$" 0.00
 		displayFolder: Sales
+		lineageTag: 779ebdd7-72cf-45f7-8fa4-38abee8992a4
 
 	/// Target of the months in the selection. Empty when a product is filtered.
 	measure Target =
@@ -83,6 +96,7 @@ table 'Key Measures'
 			)
 		formatString: "R$" #,0.00;-"R$" #,0.00;"R$" 0.00
 		displayFolder: Targets
+		lineageTag: ba0392e1-5200-4f07-99cf-d0a2cdf54f4d
 
 	/// Net sales of the month, rep and product line combinations that have a target; 0 when there is a target and no such sale
 	measure 'Net Sales With Target' =
@@ -108,6 +122,7 @@ table 'Key Measures'
 				)
 		formatString: "R$" #,0.00;-"R$" #,0.00;"R$" 0.00
 		displayFolder: Targets
+		lineageTag: bd4c5c5d-4a09-45b3-8e40-b818f9050294
 
 	/// Net sales with a target divided by the target
 	measure Achievement =
@@ -116,6 +131,7 @@ table 'Key Measures'
 				IF(NOT ISBLANK(TargetAmount), DIVIDE([Net Sales With Target] + 0, TargetAmount))
 		formatString: 0.00%
 		displayFolder: Targets
+		lineageTag: c105d7a1-10eb-47f0-9d63-9e73f06fb2c9
 
 	/// Net sales with a target minus the target
 	measure 'Gap to Target' =
@@ -124,6 +140,7 @@ table 'Key Measures'
 				IF(NOT ISBLANK(TargetAmount), [Net Sales With Target] - TargetAmount)
 		formatString: "R$" #,0.00;-"R$" #,0.00;"R$" 0.00
 		displayFolder: Targets
+		lineageTag: 5c32e24b-f9c7-448a-b574-fcf73ce29cc7
 
 	/// Net sales of the combinations that have no target
 	measure 'Net Sales Without Target' =
@@ -132,6 +149,7 @@ table 'Key Measures'
 				IF(NOT ISCROSSFILTERED(dim_product) && NOT ISBLANK(SalesTotal), SalesTotal - [Net Sales With Target])
 		formatString: "R$" #,0.00;-"R$" #,0.00;"R$" 0.00
 		displayFolder: Targets
+		lineageTag: e8a078fd-8b04-4a16-8dcc-78ead4307441
 
 	/// 0 when the selection has a valid invoice line, a won or lost deal or a comparison row, else empty
 	measure 'CRM and ERP Zero' =
@@ -141,9 +159,10 @@ table 'Key Measures'
 					|| NOT ISEMPTY(fct_crm_erp_match),
 				0
 			)
-		isHidden
 		formatString: #,0
+		isHidden
 		displayFolder: CRM and ERP
+		lineageTag: 42fec0c1-c14f-4024-86d0-19fb1072b74e
 
 	/// Won deals, by closing date; 0 when the selection has data and none was won. Empty when a product or product line is filtered.
 	measure 'Deals Won' =
@@ -153,6 +172,7 @@ table 'Key Measures'
 			)
 		formatString: #,0
 		displayFolder: CRM and ERP
+		lineageTag: 5693ecef-428f-4727-aeeb-db85c77647a4
 
 	/// Lost deals, by closing date; 0 when the selection has data and none was lost. Empty when a product or product line is filtered.
 	measure 'Deals Lost' =
@@ -162,6 +182,7 @@ table 'Key Measures'
 			)
 		formatString: #,0
 		displayFolder: CRM and ERP
+		lineageTag: 60656ded-9729-4cff-b65f-ab90b5683d47
 
 	/// Won deals divided by won and lost deals
 	measure 'Win Rate' =
@@ -171,6 +192,7 @@ table 'Key Measures'
 				DIVIDE(Won + 0, Won + Lost)
 		formatString: 0.00%
 		displayFolder: CRM and ERP
+		lineageTag: 6a781b41-79ac-4d72-a974-8fde5673d3a8
 
 	/// Amount of the won deals, by closing date; 0 when the selection has data and none was won
 	measure 'CRM Won Amount' =
@@ -180,6 +202,7 @@ table 'Key Measures'
 			)
 		formatString: "R$" #,0.00;-"R$" #,0.00;"R$" 0.00
 		displayFolder: CRM and ERP
+		lineageTag: eea0be85-c3f9-4054-8dc3-e3b1765c0ea5
 
 	/// CRM won amount minus invoiced amount
 	measure 'CRM Minus ERP' =
@@ -188,6 +211,7 @@ table 'Key Measures'
 				IF(NOT ISBLANK(WonAmount), WonAmount - [Invoiced Amount])
 		formatString: "R$" #,0.00;-"R$" #,0.00;"R$" 0.00
 		displayFolder: CRM and ERP
+		lineageTag: b3079885-f8c4-4082-9aef-e1f9379a585e
 
 	/// Differences with a known cause; 0 when the selection has data and no such difference
 	measure 'Explained Difference' =
@@ -200,6 +224,7 @@ table 'Key Measures'
 			)
 		formatString: "R$" #,0.00;-"R$" #,0.00;"R$" 0.00
 		displayFolder: CRM and ERP
+		lineageTag: 78e2a38a-6262-4a4b-bdd3-3e924d7db73f
 
 	/// Differences with no known cause; 0 when the selection has data and no such difference
 	measure 'Unexplained Difference' =
@@ -212,6 +237,7 @@ table 'Key Measures'
 			)
 		formatString: "R$" #,0.00;-"R$" #,0.00;"R$" 0.00
 		displayFolder: CRM and ERP
+		lineageTag: 7798d0a7-6144-4766-b9d9-cfb48915d355
 
 	/// The date the data of the last published run stands for, whatever is filtered
 	measure 'As Of' =
@@ -222,6 +248,7 @@ table 'Key Measures'
 			)
 		formatString: dd/mm/yyyy
 		displayFolder: Run
+		lineageTag: b6249c33-a7c2-4e67-a70e-2424633ce735
 
 	/// The last month of the selection that is not after the month of As Of
 	measure 'Selected Month' =
@@ -237,6 +264,7 @@ table 'Key Measures'
 				)
 		formatString: dd/mm/yyyy
 		displayFolder: Time
+		lineageTag: 190665f9-16b5-43d5-b8e9-827c8a37f1a8
 
 	/// Net sales from 1 January to the end of the selected month
 	measure 'Year to Date' =
@@ -254,6 +282,7 @@ table 'Key Measures'
 				)
 		formatString: "R$" #,0.00;-"R$" #,0.00;"R$" 0.00
 		displayFolder: Time
+		lineageTag: 02317de9-0eb4-4f0e-baad-0534889772cb
 
 	/// Net sales of the selected month one year before
 	measure 'Same Month Last Year' =
@@ -266,6 +295,7 @@ table 'Key Measures'
 				)
 		formatString: "R$" #,0.00;-"R$" #,0.00;"R$" 0.00
 		displayFolder: Time
+		lineageTag: 7d9ca1c2-a352-4e70-b740-be3ac7602cd0
 
 	/// Net sales of the selected month against the same month last year. Empty only when that month is empty, zero or negative.
 	measure 'Growth %' =
@@ -276,6 +306,7 @@ table 'Key Measures'
 				IF(PreviousSales > 0, DIVIDE(CurrentSales - PreviousSales, PreviousSales))
 		formatString: 0.00%
 		displayFolder: Time
+		lineageTag: ee9bfd3a-7e56-41e0-b20d-4c98d59dc57b
 
 	/// True when nothing but whole days of one month is filtered
 	measure 'One Whole Month Only' =
@@ -304,16 +335,19 @@ table 'Key Measures'
 				)
 		isHidden
 		displayFolder: Month close
+		lineageTag: db1a4ca4-9dc1-4a6d-ac1b-6e848e1504b2
 
 	/// Net sales with the files received up to the closing day of one closed month
 	measure 'Net Sales at Close' = IF([One Whole Month Only], SUM(fct_month_close[net_sales_at_close]))
 		formatString: "R$" #,0.00;-"R$" #,0.00;"R$" 0.00
 		displayFolder: Month close
+		lineageTag: 3df2b923-4942-4803-8f6f-e3f10b300c08
 
 	/// Net sales now minus net sales at close of one closed month
 	measure 'Change After Close' = IF([One Whole Month Only], SUM(fct_month_close[change_after_close]))
 		formatString: "R$" #,0.00;-"R$" #,0.00;"R$" 0.00
 		displayFolder: Month close
+		lineageTag: 30eb4488-31ca-458b-b695-ad547efbe56f
 
 	/// Net sales with target in the 12 months that end in the selected month
 	measure 'Chart Net Sales With Target' =
@@ -327,6 +361,7 @@ table 'Key Measures'
 				)
 		formatString: "R$" #,0.00;-"R$" #,0.00;"R$" 0.00
 		displayFolder: Monthly chart
+		lineageTag: 7b046697-1651-431b-8990-4ca2c4d39da7
 
 	/// Net sales without target in the 12 months that end in the selected month
 	measure 'Chart Net Sales Without Target' =
@@ -340,6 +375,7 @@ table 'Key Measures'
 				)
 		formatString: "R$" #,0.00;-"R$" #,0.00;"R$" 0.00
 		displayFolder: Monthly chart
+		lineageTag: 1ec1c35e-6344-45ee-b4f9-70baef8ff88c
 
 	/// Target in the 12 months that end in the selected month
 	measure 'Chart Target' =
@@ -353,6 +389,7 @@ table 'Key Measures'
 				)
 		formatString: "R$" #,0.00;-"R$" #,0.00;"R$" 0.00
 		displayFolder: Monthly chart
+		lineageTag: 7eecd00e-b41b-4b9d-9259-7a91270e2106
 
 	/// Whether the selected month is still open ("aberto") or closed ("fechado")
 	measure 'Month State' =
@@ -362,6 +399,7 @@ table 'Key Measures'
 				IF(NOT ISBLANK(SelectedMonth), IF(IsClosed, "fechado", "aberto"))
 		formatString: General
 		displayFolder: Messages
+		lineageTag: 6467d5b8-c5ad-4fae-bfbb-5edec1b22464
 
 	/// Where the selection stands against its target. Empty when a product is filtered.
 	measure 'Rep Status' =
@@ -377,6 +415,7 @@ table 'Key Measures'
 				)
 		formatString: General
 		displayFolder: Messages
+		lineageTag: ef1b0df0-0e8d-4f8e-9e65-48a497e0b7a1
 
 	/// Net sales at close as text, or that the selected month is still open
 	measure 'Closing Text' =
@@ -390,6 +429,7 @@ table 'Key Measures'
 				)
 		formatString: General
 		displayFolder: Messages
+		lineageTag: 01040db4-1050-4689-b6a4-e4a8d7450789
 
 	/// The result of the selection against its target, in one sentence
 	measure 'Result Message' =
@@ -417,6 +457,7 @@ table 'Key Measures'
 				)
 		formatString: General
 		displayFolder: Messages
+		lineageTag: eaa3283c-3d71-4cd4-831f-fb9c28888b49
 
 	/// The difference between CRM and ERP, in one sentence
 	measure 'CRM Message' =
@@ -441,6 +482,7 @@ table 'Key Measures'
 				)
 		formatString: General
 		displayFolder: Messages
+		lineageTag: 0ef023d2-2287-4abf-abe0-a7abd6db2028
 
 	/// How far the numbers of the selected month can be trusted
 	measure 'Trust Message' =
@@ -485,11 +527,13 @@ table 'Key Measures'
 				IF(LastRunFailed, "A última execução falhou: os números são os da execução anterior. ") & MonthText
 		formatString: General
 		displayFolder: Messages
+		lineageTag: b4e46716-d617-4f9e-85ed-c45cafa1e722
 
 	/// Checks of the last run
 	measure 'All Checks' = CALCULATE(COUNTROWS(fct_quality_check), KEEPFILTERS(fct_quality_check[is_latest_run] = TRUE()))
 		formatString: #,0
 		displayFolder: Quality
+		lineageTag: 35f461f4-ab59-469c-a1db-24b2c8a9b550
 
 	/// Failed checks of the last run
 	measure 'Failed Checks' =
@@ -503,6 +547,7 @@ table 'Key Measures'
 			)
 		formatString: #,0
 		displayFolder: Quality
+		lineageTag: bc679ae6-4db3-4ddc-8618-bc1ca9872d98
 
 	/// Rows that the last run put in quarantine
 	measure 'Quarantined Rows' =
@@ -517,6 +562,7 @@ table 'Key Measures'
 			)
 		formatString: #,0
 		displayFolder: Quality
+		lineageTag: 5b475d93-a723-473d-b9e9-931b9b2a0dfd
 
 	/// Weekly files that the last run found missing
 	measure 'Missing Files' =
@@ -531,6 +577,7 @@ table 'Key Measures'
 			)
 		formatString: #,0
 		displayFolder: Quality
+		lineageTag: 81bd7648-d65c-40b1-92a9-565d553a1553
 
 	/// Files that the last run found replaced by a new version
 	measure 'Replaced Files' =
@@ -545,6 +592,7 @@ table 'Key Measures'
 			)
 		formatString: #,0
 		displayFolder: Quality
+		lineageTag: af8d3a46-82fc-4271-9a95-ed81f3374253
 
 	/// Target of the what-if workbook for the months in the selection. Empty when a product is filtered.
 	measure 'What-if Target' =
@@ -563,6 +611,7 @@ table 'Key Measures'
 			)
 		formatString: "R$" #,0.00;-"R$" #,0.00;"R$" 0.00
 		displayFolder: What if
+		lineageTag: ece2637d-3849-4b42-8520-3f3dfb55bba9
 
 	/// Net sales of the month, rep and product line combinations with a what-if target, divided by that target
 	measure 'What-if Achievement' =
@@ -591,10 +640,12 @@ table 'Key Measures'
 				)
 		formatString: 0.00%
 		displayFolder: What if
+		lineageTag: db57330f-d3c6-47de-96df-378e78240145
 
 	column placeholder
 		dataType: string
 		isHidden
+		lineageTag: d3fa5049-974c-4b81-9f5e-e555c9f7edbe
 		summarizeBy: none
 		sourceColumn: placeholder
 

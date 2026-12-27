@@ -1,46 +1,55 @@
 table dim_sales_rep
+	lineageTag: 77c49a3e-9a06-418c-9d72-a0a266ad1c4f
 
 	column sales_rep_code
 		dataType: string
-		isKey
 		isHidden
+		isKey
+		lineageTag: 5917fe9b-e642-461f-88d5-803d2352c700
 		summarizeBy: none
 		sourceColumn: sales_rep_code
 
 	column name
 		dataType: string
+		lineageTag: b6b5e3ea-11cd-4c62-8afa-3c349c82a325
 		summarizeBy: none
 		sourceColumn: name
 
 	column region_code
 		dataType: string
 		isHidden
+		lineageTag: 580e7c6d-70c5-4eec-9977-f00f0c4b53cc
 		summarizeBy: none
 		sourceColumn: region_code
 
 	column region_en
 		dataType: string
+		lineageTag: 5ad43b6f-16f3-430d-b127-1938b3c21f08
 		summarizeBy: none
 		sourceColumn: region_en
 
 	column region_pt
 		dataType: string
+		lineageTag: f5a18462-9187-483c-9016-f2cee1e52b55
 		summarizeBy: none
 		sourceColumn: region_pt
 
 	column channel_code
 		dataType: string
 		isHidden
+		lineageTag: 1e987bbb-fb70-4e8c-888a-52e8d64e7e4c
 		summarizeBy: none
 		sourceColumn: channel_code
 
 	column channel_en
 		dataType: string
+		lineageTag: 5f93467f-d4f8-4d55-8aa1-8c37e052fcf0
 		summarizeBy: none
 		sourceColumn: channel_en
 
 	column channel_pt
 		dataType: string
+		lineageTag: 6224e486-e869-4409-8c00-e6a1c41b1e27
 		summarizeBy: none
 		sourceColumn: channel_pt
 

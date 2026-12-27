@@ -1,51 +1,66 @@
 table dim_date
+	lineageTag: e3338f58-8b04-4462-b228-f50813b04cc0
 	dataCategory: Time
 
 	column date_day
 		dataType: dateTime
-		isKey
 		isHidden
+		isKey
 		formatString: dd/mm/yyyy
+		lineageTag: 50eb6e7c-d98c-4525-bf22-7fb1088cad88
 		summarizeBy: none
 		sourceColumn: date_day
+
+		annotation UnderlyingDateTimeDataType = Date
 
 	column month_start
 		dataType: dateTime
 		formatString: dd/mm/yyyy
+		lineageTag: 514778c2-8cc8-4f65-ba66-2e40699bf586
 		summarizeBy: none
 		sourceColumn: month_start
+
+		annotation UnderlyingDateTimeDataType = Date
 
 	column month_number
 		dataType: int64
 		formatString: 0
+		lineageTag: 6de0dad5-7a9b-4307-bc30-8e999784418e
 		summarizeBy: none
 		sourceColumn: month_number
 
 	column quarter
 		dataType: int64
 		formatString: 0
+		lineageTag: 47ea9793-7856-4216-8626-e5c74fc2cbc5
 		summarizeBy: none
 		sourceColumn: quarter
 
 	column year
 		dataType: int64
 		formatString: 0
+		lineageTag: 71c4a792-6185-4b09-abfa-eaf7b194e669
 		summarizeBy: none
 		sourceColumn: year
 
 	column month_is_closed
 		dataType: boolean
+		lineageTag: 7e6a2c43-89fb-4a23-bc33-201fff2ccf95
 		summarizeBy: none
 		sourceColumn: month_is_closed
 
 	column closes_on
 		dataType: dateTime
 		formatString: dd/mm/yyyy
+		lineageTag: 2adafa9a-9e84-4d5e-b0d6-99788023da68
 		summarizeBy: none
 		sourceColumn: closes_on
 
+		annotation UnderlyingDateTimeDataType = Date
+
 	column month_label
 		dataType: string
+		lineageTag: ee1bf4c8-2a80-4bfe-a24f-05e7a6e77eb4
 		summarizeBy: none
 		sourceColumn: month_label
 		sortByColumn: month_start

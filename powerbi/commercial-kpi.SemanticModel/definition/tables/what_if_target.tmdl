@@ -1,28 +1,35 @@
 /// Targets of the what-if workbook; empty while the parameter WhatIfWorkbook is empty
 table what_if_target
+	lineageTag: 654a95c0-fd08-4475-95f3-e347757ed62b
 
 	column month_start
 		dataType: dateTime
 		isHidden
 		formatString: dd/mm/yyyy
+		lineageTag: 1f57bc1b-67ba-4f1a-b137-21a0e2f2fe08
 		summarizeBy: none
 		sourceColumn: month_start
+
+		annotation UnderlyingDateTimeDataType = Date
 
 	column sales_rep_code
 		dataType: string
 		isHidden
+		lineageTag: d23cfe5d-4c1b-47a7-b3d4-d6db054ce190
 		summarizeBy: none
 		sourceColumn: sales_rep_code
 
 	column product_line_code
 		dataType: string
 		isHidden
+		lineageTag: a24bdb71-4b80-46c8-b277-604b40c0a6cf
 		summarizeBy: none
 		sourceColumn: product_line_code
 
 	column target_amount
 		dataType: decimal
 		isHidden
+		lineageTag: 8f34cb5a-17ce-482e-9ee4-bec7ab78d4f3
 		summarizeBy: none
 		sourceColumn: target_amount
 

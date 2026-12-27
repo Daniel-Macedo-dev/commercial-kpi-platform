@@ -1,43 +1,55 @@
 table fct_opportunity
+	lineageTag: 8f529bb3-e372-431a-adbf-50246c0ee87d
 
 	column opportunity_id
 		dataType: string
+		lineageTag: 8e4dda67-d1f2-4683-8ef3-3aaea356169f
 		summarizeBy: none
 		sourceColumn: opportunity_id
 
 	column customer_key
 		dataType: string
 		isHidden
+		lineageTag: 19c32f92-21a3-4dd1-9f1a-b4625a50d18d
 		summarizeBy: none
 		sourceColumn: customer_key
 
 	column sales_rep_code
 		dataType: string
 		isHidden
+		lineageTag: 09990efa-0f21-4438-a70a-bca5ff152a86
 		summarizeBy: none
 		sourceColumn: sales_rep_code
 
 	column stage
 		dataType: string
+		lineageTag: f98444aa-0136-4cae-a969-3b3664726d48
 		summarizeBy: none
 		sourceColumn: stage
 
 	column created_on
 		dataType: dateTime
 		formatString: dd/mm/yyyy
+		lineageTag: 5829cdb0-d900-41b9-a0e1-0943465b8826
 		summarizeBy: none
 		sourceColumn: created_on
+
+		annotation UnderlyingDateTimeDataType = Date
 
 	column closed_on
 		dataType: dateTime
 		isHidden
 		formatString: dd/mm/yyyy
+		lineageTag: 53248db1-ce15-4364-9e91-f33079d4d8ee
 		summarizeBy: none
 		sourceColumn: closed_on
+
+		annotation UnderlyingDateTimeDataType = Date
 
 	column amount
 		dataType: decimal
 		isHidden
+		lineageTag: d55f5067-619c-4b0c-b799-c94685411132
 		summarizeBy: none
 		sourceColumn: amount
 

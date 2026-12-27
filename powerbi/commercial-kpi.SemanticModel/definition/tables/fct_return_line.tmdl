@@ -1,7 +1,9 @@
 table fct_return_line
+	lineageTag: 9c9c6670-0371-4b03-8eae-c627d2fa7a2d
 
 	column return_number
 		dataType: string
+		lineageTag: 17f09b6c-36f2-48b9-9f77-e00df30d8cc1
 		summarizeBy: none
 		sourceColumn: return_number
 
@@ -9,6 +11,7 @@ table fct_return_line
 		dataType: int64
 		isHidden
 		formatString: 0
+		lineageTag: 2d2d4c8f-bf03-4530-a867-277067495020
 		summarizeBy: none
 		sourceColumn: line_number
 
@@ -16,30 +19,37 @@ table fct_return_line
 		dataType: dateTime
 		isHidden
 		formatString: dd/mm/yyyy
+		lineageTag: a220a5a7-d47a-4423-9637-bced2246703a
 		summarizeBy: none
 		sourceColumn: posted_on
+
+		annotation UnderlyingDateTimeDataType = Date
 
 	column customer_key
 		dataType: string
 		isHidden
+		lineageTag: 545ef894-533a-4dec-b7a5-09b094efcdb9
 		summarizeBy: none
 		sourceColumn: customer_key
 
 	column product_code
 		dataType: string
 		isHidden
+		lineageTag: 572e6b92-2a95-4888-b80b-3048e7d575c4
 		summarizeBy: none
 		sourceColumn: product_code
 
 	column product_line_code
 		dataType: string
 		isHidden
+		lineageTag: 43f92ec0-9e5e-42cd-9631-71367f5231df
 		summarizeBy: none
 		sourceColumn: product_line_code
 
 	column sales_rep_code
 		dataType: string
 		isHidden
+		lineageTag: a4cba9e1-5e81-47db-bb0f-7b9d874845c3
 		summarizeBy: none
 		sourceColumn: sales_rep_code
 
@@ -47,40 +57,47 @@ table fct_return_line
 		dataType: int64
 		isHidden
 		formatString: #,0
+		lineageTag: 15536f57-ca77-42e7-9770-bcc1d425f4bd
 		summarizeBy: none
 		sourceColumn: units
 
 	column gross_amount
 		dataType: decimal
 		isHidden
+		lineageTag: ca07d138-655a-45b2-a052-0763f447ecb5
 		summarizeBy: none
 		sourceColumn: gross_amount
 
 	column discount_amount
 		dataType: decimal
 		isHidden
+		lineageTag: 197ccd9e-e862-4fe7-beb1-adcee0659d73
 		summarizeBy: none
 		sourceColumn: discount_amount
 
 	column tax_amount
 		dataType: decimal
 		isHidden
+		lineageTag: a1055266-8e71-4edc-a213-4ffdb0ed321d
 		summarizeBy: none
 		sourceColumn: tax_amount
 
 	column net_amount
 		dataType: decimal
 		isHidden
+		lineageTag: e255ac57-38e7-4ca4-a2b7-d2549df3c165
 		summarizeBy: none
 		sourceColumn: net_amount
 
 	column invoice_number
 		dataType: string
+		lineageTag: 128055a6-5f08-4881-a62e-dd42061296c1
 		summarizeBy: none
 		sourceColumn: invoice_number
 
 	column invoice_found
 		dataType: boolean
+		lineageTag: 1559d614-4925-40b0-8075-ffbee73ef4c5
 		summarizeBy: none
 		sourceColumn: invoice_found
 

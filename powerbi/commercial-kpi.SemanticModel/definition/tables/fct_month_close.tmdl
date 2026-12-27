@@ -1,40 +1,51 @@
 table fct_month_close
+	lineageTag: 8e3383b4-4442-44d2-8b82-b01aa9580f36
 
 	column month_start
 		dataType: dateTime
 		isHidden
 		formatString: dd/mm/yyyy
+		lineageTag: 9f9604e8-2f2f-4894-aff4-49d8b2314349
 		summarizeBy: none
 		sourceColumn: month_start
+
+		annotation UnderlyingDateTimeDataType = Date
 
 	column closes_on
 		dataType: dateTime
 		isHidden
 		formatString: dd/mm/yyyy
+		lineageTag: 22a2168f-e70b-4e8b-85f2-0966f45d528c
 		summarizeBy: none
 		sourceColumn: closes_on
+
+		annotation UnderlyingDateTimeDataType = Date
 
 	column is_closed
 		dataType: boolean
 		isHidden
+		lineageTag: 31d5c2eb-cc24-4bc4-87c1-16d943e9d42e
 		summarizeBy: none
 		sourceColumn: is_closed
 
 	column net_sales_at_close
 		dataType: decimal
 		isHidden
+		lineageTag: da5926eb-c904-441b-a87e-83a65770f0ec
 		summarizeBy: none
 		sourceColumn: net_sales_at_close
 
 	column net_sales_now
 		dataType: decimal
 		isHidden
+		lineageTag: 4602925a-f730-4474-b849-5bec0de8ac06
 		summarizeBy: none
 		sourceColumn: net_sales_now
 
 	column change_after_close
 		dataType: decimal
 		isHidden
+		lineageTag: f5215aa0-6bb3-40ae-a8e8-d31405bb02de
 		summarizeBy: none
 		sourceColumn: change_after_close
 
