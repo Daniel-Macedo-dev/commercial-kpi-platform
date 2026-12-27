@@ -15,10 +15,16 @@
               "displayName": "Vendedor"
             },
             {
-              "field": { "Measure": { "Expression": { "SourceRef": { "Entity": "Key Measures" } }, "Property": "Net Sales" } },
-              "queryRef": "Key Measures.Net Sales",
-              "nativeQueryRef": "Net Sales",
-              "displayName": "Vendas líquidas"
+              "field": { "Measure": { "Expression": { "SourceRef": { "Entity": "Key Measures" } }, "Property": "Net Sales With Target" } },
+              "queryRef": "Key Measures.Net Sales With Target",
+              "nativeQueryRef": "Net Sales With Target",
+              "displayName": "Com meta"
+            },
+            {
+              "field": { "Measure": { "Expression": { "SourceRef": { "Entity": "Key Measures" } }, "Property": "Net Sales Without Target" } },
+              "queryRef": "Key Measures.Net Sales Without Target",
+              "nativeQueryRef": "Net Sales Without Target",
+              "displayName": "Sem meta"
             },
             {
               "field": { "Measure": { "Expression": { "SourceRef": { "Entity": "Key Measures" } }, "Property": "Target" } },
@@ -30,13 +36,13 @@
               "field": { "Measure": { "Expression": { "SourceRef": { "Entity": "Key Measures" } }, "Property": "Achievement" } },
               "queryRef": "Key Measures.Achievement",
               "nativeQueryRef": "Achievement",
-              "displayName": "Atingimento da meta"
+              "displayName": "Atingimento"
             },
             {
               "field": { "Measure": { "Expression": { "SourceRef": { "Entity": "Key Measures" } }, "Property": "Gap Signed" } },
               "queryRef": "Key Measures.Gap Signed",
               "nativeQueryRef": "Gap Signed",
-              "displayName": "Diferença para a meta"
+              "displayName": "Diferença"
             },
             {
               "field": { "Measure": { "Expression": { "SourceRef": { "Entity": "Key Measures" } }, "Property": "Rep Status" } },
@@ -86,7 +92,7 @@
       "general": [
         {
           "properties": {
-            "altText": { "expr": { "Literal": { "Value": "'Tabela por vendedor com vendas líquidas, meta, atingimento da meta, diferença e situação, da maior falta para a menor'" } } }
+            "altText": { "expr": { "Literal": { "Value": "'Tabela por vendedor com vendas com meta, vendas sem meta, meta, atingimento, diferença e situação, da maior falta para a menor'" } } }
           }
         }
       ]

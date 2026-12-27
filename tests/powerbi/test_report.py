@@ -58,7 +58,7 @@ def test_visuals_stay_inside_the_page_on_the_grid_without_overlap():
 def test_the_custom_theme_holds_the_five_colours_and_their_meaning():
     theme = custom_theme()
     # The series of the charts take the first four by position: with target, without target, product, target.
-    assert theme["dataColors"] == ["#2563EB", "#B45309", "#2563EB", "#64748B", "#0F766E", "#B91C1C"]
+    assert theme["dataColors"] == ["#2563EB", "#B45309", "#60A5FA", "#64748B", "#0F766E", "#B91C1C"]
     assert (theme["good"], theme["neutral"], theme["bad"]) == ("#0F766E", "#B45309", "#B91C1C")
 
 
@@ -109,6 +109,17 @@ def test_the_report_holds_no_formula_and_charts_keep_sales_without_target_apart(
     assert charts == 3
 
 
+def test_the_charts_show_no_automatic_subtitle():
+    # Left on, Desktop writes its own from the field names, partly in English, and cuts it.
+    shown = {}
+    for name, visual in visuals().items():
+        if visual["visual"]["visualType"] != "lineStackedColumnComboChart":
+            continue
+        subtitle = visual["visual"]["visualContainerObjects"].get("subTitle", [{}])
+        shown[name] = subtitle[0].get("properties", {}).get("show", {}).get("expr", {}).get("Literal", {}).get("Value")
+    assert list(shown.values()) == ["false"] * 3, shown
+
+
 def test_every_chart_keeps_the_sales_of_a_filtered_product():
     model = p.REPOSITORY / "powerbi" / "commercial-kpi.SemanticModel" / "definition" / "tables" / "Key Measures.tmdl"
     text = " ".join(model.read_text(encoding="utf-8-sig").split())
@@ -122,4 +133,44 @@ def test_every_chart_keeps_the_sales_of_a_filtered_product():
         state = visual["visual"]["query"]["queryState"]
         series = [item["nativeQueryRef"] for role in ("Y", "Y2") for item in state[role]["projections"]]
         (product,) = [i for i, measure in enumerate(series) if measure.endswith("Product Net Sales")]
-        assert (colours[product], colours[len(series) - 1]) == ("#2563EB", "#64748B"), name
+        assert (colours[product], colours[len(series) - 1]) == ("#60A5FA", "#64748B"), name
+    # The colour by rule of a chart without the series for sales without target is the same one.
+    assert f"measure 'Product Sales Color' = \"{colours[2]}\" " in text
+
+
+def test_a_click_on_a_region_a_channel_or_a_rep_filters_the_other_data_visuals():
+    kinds, fields = {}, {}
+    for name, visual in visuals().items():
+        kinds[name] = visual["visual"]["visualType"]
+        for role in visual["visual"].get("query", {}).get("queryState", {}).values():
+            fields.setdefault(name, []).append(role["projections"][0]["queryRef"])
+    data_visuals = {name for name in fields if kinds[name] != "slicer"}
+    by_first_field = {refs[0]: name for name, refs in fields.items()}
+    sources = [by_first_field[f"dim_sales_rep.{column}"] for column in ("region_pt", "channel_pt", "name")]
+    (path,) = PAGES.glob("*/page.json")
+    found = [(i["source"], i["target"], i["type"]) for i in load(path).get("visualInteractions", [])]
+    expected = {(source, target, "DataFilter") for source in sources for target in data_visuals - {source}}
+    assert len(data_visuals) == 5
+    assert len(found) == len(expected) and set(found) == expected
+
+
+def test_the_rep_table_shows_both_parts_of_the_sales_so_the_gap_can_be_recomputed():
+    (table,) = [v["visual"] for v in visuals().values() if v["visual"]["visualType"] == "tableEx"]
+    columns = table["query"]["queryState"]["Values"]["projections"]
+    assert [(column["nativeQueryRef"], column["displayName"]) for column in columns] == [
+        ("name", "Vendedor"),
+        ("Net Sales With Target", "Com meta"),
+        ("Net Sales Without Target", "Sem meta"),
+        ("Target", "Meta"),
+        ("Achievement", "Atingimento"),
+        ("Gap Signed", "Diferença"),
+        ("Rep Status", "Situação"),
+    ]
+    (sort,) = table["query"]["sortDefinition"]["sort"]
+    assert (sort["field"]["Measure"]["Property"], sort["direction"]) == ("Gap Signed", "Ascending")
+    (general,) = table["visualContainerObjects"]["general"]
+    assert general["properties"]["altText"]["expr"]["Literal"]["Value"] == (
+        "'Tabela por vendedor com vendas com meta, vendas sem meta, meta, atingimento, diferença e situação, "
+        "da maior falta para a menor'"
+    )
+    assert "columnWidth" not in table["objects"]
