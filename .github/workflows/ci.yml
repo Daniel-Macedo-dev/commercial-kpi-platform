@@ -32,9 +32,13 @@ jobs:
       matrix:
         include:
           - group: build
-            arguments: tests/warehouse/test_build.py tests/warehouse/test_publish.py
+            arguments: tests/warehouse/test_build.py tests/warehouse/test_publish.py tests/warehouse/test_marts.py
           - group: rows
-            arguments: tests/warehouse/test_current_rows.py tests/warehouse/test_comparison.py
+            arguments: >-
+              tests/warehouse/test_current_rows.py
+              tests/warehouse/test_comparison.py
+              tests/end_to_end/test_truth.py
+              tests/end_to_end/test_rerun.py
           # Everything the groups above do not name, so a database test in a new file runs here.
           - group: others
             arguments: >-
@@ -43,6 +47,9 @@ jobs:
               --ignore=tests/warehouse/test_publish.py
               --ignore=tests/warehouse/test_current_rows.py
               --ignore=tests/warehouse/test_comparison.py
+              --ignore=tests/warehouse/test_marts.py
+              --ignore=tests/end_to_end/test_truth.py
+              --ignore=tests/end_to_end/test_rerun.py
     services:
       db:
         image: postgres:18.7-alpine3.24
