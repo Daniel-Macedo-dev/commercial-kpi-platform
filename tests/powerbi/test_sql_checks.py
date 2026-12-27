@@ -126,6 +126,43 @@ def test_the_page_sentences_have_a_sql_side_only_without_a_published_run(no_data
         assert sql_checks.compare({key: "Março: não há meta."}, sentences)[0][-1] is False
 
 
+def test_without_a_published_run_what_comes_from_as_of_is_empty_in_sql(no_database):
+    published, without = sql_checks.sql_side(Warehouse()), sql_checks.sql_side(Warehouse(False))
+
+    emptied = {key for key, value in without.items() if value is None and published.get(key, "shown") is not None}
+
+    times = ("year_to_date", "same_month_last_year", "growth")
+    cases = ("probe_month_label", "time_2026_04", "time_2026_09")
+    chart = ("chart_net_sales_with_target", "chart_net_sales_without_target", "chart_target")
+    months = [f"2025-{number:02d}" for number in range(4, 13)] + [f"2026-{number:02d}" for number in range(1, 4)]
+    assert emptied == {
+        *((case, term) for case in cases for term in times),
+        ("probe_month_label", "selected_month"),
+        *(("probe_chart", f"{name} {month}") for name in chart for month in months),
+        *(("pages", f"{name} 2026-{month}") for name in ("selected_month", "month_state") for month in ("03", "04")),
+    }
+    assert without["time_2026_04", "net_sales"] == 1
+    for key in emptied:
+        assert sql_checks.compare({key: ""}, {key: without[key]})[0][-1] is True
+
+
+@pytest.mark.parametrize("published", [True, False])
+def test_expected_json_asks_for_the_as_of_terms_only_with_a_published_run(monkeypatch, tmp_path, published):
+    monkeypatch.setattr(sql_checks, "measures", lambda *arguments, **options: [Figures(year_to_date=None)])
+    monkeypatch.setattr(sql_checks.db, "connect", lambda: nullcontext(Warehouse(published)))
+    csv_file, out = tmp_path / "dax.csv", tmp_path / "checks.md"
+    csv_file.write_text("case,term,value\ntime_2026_04,year_to_date,\n", encoding="utf-8")
+
+    sql_checks.main(["report", "--dax", str(csv_file), "--dataset", "worked_example", "--out", str(out)])
+
+    text = out.read_text(encoding="utf-8")
+    wanted, ok = ("3070.90", "**NO**") if published else ("", "yes")
+    assert f"| time_2026_04 | year_to_date |  |  | {wanted} | {ok} |" in text
+    # A term that does not come from "As Of" is still compared with expected.json.
+    net_sales = sql_checks.shown("net_sales", sql_checks.expected_values()["march_total", "net_sales"])
+    assert f"| march_total | net_sales |  | 1.00 | {net_sales} | **NO** |" in text
+
+
 def test_workbook_none_and_label_on_the_command_line(no_database, tmp_path):
     csv_file, out = tmp_path / "dax.csv", tmp_path / "checks.md"
     csv_file.write_text("case,term,value\nwhat_if,what_if_target 2026-03,\n", encoding="utf-8")

@@ -34,6 +34,11 @@ See [docs/power-bi.md](../docs/power-bi.md).
 RATIOS = {"discount_rate", "achievement", "win_rate", "growth", "what_if_achievement"}
 # The page sentences that say "sem dados" without a published run.
 SENTENCES = ("result_message", "crm_message", "trust_message")
+# What checks.dax takes from "As Of" through Selected Month: the model leaves it empty without a published run.
+FROM_AS_OF = {
+    "selected_month", "month_state", "year_to_date", "same_month_last_year", "growth",
+    "chart_net_sales_with_target", "chart_net_sales_without_target", "chart_target",
+}  # fmt: skip
 # Terms that only Desktop gives: the texts of the pages.
 DAX_ONLY = {
     "selected_month", "month_state", "rep_status", "closing_text", "result_message", "crm_message", "trust_message",
@@ -69,6 +74,12 @@ def read_workbook(path):
                 month = date.fromisoformat(f"{name}-01")
                 cells.setdefault(month, {})[named["sales_rep_code"], named["product_line_code"]] = Decimal(str(value))
     return cells
+
+
+def has_published_run(connection):
+    # The pipeline publishes no run without check rows, so no such row means no "as of" date in the model.
+    query = "select exists (select from marts.fct_quality_check where run_status = 'published')"
+    return connection.execute(query).fetchone()[0]
 
 
 def sql_side(connection, workbook=WORKBOOK):
@@ -167,8 +178,11 @@ def sql_side(connection, workbook=WORKBOOK):
         for month in (march, april):
             values["pages", f"{name} {month:%Y-%m}"] = count if counts[0] else None
 
-    # The pipeline publishes no run without check rows, so no such row means no "as of" date in the model.
-    if not scalar("select exists (select from marts.fct_quality_check where run_status = 'published')"):
+    if not has_published_run(connection):
+        derived = [key for key in values if key[1].split(" ")[0] in FROM_AS_OF]
+        texts = ("selected_month", "month_state")
+        derived += [("pages", f"{name} {month:%Y-%m}") for name in texts for month in (march, april)]
+        values.update(dict.fromkeys(derived))
         keys = [("pages", f"{name} {month:%Y-%m}") for name in SENTENCES for month in (march, april)]
         values.update(dict.fromkeys(keys, "sem dados"))
     return values
@@ -273,6 +287,7 @@ def main(arguments=None):
 
     with db.connect() as connection:
         sql = sql_side(connection, options.workbook)
+        published = has_published_run(connection)
 
     if options.command == "sql":
         with options.out.open("w", encoding="utf-8", newline="") as file:
@@ -282,6 +297,8 @@ def main(arguments=None):
         return 0
 
     expected = expected_values() if options.dataset == "worked_example" else {}
+    if not published:  # the model cannot give these terms, so expected.json is not asked for them
+        expected = {key: value for key, value in expected.items() if key[1].split(" ")[0] not in FROM_AS_OF}
     rows = compare(read_dax(options.dax), sql, expected)
     present = options.append and options.out.exists()
     before = options.out.read_text(encoding="utf-8") if present else HEADER
