@@ -47,11 +47,24 @@ def test_sample_kpis_match_baseline() -> None:
     assert kpis["discount_rate"] == pytest.approx(0.1318, abs=5e-5)
 
 
+@pytest.fixture(autouse=True)
+def _no_database(monkeypatch: pytest.MonkeyPatch) -> None:
+    """The app opens on the warehouse: a closed port keeps these tests away from any database of this computer."""
+    monkeypatch.setenv("KPI_DB_HOST", "127.0.0.1")
+    monkeypatch.setenv("KPI_DB_PORT", "1")
+
+
+def _start_on_upload() -> AppTest:
+    app = AppTest.from_file(str(APP_PATH), default_timeout=60).run()
+    app.sidebar.radio(key="source_selector").set_value("upload").run()
+    return app
+
+
 @pytest.mark.parametrize("lang", ["en", "pt"])
 def test_app_starts_with_eight_metrics_and_no_pandas_deprecation(lang: str) -> None:
     with warnings.catch_warnings(record=True) as caught:
         warnings.simplefilter("always")
-        app = AppTest.from_file(str(APP_PATH), default_timeout=60).run()
+        app = _start_on_upload()
         if lang != "en":
             app.sidebar.selectbox(key="lang_selector").set_value(lang).run()
 
@@ -93,7 +106,7 @@ def _upload_frame(**columns: list) -> pd.DataFrame:
 def run_app(monkeypatch: pytest.MonkeyPatch):
     def run(frame: pd.DataFrame, lang: str) -> AppTest:
         monkeypatch.setattr("src.data_loader.load_default", lambda: frame.copy())
-        app = AppTest.from_file(str(APP_PATH), default_timeout=60).run()
+        app = _start_on_upload()
         if lang != "en":
             app.sidebar.selectbox(key="lang_selector").set_value(lang).run()
         return app
