@@ -7,7 +7,8 @@ de metas em um data warehouse PostgreSQL, mostrados em um dashboard, no Power BI
 **Todos os dados são fictícios:** a empresa, os clientes, os vendedores e os valores foram inventados.
 
 **Ver primeiro:**
-[relatório Excel (arquivo da versão mais recente)](https://github.com/Daniel-Macedo-dev/commercial-kpi-platform/releases/latest)
+[vídeo de demonstração (demo-pt.mp4, na versão mais recente)](https://github.com/Daniel-Macedo-dev/commercial-kpi-platform/releases/latest)
+· [relatório Excel (arquivo da versão mais recente)](https://github.com/Daniel-Macedo-dev/commercial-kpi-platform/releases/latest)
 · [imagens do relatório do Power BI](#relatório-do-power-bi)
 
 ## A pergunta de negócio e a resposta
@@ -129,7 +130,7 @@ Os detalhes, as opções e como parar estão em [docs/running-locally.md](docs/r
 Com o banco rodando e o warehouse carregado, abra `powerbi/commercial-kpi.pbip` no Power BI Desktop (Windows) e
 atualize os dados. O acesso ao banco e a planilha de simulação de metas estão em [docs/power-bi.md](docs/power-bi.md).
 
-### Página pública
+### Página de resumo, no seu computador
 
 A página resume a resposta e oferece o relatório Excel. Para montá-la no seu computador, depois do `python -m pipeline`:
 
