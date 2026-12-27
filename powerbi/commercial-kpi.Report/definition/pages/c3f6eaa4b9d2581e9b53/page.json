@@ -6,8 +6,20 @@
   "height": 1080,
   "width": 1920,
   "visualInteractions": [
-    { "source": "39c8e1a3b5d7f9c1e3a5", "target": "31a0c3e5f7b9d1a3c5e7", "type": "NoFilter" },
-    { "source": "39c8e1a3b5d7f9c1e3a5", "target": "34d3f6b8c0e2a4d6f8b0", "type": "NoFilter" },
-    { "source": "39c8e1a3b5d7f9c1e3a5", "target": "35e4a7c9d1f3b5e7a9c1", "type": "NoFilter" }
+    {
+      "source": "39c8e1a3b5d7f9c1e3a5",
+      "target": "31a0c3e5f7b9d1a3c5e7",
+      "type": "NoFilter"
+    },
+    {
+      "source": "39c8e1a3b5d7f9c1e3a5",
+      "target": "34d3f6b8c0e2a4d6f8b0",
+      "type": "NoFilter"
+    },
+    {
+      "source": "39c8e1a3b5d7f9c1e3a5",
+      "target": "35e4a7c9d1f3b5e7a9c1",
+      "type": "NoFilter"
+    }
   ]
 }

@@ -6,13 +6,45 @@
   "height": 1080,
   "width": 1920,
   "visualInteractions": [
-    { "source": "26f5b8d0e2a4c6f8b0d2", "target": "21a0c3e5f7b9d1a3c5e7", "type": "NoFilter" },
-    { "source": "26f5b8d0e2a4c6f8b0d2", "target": "24d3f6b8c0e2a4d6f8b0", "type": "NoFilter" },
-    { "source": "26f5b8d0e2a4c6f8b0d2", "target": "25e4a7c9d1f3b5e7a9c1", "type": "NoFilter" },
-    { "source": "26f5b8d0e2a4c6f8b0d2", "target": "29c8e1a3b5d7f9c1e3a5", "type": "DataFilter" },
-    { "source": "29c8e1a3b5d7f9c1e3a5", "target": "21a0c3e5f7b9d1a3c5e7", "type": "NoFilter" },
-    { "source": "29c8e1a3b5d7f9c1e3a5", "target": "24d3f6b8c0e2a4d6f8b0", "type": "NoFilter" },
-    { "source": "29c8e1a3b5d7f9c1e3a5", "target": "25e4a7c9d1f3b5e7a9c1", "type": "NoFilter" },
-    { "source": "29c8e1a3b5d7f9c1e3a5", "target": "26f5b8d0e2a4c6f8b0d2", "type": "NoFilter" }
+    {
+      "source": "26f5b8d0e2a4c6f8b0d2",
+      "target": "21a0c3e5f7b9d1a3c5e7",
+      "type": "NoFilter"
+    },
+    {
+      "source": "26f5b8d0e2a4c6f8b0d2",
+      "target": "24d3f6b8c0e2a4d6f8b0",
+      "type": "NoFilter"
+    },
+    {
+      "source": "26f5b8d0e2a4c6f8b0d2",
+      "target": "25e4a7c9d1f3b5e7a9c1",
+      "type": "NoFilter"
+    },
+    {
+      "source": "26f5b8d0e2a4c6f8b0d2",
+      "target": "29c8e1a3b5d7f9c1e3a5",
+      "type": "DataFilter"
+    },
+    {
+      "source": "29c8e1a3b5d7f9c1e3a5",
+      "target": "21a0c3e5f7b9d1a3c5e7",
+      "type": "NoFilter"
+    },
+    {
+      "source": "29c8e1a3b5d7f9c1e3a5",
+      "target": "24d3f6b8c0e2a4d6f8b0",
+      "type": "NoFilter"
+    },
+    {
+      "source": "29c8e1a3b5d7f9c1e3a5",
+      "target": "25e4a7c9d1f3b5e7a9c1",
+      "type": "NoFilter"
+    },
+    {
+      "source": "29c8e1a3b5d7f9c1e3a5",
+      "target": "26f5b8d0e2a4c6f8b0d2",
+      "type": "NoFilter"
+    }
   ]
 }

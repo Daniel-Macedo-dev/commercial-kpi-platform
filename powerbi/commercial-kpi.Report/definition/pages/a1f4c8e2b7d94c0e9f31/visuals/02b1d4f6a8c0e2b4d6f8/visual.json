@@ -1,7 +1,14 @@
 {
   "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/visualContainer/2.11.0/schema.json",
   "name": "02b1d4f6a8c0e2b4d6f8",
-  "position": { "x": 1400, "y": 16, "z": 2000, "height": 80, "width": 232, "tabOrder": 2000 },
+  "position": {
+    "x": 1400,
+    "y": 16,
+    "z": 2000,
+    "height": 80,
+    "width": 232,
+    "tabOrder": 2000
+  },
   "visual": {
     "visualType": "slicer",
     "query": {
@@ -9,9 +16,19 @@
         "Values": {
           "projections": [
             {
-              "field": { "Column": { "Expression": { "SourceRef": { "Entity": "dim_product" } }, "Property": "name" } },
+              "field": {
+                "Column": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "dim_product"
+                    }
+                  },
+                  "Property": "name"
+                }
+              },
               "queryRef": "dim_product.name",
               "nativeQueryRef": "name",
+              "active": true,
               "displayName": "Produto"
             }
           ]
@@ -19,19 +36,58 @@
       }
     },
     "objects": {
-      "data": [{ "properties": { "mode": { "expr": { "Literal": { "Value": "'Dropdown'" } } } } }],
+      "data": [
+        {
+          "properties": {
+            "mode": {
+              "expr": {
+                "Literal": {
+                  "Value": "'Dropdown'"
+                }
+              }
+            }
+          }
+        }
+      ],
       "header": [
         {
           "properties": {
-            "show": { "expr": { "Literal": { "Value": "true" } } },
-            "text": { "expr": { "Literal": { "Value": "'Produto'" } } }
+            "show": {
+              "expr": {
+                "Literal": {
+                  "Value": "true"
+                }
+              }
+            },
+            "text": {
+              "expr": {
+                "Literal": {
+                  "Value": "'Produto'"
+                }
+              }
+            }
           }
+        }
+      ],
+      "general": [
+        {
+          "properties": {}
         }
       ]
     },
     "visualContainerObjects": {
       "general": [
-        { "properties": { "altText": { "expr": { "Literal": { "Value": "'Filtro de produto'" } } } } }
+        {
+          "properties": {
+            "altText": {
+              "expr": {
+                "Literal": {
+                  "Value": "'Filtro de produto'"
+                }
+              }
+            }
+          }
+        }
       ]
     },
     "drillFilterOtherVisuals": true

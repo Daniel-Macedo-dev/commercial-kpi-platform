@@ -1,7 +1,14 @@
 {
   "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/visualContainer/2.11.0/schema.json",
   "name": "35e4a7c9d1f3b5e7a9c1",
-  "position": { "x": 32, "y": 176, "z": 4000, "height": 200, "width": 1856, "tabOrder": 4000 },
+  "position": {
+    "x": 32,
+    "y": 176,
+    "z": 4000,
+    "height": 200,
+    "width": 1856,
+    "tabOrder": 4000
+  },
   "visual": {
     "visualType": "cardVisual",
     "query": {
@@ -9,31 +16,76 @@
         "Data": {
           "projections": [
             {
-              "field": { "Measure": { "Expression": { "SourceRef": { "Entity": "Key Measures" } }, "Property": "Month State" } },
+              "field": {
+                "Measure": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "Key Measures"
+                    }
+                  },
+                  "Property": "Month State"
+                }
+              },
               "queryRef": "Key Measures.Month State",
               "nativeQueryRef": "Month State",
               "displayName": "Situação do mês"
             },
             {
-              "field": { "Measure": { "Expression": { "SourceRef": { "Entity": "Key Measures" } }, "Property": "Net Sales" } },
+              "field": {
+                "Measure": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "Key Measures"
+                    }
+                  },
+                  "Property": "Net Sales"
+                }
+              },
               "queryRef": "Key Measures.Net Sales",
               "nativeQueryRef": "Net Sales",
               "displayName": "Vendas líquidas agora"
             },
             {
-              "field": { "Measure": { "Expression": { "SourceRef": { "Entity": "Key Measures" } }, "Property": "Warning Checks" } },
+              "field": {
+                "Measure": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "Key Measures"
+                    }
+                  },
+                  "Property": "Warning Checks"
+                }
+              },
               "queryRef": "Key Measures.Warning Checks",
               "nativeQueryRef": "Warning Checks",
               "displayName": "Avisos na última execução"
             },
             {
-              "field": { "Measure": { "Expression": { "SourceRef": { "Entity": "Key Measures" } }, "Property": "Quarantined Rows" } },
+              "field": {
+                "Measure": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "Key Measures"
+                    }
+                  },
+                  "Property": "Quarantined Rows"
+                }
+              },
               "queryRef": "Key Measures.Quarantined Rows",
               "nativeQueryRef": "Quarantined Rows",
               "displayName": "Linhas em quarentena na última execução"
             },
             {
-              "field": { "Measure": { "Expression": { "SourceRef": { "Entity": "Key Measures" } }, "Property": "Files With Warning" } },
+              "field": {
+                "Measure": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "Key Measures"
+                    }
+                  },
+                  "Property": "Files With Warning"
+                }
+              },
               "queryRef": "Key Measures.Files With Warning",
               "nativeQueryRef": "Files With Warning",
               "displayName": "Arquivos com aviso na última execução"
@@ -45,83 +97,356 @@
     "objects": {
       "referenceLabel": [
         {
-          "properties": { "value": { "expr": { "Measure": { "Expression": { "SourceRef": { "Entity": "Key Measures" } }, "Property": "Closes On" } } } },
-          "selector": { "data": [{ "dataViewWildcard": { "matchingOption": 0 } }], "metadata": "Key Measures.Month State", "id": "field-closes-on", "order": 0 }
+          "properties": {
+            "value": {
+              "expr": {
+                "Measure": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "Key Measures"
+                    }
+                  },
+                  "Property": "Closes On"
+                }
+              }
+            }
+          },
+          "selector": {
+            "data": [
+              {
+                "dataViewWildcard": {
+                  "matchingOption": 0
+                }
+              }
+            ],
+            "metadata": "Key Measures.Month State",
+            "id": "field-closes-on",
+            "order": 0
+          }
         },
         {
-          "properties": { "value": { "expr": { "Measure": { "Expression": { "SourceRef": { "Entity": "Key Measures" } }, "Property": "Closing Text" } } } },
-          "selector": { "data": [{ "dataViewWildcard": { "matchingOption": 0 } }], "metadata": "Key Measures.Net Sales", "id": "field-at-close", "order": 0 }
+          "properties": {
+            "value": {
+              "expr": {
+                "Measure": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "Key Measures"
+                    }
+                  },
+                  "Property": "Closing Text"
+                }
+              }
+            }
+          },
+          "selector": {
+            "data": [
+              {
+                "dataViewWildcard": {
+                  "matchingOption": 0
+                }
+              }
+            ],
+            "metadata": "Key Measures.Net Sales",
+            "id": "field-at-close",
+            "order": 0
+          }
         },
         {
-          "properties": { "value": { "expr": { "Measure": { "Expression": { "SourceRef": { "Entity": "Key Measures" } }, "Property": "Change Text" } } } },
-          "selector": { "data": [{ "dataViewWildcard": { "matchingOption": 0 } }], "metadata": "Key Measures.Net Sales", "id": "field-change", "order": 1 }
+          "properties": {
+            "value": {
+              "expr": {
+                "Measure": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "Key Measures"
+                    }
+                  },
+                  "Property": "Change Text"
+                }
+              }
+            }
+          },
+          "selector": {
+            "data": [
+              {
+                "dataViewWildcard": {
+                  "matchingOption": 0
+                }
+              }
+            ],
+            "metadata": "Key Measures.Net Sales",
+            "id": "field-change",
+            "order": 1
+          }
         },
         {
-          "properties": { "value": { "expr": { "Measure": { "Expression": { "SourceRef": { "Entity": "Key Measures" } }, "Property": "All Checks" } } } },
-          "selector": { "data": [{ "dataViewWildcard": { "matchingOption": 0 } }], "metadata": "Key Measures.Warning Checks", "id": "field-all-checks", "order": 0 }
+          "properties": {
+            "value": {
+              "expr": {
+                "Measure": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "Key Measures"
+                    }
+                  },
+                  "Property": "All Checks"
+                }
+              }
+            }
+          },
+          "selector": {
+            "data": [
+              {
+                "dataViewWildcard": {
+                  "matchingOption": 0
+                }
+              }
+            ],
+            "metadata": "Key Measures.Warning Checks",
+            "id": "field-all-checks",
+            "order": 0
+          }
         },
         {
-          "properties": { "value": { "expr": { "Measure": { "Expression": { "SourceRef": { "Entity": "Key Measures" } }, "Property": "Blocking Failures" } } } },
-          "selector": { "data": [{ "dataViewWildcard": { "matchingOption": 0 } }], "metadata": "Key Measures.Warning Checks", "id": "field-blocking", "order": 1 }
+          "properties": {
+            "value": {
+              "expr": {
+                "Measure": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "Key Measures"
+                    }
+                  },
+                  "Property": "Blocking Failures"
+                }
+              }
+            }
+          },
+          "selector": {
+            "data": [
+              {
+                "dataViewWildcard": {
+                  "matchingOption": 0
+                }
+              }
+            ],
+            "metadata": "Key Measures.Warning Checks",
+            "id": "field-blocking",
+            "order": 1
+          }
         },
         {
-          "properties": { "value": { "expr": { "Measure": { "Expression": { "SourceRef": { "Entity": "Key Measures" } }, "Property": "Missing Files" } } } },
-          "selector": { "data": [{ "dataViewWildcard": { "matchingOption": 0 } }], "metadata": "Key Measures.Files With Warning", "id": "field-missing", "order": 0 }
+          "properties": {
+            "value": {
+              "expr": {
+                "Measure": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "Key Measures"
+                    }
+                  },
+                  "Property": "Missing Files"
+                }
+              }
+            }
+          },
+          "selector": {
+            "data": [
+              {
+                "dataViewWildcard": {
+                  "matchingOption": 0
+                }
+              }
+            ],
+            "metadata": "Key Measures.Files With Warning",
+            "id": "field-missing",
+            "order": 0
+          }
         },
         {
-          "properties": { "value": { "expr": { "Measure": { "Expression": { "SourceRef": { "Entity": "Key Measures" } }, "Property": "Replaced Files" } } } },
-          "selector": { "data": [{ "dataViewWildcard": { "matchingOption": 0 } }], "metadata": "Key Measures.Files With Warning", "id": "field-replaced", "order": 1 }
+          "properties": {
+            "value": {
+              "expr": {
+                "Measure": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "Key Measures"
+                    }
+                  },
+                  "Property": "Replaced Files"
+                }
+              }
+            }
+          },
+          "selector": {
+            "data": [
+              {
+                "dataViewWildcard": {
+                  "matchingOption": 0
+                }
+              }
+            ],
+            "metadata": "Key Measures.Files With Warning",
+            "id": "field-replaced",
+            "order": 1
+          }
         }
       ],
       "referenceLabelTitle": [
         {
           "properties": {
-            "titleContentType": { "expr": { "Literal": { "Value": "'custom'" } } },
-            "titleText": { "expr": { "Literal": { "Value": "'Data de fechamento'" } } }
+            "titleContentType": {
+              "expr": {
+                "Literal": {
+                  "Value": "'custom'"
+                }
+              }
+            },
+            "titleText": {
+              "expr": {
+                "Literal": {
+                  "Value": "'Data de fechamento'"
+                }
+              }
+            }
           },
-          "selector": { "metadata": "Key Measures.Month State", "id": "field-closes-on" }
+          "selector": {
+            "metadata": "Key Measures.Month State",
+            "id": "field-closes-on"
+          }
         },
         {
           "properties": {
-            "titleContentType": { "expr": { "Literal": { "Value": "'custom'" } } },
-            "titleText": { "expr": { "Literal": { "Value": "'No fechamento'" } } }
+            "titleContentType": {
+              "expr": {
+                "Literal": {
+                  "Value": "'custom'"
+                }
+              }
+            },
+            "titleText": {
+              "expr": {
+                "Literal": {
+                  "Value": "'No fechamento'"
+                }
+              }
+            }
           },
-          "selector": { "metadata": "Key Measures.Net Sales", "id": "field-at-close" }
+          "selector": {
+            "metadata": "Key Measures.Net Sales",
+            "id": "field-at-close"
+          }
         },
         {
           "properties": {
-            "titleContentType": { "expr": { "Literal": { "Value": "'custom'" } } },
-            "titleText": { "expr": { "Literal": { "Value": "'Mudança depois do fechamento'" } } }
+            "titleContentType": {
+              "expr": {
+                "Literal": {
+                  "Value": "'custom'"
+                }
+              }
+            },
+            "titleText": {
+              "expr": {
+                "Literal": {
+                  "Value": "'Mudança depois do fechamento'"
+                }
+              }
+            }
           },
-          "selector": { "metadata": "Key Measures.Net Sales", "id": "field-change" }
+          "selector": {
+            "metadata": "Key Measures.Net Sales",
+            "id": "field-change"
+          }
         },
         {
           "properties": {
-            "titleContentType": { "expr": { "Literal": { "Value": "'custom'" } } },
-            "titleText": { "expr": { "Literal": { "Value": "'De quantos resultados'" } } }
+            "titleContentType": {
+              "expr": {
+                "Literal": {
+                  "Value": "'custom'"
+                }
+              }
+            },
+            "titleText": {
+              "expr": {
+                "Literal": {
+                  "Value": "'De quantos resultados'"
+                }
+              }
+            }
           },
-          "selector": { "metadata": "Key Measures.Warning Checks", "id": "field-all-checks" }
+          "selector": {
+            "metadata": "Key Measures.Warning Checks",
+            "id": "field-all-checks"
+          }
         },
         {
           "properties": {
-            "titleContentType": { "expr": { "Literal": { "Value": "'custom'" } } },
-            "titleText": { "expr": { "Literal": { "Value": "'Falhas bloqueantes'" } } }
+            "titleContentType": {
+              "expr": {
+                "Literal": {
+                  "Value": "'custom'"
+                }
+              }
+            },
+            "titleText": {
+              "expr": {
+                "Literal": {
+                  "Value": "'Falhas bloqueantes'"
+                }
+              }
+            }
           },
-          "selector": { "metadata": "Key Measures.Warning Checks", "id": "field-blocking" }
+          "selector": {
+            "metadata": "Key Measures.Warning Checks",
+            "id": "field-blocking"
+          }
         },
         {
           "properties": {
-            "titleContentType": { "expr": { "Literal": { "Value": "'custom'" } } },
-            "titleText": { "expr": { "Literal": { "Value": "'Faltando'" } } }
+            "titleContentType": {
+              "expr": {
+                "Literal": {
+                  "Value": "'custom'"
+                }
+              }
+            },
+            "titleText": {
+              "expr": {
+                "Literal": {
+                  "Value": "'Faltando'"
+                }
+              }
+            }
           },
-          "selector": { "metadata": "Key Measures.Files With Warning", "id": "field-missing" }
+          "selector": {
+            "metadata": "Key Measures.Files With Warning",
+            "id": "field-missing"
+          }
         },
         {
           "properties": {
-            "titleContentType": { "expr": { "Literal": { "Value": "'custom'" } } },
-            "titleText": { "expr": { "Literal": { "Value": "'Substituídos'" } } }
+            "titleContentType": {
+              "expr": {
+                "Literal": {
+                  "Value": "'custom'"
+                }
+              }
+            },
+            "titleText": {
+              "expr": {
+                "Literal": {
+                  "Value": "'Substituídos'"
+                }
+              }
+            }
           },
-          "selector": { "metadata": "Key Measures.Files With Warning", "id": "field-replaced" }
+          "selector": {
+            "metadata": "Key Measures.Files With Warning",
+            "id": "field-replaced"
+          }
         }
       ]
     },
@@ -129,7 +454,13 @@
       "general": [
         {
           "properties": {
-            "altText": { "expr": { "Literal": { "Value": "'Cinco indicadores: situação do mês, vendas líquidas agora e no fechamento e, da última execução, avisos, linhas em quarentena e arquivos com aviso'" } } }
+            "altText": {
+              "expr": {
+                "Literal": {
+                  "Value": "'Cinco indicadores: situação do mês, vendas líquidas agora e no fechamento e, da última execução, avisos, linhas em quarentena e arquivos com aviso'"
+                }
+              }
+            }
           }
         }
       ]

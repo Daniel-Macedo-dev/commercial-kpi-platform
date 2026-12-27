@@ -1,7 +1,14 @@
 {
   "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/visualContainer/2.11.0/schema.json",
   "name": "33c2e5a7b9d1f3c5e7a9",
-  "position": { "x": 1656, "y": 16, "z": 2000, "height": 80, "width": 232, "tabOrder": 2000 },
+  "position": {
+    "x": 1656,
+    "y": 16,
+    "z": 2000,
+    "height": 80,
+    "width": 232,
+    "tabOrder": 2000
+  },
   "visual": {
     "visualType": "slicer",
     "query": {
@@ -9,9 +16,19 @@
         "Values": {
           "projections": [
             {
-              "field": { "Column": { "Expression": { "SourceRef": { "Entity": "dim_date" } }, "Property": "month_label" } },
+              "field": {
+                "Column": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "dim_date"
+                    }
+                  },
+                  "Property": "month_label"
+                }
+              },
               "queryRef": "dim_date.month_label",
               "nativeQueryRef": "month_label",
+              "active": true,
               "displayName": "Mês"
             }
           ]
@@ -19,20 +36,56 @@
       }
     },
     "objects": {
-      "data": [{ "properties": { "mode": { "expr": { "Literal": { "Value": "'Dropdown'" } } } } }],
+      "data": [
+        {
+          "properties": {
+            "mode": {
+              "expr": {
+                "Literal": {
+                  "Value": "'Dropdown'"
+                }
+              }
+            }
+          }
+        }
+      ],
       "selection": [
         {
           "properties": {
-            "singleSelect": { "expr": { "Literal": { "Value": "true" } } },
-            "strictSingleSelect": { "expr": { "Literal": { "Value": "true" } } }
+            "singleSelect": {
+              "expr": {
+                "Literal": {
+                  "Value": "true"
+                }
+              }
+            },
+            "strictSingleSelect": {
+              "expr": {
+                "Literal": {
+                  "Value": "true"
+                }
+              }
+            }
           }
         }
       ],
       "header": [
         {
           "properties": {
-            "show": { "expr": { "Literal": { "Value": "true" } } },
-            "text": { "expr": { "Literal": { "Value": "'Mês'" } } }
+            "show": {
+              "expr": {
+                "Literal": {
+                  "Value": "true"
+                }
+              }
+            },
+            "text": {
+              "expr": {
+                "Literal": {
+                  "Value": "'Mês'"
+                }
+              }
+            }
           }
         }
       ],
@@ -42,15 +95,38 @@
             "filter": {
               "filter": {
                 "Version": 2,
-                "From": [{ "Name": "d", "Entity": "dim_date", "Type": 0 }],
+                "From": [
+                  {
+                    "Name": "d",
+                    "Entity": "dim_date",
+                    "Type": 0
+                  }
+                ],
                 "Where": [
                   {
                     "Condition": {
                       "In": {
                         "Expressions": [
-                          { "Column": { "Expression": { "SourceRef": { "Source": "d" } }, "Property": "month_label" } }
+                          {
+                            "Column": {
+                              "Expression": {
+                                "SourceRef": {
+                                  "Source": "d"
+                                }
+                              },
+                              "Property": "month_label"
+                            }
+                          }
                         ],
-                        "Values": [[{ "Literal": { "Value": "'Último mês fechado'" } }]]
+                        "Values": [
+                          [
+                            {
+                              "Literal": {
+                                "Value": "'Último mês fechado'"
+                              }
+                            }
+                          ]
+                        ]
                       }
                     }
                   }
@@ -61,11 +137,25 @@
         }
       ]
     },
-    "syncGroup": { "groupName": "month_label", "fieldChanges": true, "filterChanges": true },
     "visualContainerObjects": {
       "general": [
-        { "properties": { "altText": { "expr": { "Literal": { "Value": "'Filtro de mês, um por vez'" } } } } }
+        {
+          "properties": {
+            "altText": {
+              "expr": {
+                "Literal": {
+                  "Value": "'Filtro de mês, um por vez'"
+                }
+              }
+            }
+          }
+        }
       ]
+    },
+    "syncGroup": {
+      "groupName": "month_label",
+      "fieldChanges": true,
+      "filterChanges": true
     },
     "drillFilterOtherVisuals": true
   }

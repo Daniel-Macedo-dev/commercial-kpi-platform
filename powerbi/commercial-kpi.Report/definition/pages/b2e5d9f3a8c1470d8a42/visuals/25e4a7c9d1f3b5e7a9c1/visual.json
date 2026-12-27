@@ -1,7 +1,14 @@
 {
   "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/visualContainer/2.11.0/schema.json",
   "name": "25e4a7c9d1f3b5e7a9c1",
-  "position": { "x": 32, "y": 176, "z": 4000, "height": 200, "width": 1856, "tabOrder": 4000 },
+  "position": {
+    "x": 32,
+    "y": 176,
+    "z": 4000,
+    "height": 200,
+    "width": 1856,
+    "tabOrder": 4000
+  },
   "visual": {
     "visualType": "cardVisual",
     "query": {
@@ -9,25 +16,61 @@
         "Data": {
           "projections": [
             {
-              "field": { "Measure": { "Expression": { "SourceRef": { "Entity": "Key Measures" } }, "Property": "CRM Won Amount" } },
+              "field": {
+                "Measure": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "Key Measures"
+                    }
+                  },
+                  "Property": "CRM Won Amount"
+                }
+              },
               "queryRef": "Key Measures.CRM Won Amount",
               "nativeQueryRef": "CRM Won Amount",
               "displayName": "Ganho no CRM"
             },
             {
-              "field": { "Measure": { "Expression": { "SourceRef": { "Entity": "Key Measures" } }, "Property": "Invoiced Amount" } },
+              "field": {
+                "Measure": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "Key Measures"
+                    }
+                  },
+                  "Property": "Invoiced Amount"
+                }
+              },
               "queryRef": "Key Measures.Invoiced Amount",
               "nativeQueryRef": "Invoiced Amount",
               "displayName": "Faturado no ERP"
             },
             {
-              "field": { "Measure": { "Expression": { "SourceRef": { "Entity": "Key Measures" } }, "Property": "CRM Minus ERP" } },
+              "field": {
+                "Measure": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "Key Measures"
+                    }
+                  },
+                  "Property": "CRM Minus ERP"
+                }
+              },
               "queryRef": "Key Measures.CRM Minus ERP",
               "nativeQueryRef": "CRM Minus ERP",
               "displayName": "Diferença, CRM menos ERP"
             },
             {
-              "field": { "Measure": { "Expression": { "SourceRef": { "Entity": "Key Measures" } }, "Property": "Win Rate" } },
+              "field": {
+                "Measure": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "Key Measures"
+                    }
+                  },
+                  "Property": "Win Rate"
+                }
+              },
               "queryRef": "Key Measures.Win Rate",
               "nativeQueryRef": "Win Rate",
               "displayName": "Ganhos sobre negócios fechados"
@@ -39,50 +82,206 @@
     "objects": {
       "referenceLabel": [
         {
-          "properties": { "value": { "expr": { "Measure": { "Expression": { "SourceRef": { "Entity": "Key Measures" } }, "Property": "Explained Difference" } } } },
-          "selector": { "data": [{ "dataViewWildcard": { "matchingOption": 0 } }], "metadata": "Key Measures.CRM Minus ERP", "id": "field-explained", "order": 0 }
+          "properties": {
+            "value": {
+              "expr": {
+                "Measure": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "Key Measures"
+                    }
+                  },
+                  "Property": "Explained Difference"
+                }
+              }
+            }
+          },
+          "selector": {
+            "data": [
+              {
+                "dataViewWildcard": {
+                  "matchingOption": 0
+                }
+              }
+            ],
+            "metadata": "Key Measures.CRM Minus ERP",
+            "id": "field-explained",
+            "order": 0
+          }
         },
         {
-          "properties": { "value": { "expr": { "Measure": { "Expression": { "SourceRef": { "Entity": "Key Measures" } }, "Property": "Unexplained Difference" } } } },
-          "selector": { "data": [{ "dataViewWildcard": { "matchingOption": 0 } }], "metadata": "Key Measures.CRM Minus ERP", "id": "field-unexplained", "order": 1 }
+          "properties": {
+            "value": {
+              "expr": {
+                "Measure": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "Key Measures"
+                    }
+                  },
+                  "Property": "Unexplained Difference"
+                }
+              }
+            }
+          },
+          "selector": {
+            "data": [
+              {
+                "dataViewWildcard": {
+                  "matchingOption": 0
+                }
+              }
+            ],
+            "metadata": "Key Measures.CRM Minus ERP",
+            "id": "field-unexplained",
+            "order": 1
+          }
         },
         {
-          "properties": { "value": { "expr": { "Measure": { "Expression": { "SourceRef": { "Entity": "Key Measures" } }, "Property": "Deals Won" } } } },
-          "selector": { "data": [{ "dataViewWildcard": { "matchingOption": 0 } }], "metadata": "Key Measures.Win Rate", "id": "field-won", "order": 0 }
+          "properties": {
+            "value": {
+              "expr": {
+                "Measure": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "Key Measures"
+                    }
+                  },
+                  "Property": "Deals Won"
+                }
+              }
+            }
+          },
+          "selector": {
+            "data": [
+              {
+                "dataViewWildcard": {
+                  "matchingOption": 0
+                }
+              }
+            ],
+            "metadata": "Key Measures.Win Rate",
+            "id": "field-won",
+            "order": 0
+          }
         },
         {
-          "properties": { "value": { "expr": { "Measure": { "Expression": { "SourceRef": { "Entity": "Key Measures" } }, "Property": "Deals Closed" } } } },
-          "selector": { "data": [{ "dataViewWildcard": { "matchingOption": 0 } }], "metadata": "Key Measures.Win Rate", "id": "field-closed", "order": 1 }
+          "properties": {
+            "value": {
+              "expr": {
+                "Measure": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "Key Measures"
+                    }
+                  },
+                  "Property": "Deals Closed"
+                }
+              }
+            }
+          },
+          "selector": {
+            "data": [
+              {
+                "dataViewWildcard": {
+                  "matchingOption": 0
+                }
+              }
+            ],
+            "metadata": "Key Measures.Win Rate",
+            "id": "field-closed",
+            "order": 1
+          }
         }
       ],
       "referenceLabelTitle": [
         {
           "properties": {
-            "titleContentType": { "expr": { "Literal": { "Value": "'custom'" } } },
-            "titleText": { "expr": { "Literal": { "Value": "'Explicada'" } } }
+            "titleContentType": {
+              "expr": {
+                "Literal": {
+                  "Value": "'custom'"
+                }
+              }
+            },
+            "titleText": {
+              "expr": {
+                "Literal": {
+                  "Value": "'Explicada'"
+                }
+              }
+            }
           },
-          "selector": { "metadata": "Key Measures.CRM Minus ERP", "id": "field-explained" }
+          "selector": {
+            "metadata": "Key Measures.CRM Minus ERP",
+            "id": "field-explained"
+          }
         },
         {
           "properties": {
-            "titleContentType": { "expr": { "Literal": { "Value": "'custom'" } } },
-            "titleText": { "expr": { "Literal": { "Value": "'Sem explicação'" } } }
+            "titleContentType": {
+              "expr": {
+                "Literal": {
+                  "Value": "'custom'"
+                }
+              }
+            },
+            "titleText": {
+              "expr": {
+                "Literal": {
+                  "Value": "'Sem explicação'"
+                }
+              }
+            }
           },
-          "selector": { "metadata": "Key Measures.CRM Minus ERP", "id": "field-unexplained" }
+          "selector": {
+            "metadata": "Key Measures.CRM Minus ERP",
+            "id": "field-unexplained"
+          }
         },
         {
           "properties": {
-            "titleContentType": { "expr": { "Literal": { "Value": "'custom'" } } },
-            "titleText": { "expr": { "Literal": { "Value": "'Negócios ganhos'" } } }
+            "titleContentType": {
+              "expr": {
+                "Literal": {
+                  "Value": "'custom'"
+                }
+              }
+            },
+            "titleText": {
+              "expr": {
+                "Literal": {
+                  "Value": "'Negócios ganhos'"
+                }
+              }
+            }
           },
-          "selector": { "metadata": "Key Measures.Win Rate", "id": "field-won" }
+          "selector": {
+            "metadata": "Key Measures.Win Rate",
+            "id": "field-won"
+          }
         },
         {
           "properties": {
-            "titleContentType": { "expr": { "Literal": { "Value": "'custom'" } } },
-            "titleText": { "expr": { "Literal": { "Value": "'Negócios fechados'" } } }
+            "titleContentType": {
+              "expr": {
+                "Literal": {
+                  "Value": "'custom'"
+                }
+              }
+            },
+            "titleText": {
+              "expr": {
+                "Literal": {
+                  "Value": "'Negócios fechados'"
+                }
+              }
+            }
           },
-          "selector": { "metadata": "Key Measures.Win Rate", "id": "field-closed" }
+          "selector": {
+            "metadata": "Key Measures.Win Rate",
+            "id": "field-closed"
+          }
         }
       ]
     },
@@ -90,7 +289,13 @@
       "general": [
         {
           "properties": {
-            "altText": { "expr": { "Literal": { "Value": "'Quatro indicadores: ganho no CRM, faturado no ERP, a diferença com e sem explicação e a parte ganha dos negócios fechados'" } } }
+            "altText": {
+              "expr": {
+                "Literal": {
+                  "Value": "'Quatro indicadores: ganho no CRM, faturado no ERP, a diferença com e sem explicação e a parte ganha dos negócios fechados'"
+                }
+              }
+            }
           }
         }
       ]
