@@ -2,6 +2,7 @@ import pandas as pd
 import plotly.express as px
 import plotly.graph_objects as go
 
+from pipeline.labels import label
 from src.i18n import format_money, format_percent
 from src.kpi_calculator import summarize_by
 
@@ -198,6 +199,48 @@ def monthly_target_vs_revenue(df: pd.DataFrame, lang: str = "en") -> go.Figure:
         legend=dict(orientation="h", x=0, xanchor="left", y=-0.4, yanchor="top"),
     )
     _month_axis(fig, months)
+    return _finish(fig, lang)
+
+
+def net_sales_by_month(rows: list[tuple], lang: str = "en", *, with_target: bool = True) -> go.Figure:
+    """Net sales and target by month of the warehouse; ``rows`` are (month label, net sales, target)."""
+    months = [month for month, _, _ in rows]
+    series = [("net_sales", [net for _, net, _ in rows])]
+    if with_target:
+        series.append(("target", [target for _, _, target in rows]))
+
+    fig = go.Figure()
+    for code, values in series:
+        name = label("term", code, lang)
+        fig.add_bar(
+            x=months,
+            y=[None if value is None else float(value) for value in values],
+            name=name,
+            marker_color=COLORS[code],
+            customdata=["" if value is None else format_money(value, lang) for value in values],
+            hovertemplate=f"<b>%{{x}}</b><br>{name}: %{{customdata}}<extra></extra>",
+        )
+    for month, net, target in rows:
+        if net is None and target is None:
+            missing = "no_data"
+        elif with_target and target is None:
+            missing = "no_target"
+        else:
+            continue
+        fig.add_annotation(
+            x=month, y=max(float(net or 0), 0.0),
+            text=_lbl(lang, missing),
+            textangle=-90, yanchor="bottom", showarrow=False, font_size=10,
+        )
+    fig.update_layout(
+        barmode="group",
+        xaxis_title=_lbl(lang, "month"),
+        yaxis=dict(title=_lbl(lang, "amount_axis"), tickformat=",.0f"),
+        legend=dict(orientation="h", x=0, xanchor="left", y=1.02, yanchor="bottom"),
+    )
+    _month_axis(fig, months)
+    # Plotly picks the angle, so the 13 labels stay apart on a phone.
+    fig.update_xaxes(tickangle=None)
     return _finish(fig, lang)
 
 

@@ -104,6 +104,65 @@ _T: dict[str, dict[str, str]] = {
         "warn_date_range": "Start date must be before or equal to end date. Please adjust the date range.",
         "rows_shown": "{n} rows shown",
         "no_summary": "No data available for summary.",
+        # ── Sources ───────────────────────────────────────────────────────────
+        "source_warehouse": "Data warehouse",
+        "source_upload": "Excel upload",
+        "sample_only": (
+            "Showing the built-in **fictional sample dataset**.  \n"
+            "To analyse your own file, select **Excel upload** above."
+        ),
+        "kept_file": "Using your file: **{name}**",
+        "remove_file": "Remove file",
+        # ── Warehouse ─────────────────────────────────────────────────────────
+        "wh_no_database": (
+            "**The database does not answer**, so the Excel example is shown below. "
+            "Start it with `docker compose up -d`, then refresh the page."
+        ),
+        "wh_no_marts": (
+            "**The database has no published data yet** (no `marts`), so the Excel example is shown below. "
+            "Run `python -m simulator --faults all`, then `python -m simulator.crm_api --faults all` "
+            "(keep it running, in another terminal), then `python -m pipeline`: see docs/running-locally.md."
+        ),
+        "month": "Month",
+        "sales_rep": "Sales rep",
+        "wh_status": "**Months:** {months} · **Data as of** {as_of} · All data is fictitious.",
+        "wh_closed": "closed",
+        "wh_open": "open",
+        "wh_run_failed": "The last run failed on {failed_on}; these are the numbers of {as_of}.",
+        "wh_failed_checks": "Failed checks of the last run: {n} ({names}). Details at the end of the page.",
+        "wh_select_month": "No month is selected. Select at least one month in the sidebar.",
+        "wh_no_data": "no data",
+        "wh_not_apply": "does not apply",
+        "wh_not_with_product": "does not apply with a product selected",
+        "wh_not_with_product_line": "does not apply with a product line selected",
+        "wh_help_without_target": "Net sales with no target. Achievement leaves it out.",
+        "wh_help_time": "Up to the last selected month.",
+        "wh_by_month": "Net sales and target by month",
+        "wh_by_dimension": "Results by region, channel, product line and sales rep",
+        "wh_tab_line": "Line",
+        "wh_crm": "CRM against ERP",
+        "wh_by_reason": "Difference by reason",
+        "wh_rows": "Rows behind the difference",
+        "wh_reason": "Reason",
+        "wh_kind": "Kind",
+        "wh_explained": "Explained",
+        "wh_unexplained": "Unexplained",
+        "wh_amount": "Amount",
+        "wh_deal": "Deal",
+        "wh_invoice": "Invoice",
+        "wh_no_difference": "No difference in this selection.",
+        "wh_month_close": "Month close",
+        "wh_close_unfiltered": "The month close covers all sales: the filters other than month do not apply.",
+        "wh_net_sales_now": "Net sales now",
+        "wh_open_month": "open month, no value at close",
+        "wh_checks": "Checks of the last run",
+        "wh_no_checks": "no data: the last run wrote no checks.",
+        "wh_severity": "Severity",
+        "wh_check": "Check",
+        "wh_subject": "Subject",
+        "wh_expected": "Expected",
+        "wh_found": "Found",
+        "wh_check_status": "Status",
     },
 
     "pt": {
@@ -207,6 +266,66 @@ _T: dict[str, dict[str, str]] = {
         "warn_date_range": "A data inicial deve ser anterior ou igual à data final. Por favor, ajuste o período.",
         "rows_shown": "{n} linhas exibidas",
         "no_summary": "Nenhum dado disponível para o resumo.",
+        # ── Sources ───────────────────────────────────────────────────────────
+        "source_warehouse": "Data warehouse",
+        "source_upload": "Arquivo Excel",
+        "sample_only": (
+            "Mostrando o **conjunto de dados fictício** padrão.  \n"
+            "Para analisar seu próprio arquivo, selecione **Arquivo Excel** acima."
+        ),
+        "kept_file": "Usando seu arquivo: **{name}**",
+        "remove_file": "Remover arquivo",
+        # ── Warehouse ─────────────────────────────────────────────────────────
+        "wh_no_database": (
+            "**O banco de dados não responde**; por isso o exemplo em Excel aparece abaixo. "
+            "Inicie o banco com `docker compose up -d` e atualize a página."
+        ),
+        "wh_no_marts": (
+            "**O banco de dados ainda não tem dados publicados** (sem `marts`); por isso o exemplo em Excel "
+            "aparece abaixo. Execute `python -m simulator --faults all`, depois "
+            "`python -m simulator.crm_api --faults all` (deixe rodando, em outro terminal) e então "
+            "`python -m pipeline`: veja docs/running-locally.md."
+        ),
+        "month": "Mês",
+        "sales_rep": "Representante",
+        "wh_status": "**Meses:** {months} · **Dados de** {as_of} · Todos os dados são fictícios.",
+        "wh_closed": "fechado",
+        "wh_open": "aberto",
+        "wh_run_failed": "A última execução falhou em {failed_on}; estes são os números de {as_of}.",
+        "wh_failed_checks": "Verificações com falha na última execução: {n} ({names}). Detalhes no fim da página.",
+        "wh_select_month": "Nenhum mês selecionado. Selecione pelo menos um mês na barra lateral.",
+        "wh_no_data": "sem dados",
+        "wh_not_apply": "não se aplica",
+        "wh_not_with_product": "não se aplica com um produto selecionado",
+        "wh_not_with_product_line": "não se aplica com uma linha de produto selecionada",
+        "wh_help_without_target": "Venda líquida sem meta. O atingimento não a considera.",
+        "wh_help_time": "Até o último mês selecionado.",
+        "wh_by_month": "Venda líquida e meta por mês",
+        "wh_by_dimension": "Resultados por região, canal, linha de produto e representante",
+        "wh_tab_line": "Linha",
+        "wh_crm": "CRM contra ERP",
+        "wh_by_reason": "Diferença por motivo",
+        "wh_rows": "Linhas que formam a diferença",
+        "wh_reason": "Motivo",
+        "wh_kind": "Tipo",
+        "wh_explained": "Explicada",
+        "wh_unexplained": "Sem explicação",
+        "wh_amount": "Valor",
+        "wh_deal": "Negócio",
+        "wh_invoice": "Nota",
+        "wh_no_difference": "Sem diferença nesta seleção.",
+        "wh_month_close": "Fechamento do mês",
+        "wh_close_unfiltered": "O fechamento cobre todas as vendas: os filtros além do mês não se aplicam.",
+        "wh_net_sales_now": "Venda líquida hoje",
+        "wh_open_month": "mês aberto, sem valor no fechamento",
+        "wh_checks": "Verificações da última execução",
+        "wh_no_checks": "sem dados: a última execução não gravou verificações.",
+        "wh_severity": "Gravidade",
+        "wh_check": "Verificação",
+        "wh_subject": "Item",
+        "wh_expected": "Esperado",
+        "wh_found": "Encontrado",
+        "wh_check_status": "Situação",
     },
 }
 
