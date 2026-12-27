@@ -1,4 +1,6 @@
 """Baseline guard: the sample KPIs and the dashboard start-up must not drift."""
+import csv
+import io
 import json
 import warnings
 from pathlib import Path
@@ -155,6 +157,30 @@ def test_table_headers_are_translated_and_figures_stay_right_aligned(run_app, la
                 assert config[column]["alignment"] == "right", column
 
 
+def _sentences(app: AppTest) -> list[str]:
+    return [box.value for boxes in (app.success, app.info, app.warning, app.error) for box in boxes]
+
+
+@pytest.mark.parametrize("lang,mark_name,below", [
+    ("en", "house mark", "below the house mark of 40%"),
+    ("pt", "referência interna da casa", "abaixo da referência interna da casa de 40%"),
+])
+def test_app_house_mark_changes_the_sentences(run_app, lang: str, mark_name: str, below: str) -> None:
+    # 8 conversions in 25 opportunities: 32%, between the default mark and the new one.
+    app = run_app(_upload_frame(), lang)
+    before = [text for text in _sentences(app) if mark_name in text]
+
+    app.sidebar.number_input(key="house_mark").set_value(40).run()
+    after = [text for text in _sentences(app) if mark_name in text]
+
+    assert not app.exception
+    # One sentence in the executive summary and one in the insights.
+    assert len(before) == len(after) == 2
+    assert all("30%" in text and below not in text for text in before)
+    assert all(below in text and "30%" not in text for text in after)
+    assert t(lang, "not_in_file") in [caption.value for caption in app.caption]
+
+
 @pytest.mark.parametrize("lang", ["en", "pt"])
 def test_app_reports_unreadable_cells_and_dates(run_app, lang: str) -> None:
     frame = _upload_frame(
@@ -207,6 +233,8 @@ def test_csv_exports_name_the_missing_target(lang: str) -> None:
     summary = dashboard._kpi_summary_csv(compute_all(clean(_upload_frame(Target=[0, 0, 0]))), lang)
 
     assert f",{no_target},{no_target}," in filtered
+    rows = list(csv.DictReader(io.StringIO(filtered)))
+    assert [row["Target"] for row in rows] == ["1000", no_target, no_target]
     assert "Sales without Target" in diagnostics.splitlines()[0]
     assert f"Region,South,1200.0,{no_target},{no_target},{no_target},1200.0" in diagnostics
     text = summary.decode("utf-8-sig")

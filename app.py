@@ -486,7 +486,9 @@ def _csv_bytes(frame: pd.DataFrame) -> bytes:
 
 def _filtered_csv(df: pd.DataFrame, lang: str) -> bytes:
     copy = df.copy()
-    _fill_missing(copy, ["Target Achievement", "Gap to Target"], t(lang, "no_target"))
+    # As objects, the targets that stay keep their own number format.
+    copy["Target"] = copy["Target"].astype(object).where(copy["Target"] > 0)
+    _fill_missing(copy, _TARGET_COLS, t(lang, "no_target"))
     return _csv_bytes(copy)
 
 
