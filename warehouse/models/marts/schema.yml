@@ -438,6 +438,52 @@ models:
         data_type: numeric(14,2)
         data_tests: [not_null]
 
+  - name: fct_quality_check
+    description: One row per check finding of each run, with how the run ended; a view on what the runs wrote.
+    config: {contract: {enforced: true}}
+    data_tests:
+      - unique_combination: {arguments: {columns: [run_id, check_code, subject]}, config: {meta: {check_code: UNIQUE_KEY}}}
+    columns:
+      - name: run_id
+        description: Number of the run, growing.
+        data_type: bigint
+        data_tests: [not_null]
+      - name: check_code
+        description: Which check.
+        data_type: text
+        data_tests: [not_null]
+      - name: subject
+        description: Keys of the finding joined by a bar, or "all" for a check with nothing to report.
+        data_type: text
+        data_tests: [not_null]
+      - name: severity
+        description: Either block or warn.
+        data_type: text
+      - name: expected
+        description: Number of findings expected.
+        data_type: numeric
+      - name: found
+        description: Number found.
+        data_type: numeric
+      - name: status
+        description: Either pass or fail.
+        data_type: text
+      - name: detail
+        description: What dbt said about a failed test; empty otherwise.
+        data_type: text
+      - name: run_status
+        description: How the run ended, which is running, published or failed.
+        data_type: text
+      - name: as_of
+        description: Date of the run.
+        data_type: date
+      - name: started_at
+        description: When the run started.
+        data_type: timestamp with time zone
+      - name: is_latest_run
+        description: Whether the row belongs to the newest run.
+        data_type: boolean
+
   - name: fct_month_close
     description: One row per month, with net sales as they were at close and as they are now.
     config: {contract: {enforced: true}}

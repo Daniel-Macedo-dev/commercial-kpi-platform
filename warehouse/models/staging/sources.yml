@@ -17,3 +17,5 @@ sources:
     description: What each run did, see ddl/01_ops.sql.
     tables:
       - name: load_batch
+      - name: run
+      - name: quality_check

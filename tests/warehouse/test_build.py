@@ -1,6 +1,7 @@
 """``python -m pipeline.build``: dbt builds and tests the tables, and only a green build is published."""
 
 import os
+from datetime import date
 
 import pytest
 
@@ -12,9 +13,11 @@ from tests.warehouse.helpers import (
     build,
     copy_warehouse,
     dbt_test_statuses,
+    load_worked_example,
     read_target,
     status_of,
 )
+from tests.worked_example_files import write_landing
 
 pytestmark = pytest.mark.db
 
@@ -124,6 +127,7 @@ MART_KEYS = {
     "fct_month_close": ["month_start"],
     "fct_opportunity": ["opportunity_id"],
     "fct_crm_erp_match": ["match_key"],
+    "fct_quality_check": ["run_id", "check_code", "subject"],
 }
 MART_RELATIONSHIPS = {
     ("fct_opportunity", "customer_key"),
@@ -339,6 +343,51 @@ def test_a_shell_setting_cannot_weaken_the_build(warehouse_db, tmp_path, name, v
     assert result.returncode == 1, result.stdout + result.stderr
     assert dbt_test_statuses(project)[("unique", "dim_product", "product_code")] == "fail"
     assert warehouse_db.execute("select to_regclass('marts.dim_product')").fetchone()[0] is None
+
+
+def test_month_close_without_the_row_of_a_month_with_lines_fails(warehouse_db, tmp_path):
+    load_worked_example(warehouse_db, write_landing(tmp_path / "landing"), date(2026, 4, 27))
+    # A sale dated after the date of the run has a month that the table of months does not reach.
+    batch_id = warehouse_db.execute(
+        "insert into raw.erp_invoice_line (batch_id, source_row, received_on, file_week, file_version, "
+        "invoice_number, line_number, invoice_date, sales_rep_code, customer_tax_id, product_code, units, "
+        "unit_price, gross_amount, discount_amount, tax_amount) "
+        "select batch_id, 9999, received_on, file_week, file_version, '999999', 1, date '2026-06-15', "
+        "sales_rep_code, customer_tax_id, product_code, units, unit_price, gross_amount, discount_amount, tax_amount "
+        "from raw.erp_invoice_line where invoice_number = '001002' limit 1 returning batch_id"
+    ).fetchone()[0]
+    warehouse_db.execute(
+        "update ops.load_batch set rows_read = rows_read + 1, rows_loaded = rows_loaded + 1 where batch_id = %s",
+        [batch_id],
+    )
+    project = copy_warehouse(tmp_path)
+
+    result = build("--project-dir", str(project), "--as-of", "2026-04-27")
+
+    assert result.returncode == 1, result.stdout + result.stderr
+    assert status_of(project, "month_close_equals_facts") == "fail"
+
+
+@pytest.mark.parametrize(
+    "flags",
+    [
+        "{exclude: ['resource_type:test']}",
+        "{select: ['resource_type:model'], indirect_selection: empty}",
+    ],
+    ids=["exclude", "select"],
+)
+def test_a_dbt_result_missing_for_a_test_publishes_nothing(warehouse_db, tmp_path, flags):
+    assert build().returncode == 0
+    before = published(warehouse_db)
+    project = copy_warehouse(tmp_path)
+    repeat_a_product_code(project)
+
+    result = build("--project-dir", str(project), env=environment_with_user_settings(tmp_path / "home", flags))
+
+    assert result.returncode == 1, result.stdout + result.stderr
+    assert "unique_dim_product_product_code" in result.stderr
+    assert published(warehouse_db) == before
+    assert warehouse_db.execute("select to_regclass('marts_build.dim_product')").fetchone()[0] is None
 
 
 def environment_with_user_settings(home, flags):

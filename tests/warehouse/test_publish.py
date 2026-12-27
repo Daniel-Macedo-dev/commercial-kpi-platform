@@ -7,6 +7,9 @@ from pathlib import Path
 import psycopg
 import pytest
 
+from pipeline import publish as publish_module
+from pipeline.schema import apply_ddl
+
 pytestmark = pytest.mark.db
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -75,6 +78,22 @@ def test_publish_without_a_build_changes_nothing(clean):
     assert result.returncode == 1
     assert "marts_build" in result.stderr
     assert markers(clean) == {"marts": "published", "marts_old": "two builds ago", "marts_build": None}
+
+
+def test_a_run_that_cannot_be_marked_published_keeps_the_old_tables(clean):
+    make_schema(clean, "marts", "published")
+    make_schema(clean, "marts_build", "new build")
+    apply_ddl(clean)
+
+    # No such run: the swap and the status are one transaction, so both are undone.
+    try:
+        with pytest.raises(ValueError, match="is not running"):
+            publish_module.main(run_id=-1)
+    finally:
+        clean.execute("drop schema if exists raw cascade")
+        clean.execute("drop schema if exists ops cascade")
+
+    assert markers(clean) == {"marts": "published", "marts_old": None, "marts_build": "new build"}
 
 
 def test_publish_that_fails_half_way_changes_nothing(clean):

@@ -20,6 +20,8 @@ models:
       - unique_combination:
           arguments:
             columns: [invoice_number, line_number]
+          config: &key_conflict
+            meta: {check_code: KEY_CONFLICT}
     columns:
       - name: invoice_number
         data_tests: [not_null]
@@ -30,7 +32,9 @@ models:
     description: One row per cancelled invoice of the current files, without identical copies.
     columns:
       - name: invoice_number
-        data_tests: [unique, not_null]
+        data_tests:
+          - unique: {config: *key_conflict}
+          - not_null
 
   - name: int_return_line
     description: One row per returned line of the current files, without identical copies.
@@ -38,6 +42,7 @@ models:
       - unique_combination:
           arguments:
             columns: [return_number, line_number]
+          config: *key_conflict
     columns:
       - name: return_number
         data_tests: [not_null]
@@ -50,6 +55,7 @@ models:
       - unique_combination:
           arguments:
             columns: [sales_rep_code, product_line_code, month_start]
+          config: *key_conflict
     columns:
       - name: sales_rep_code
         data_tests: [not_null]
