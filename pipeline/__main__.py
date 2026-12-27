@@ -82,8 +82,13 @@ class Run:
         try:
             with crm_client(self.arguments.crm_url) as client:
                 load_crm(self.connection, client, self.run_id, self.as_of)
-        finally:
-            checks.after_load(self.connection, self.run_id, self.as_of, self.loaded)
+        except BaseException:
+            try:
+                checks.after_load(self.connection, self.run_id, self.as_of, self.loaded)
+            except Exception as error:  # The error of the load is the one to report.
+                logging.warning("The checks of the CRM load could not be written: %s", error)
+            raise
+        checks.after_load(self.connection, self.run_id, self.as_of, self.loaded)
 
     def build(self):
         # The unit tests are about the code, not about the data of this run.
