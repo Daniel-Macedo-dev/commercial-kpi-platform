@@ -17,7 +17,7 @@ pytestmark = pytest.mark.db
 ROOT = Path(__file__).resolve().parents[2]
 MARCH = datetime(2026, 3, 1)
 
-# The order of the table of SPEC section 3, then the two values of the close.
+# The order of the terms table in docs/definitions.md, then the two values of the close.
 SUMMARY = [
     "gross_sales",
     "discounts",
