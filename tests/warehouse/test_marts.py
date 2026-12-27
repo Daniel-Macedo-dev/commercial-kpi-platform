@@ -105,6 +105,25 @@ COLUMNS = {
         "net_sales_now": MONEY,
         "change_after_close": MONEY,
     },
+    "fct_opportunity": {
+        "opportunity_id": "text",
+        "customer_key": "text",
+        "sales_rep_code": "text",
+        "stage": "text",
+        "created_on": "date",
+        "closed_on": "date",
+        "amount": MONEY,
+    },
+    "fct_crm_erp_match": {
+        "match_key": "text",
+        "month_start": "date",
+        "opportunity_id": "text",
+        "invoice_number": "text",
+        "sales_rep_code": "text",
+        "reason_code": "text",
+        "difference_amount": MONEY,
+        "is_explained": "boolean",
+    },
 }
 
 
@@ -231,7 +250,11 @@ def test_a_late_cancellation_moves_only_the_month_of_its_invoice(history):
     assert months_after["2026-03"] == (True, Decimal("2673.20"), Decimal("2246.80"), Decimal("-426.40"))
     assert {**months_after, "2026-03": None} == {**months_before, "2026-03": None}
     changed = {table for table in before if before[table] != after[table]}
-    assert changed == {"fct_invoice_line", "fct_month_close"}
+    assert changed == {"fct_invoice_line", "fct_month_close", "fct_crm_erp_match"}
+    # The comparison only loses the NO_DEAL row of that invoice.
+    [removed] = [row for row in before["fct_crm_erp_match"] if row["invoice_number"] == "001002"]
+    assert (removed["reason_code"], removed["month_start"]) == ("NO_DEAL", "2026-03-01")
+    assert after["fct_crm_erp_match"] == [row for row in before["fct_crm_erp_match"] if row != removed]
     expected = [
         {**line, "status": "cancelled", "cancelled_on": "2026-04-22"} if line["invoice_number"] == "001002" else line
         for line in before["fct_invoice_line"]

@@ -84,7 +84,7 @@ def test_a_second_build_gives_the_same_rows_and_each_record_appears_once(loaded)
     build_as_of("2026-04-27")
 
     assert views(loaded) == first
-    assert len(first) == 23
+    assert len(first) == 29
     for name, columns, records in [
         ("int_crm_opportunity", ("opportunity_id",), "deals"),
         ("int_crm_account", ("account_id",), "accounts"),

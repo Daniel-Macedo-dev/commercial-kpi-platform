@@ -316,6 +316,99 @@ models:
         data_type: boolean
         data_tests: [not_null]
 
+  - name: fct_opportunity
+    description: One row per CRM deal, in its newest version, with dates in São Paulo time.
+    config: {contract: {enforced: true}}
+    columns:
+      - name: opportunity_id
+        description: Number of the deal.
+        data_type: text
+        data_tests: [unique, not_null]
+      - name: customer_key
+        description: Customer version valid on the closing date, or on the creation date while the deal is open.
+        data_type: text
+        data_tests:
+          - not_null
+          - relationships: {arguments: {to: ref('dim_customer'), field: customer_key}}
+      - name: sales_rep_code
+        description: Sales rep of the deal.
+        data_type: text
+        data_tests:
+          - not_null
+          - relationships: {arguments: {to: ref('dim_sales_rep'), field: sales_rep_code}}
+      - name: stage
+        description: Stage of the deal, which is open, won or lost.
+        data_type: text
+        data_tests:
+          - not_null
+          - accepted_values: {arguments: {values: [open, won, lost]}}
+      - name: created_on
+        description: Date when the deal was created.
+        data_type: date
+        data_tests: [not_null]
+      - name: closed_on
+        description: Date when the deal was closed, which decides its month; empty while it is open.
+        data_type: date
+        data_tests:
+          - not_null: {config: {where: "stage <> 'open'"}}
+          - relationships: {arguments: {to: ref('dim_date'), field: date_day}}
+      - name: amount
+        description: Sum of the item amounts of the deal in R$.
+        data_type: numeric(14,2)
+        data_tests: [not_null]
+
+  - name: fct_crm_erp_match
+    description: One row per difference between CRM and ERP with one reason, and one per won deal without a difference.
+    config: {contract: {enforced: true}}
+    columns:
+      - name: match_key
+        description: MD5 of deal, invoice, reason and month, the same after every rebuild.
+        data_type: text
+        data_tests: [unique, not_null]
+      - name: month_start
+        description: First day of the month to which the amount belongs.
+        data_type: date
+        data_tests:
+          - not_null
+          - relationships: {arguments: {to: ref('dim_date'), field: date_day}}
+      - name: opportunity_id
+        description: Deal of the row; empty for NO_DEAL.
+        data_type: text
+        data_tests:
+          - relationships: {arguments: {to: ref('fct_opportunity'), field: opportunity_id}}
+      - name: invoice_number
+        description: Invoice of a TIMING or NO_DEAL row, or the lowest one of a MATCHED deal; empty otherwise.
+        data_type: text
+      - name: sales_rep_code
+        description: Sales rep on the invoice for TIMING and NO_DEAL, and of the deal otherwise.
+        data_type: text
+        data_tests:
+          - not_null
+          - relationships: {arguments: {to: ref('dim_sales_rep'), field: sales_rep_code}}
+      - name: reason_code
+        description: Why CRM and ERP differ, or MATCHED when they do not.
+        data_type: text
+        data_tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values:
+                  - MATCHED
+                  - NOT_INVOICED
+                  - INVOICE_CANCELLED
+                  - TIMING
+                  - PARTIAL_INVOICE
+                  - AMOUNT_DIFFERS
+                  - NO_DEAL
+      - name: difference_amount
+        description: CRM won amount minus invoiced amount that this row accounts for, in R$.
+        data_type: numeric(14,2)
+        data_tests: [not_null]
+      - name: is_explained
+        description: False only for AMOUNT_DIFFERS.
+        data_type: boolean
+        data_tests: [not_null]
+
   - name: fct_target_month
     description: One row per month, sales rep and product line that has a target.
     config: {contract: {enforced: true}}

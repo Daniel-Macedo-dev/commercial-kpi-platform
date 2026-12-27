@@ -130,6 +130,78 @@ models:
       - name: customer_id
         data_tests: [unique, not_null]
 
+  - name: int_deal_item
+    description: One row per item of each deal.
+    data_tests:
+      - unique_combination:
+          arguments:
+            columns: [opportunity_id, product_code]
+    columns:
+      - name: opportunity_id
+        data_tests: [not_null]
+      - name: product_code
+        data_tests: [not_null]
+
+  - name: int_deal_invoice
+    description: Valid and cancelled invoiced amount and units, by the deal named on the lines, invoice, month and product.
+    data_tests:
+      - unique_combination:
+          arguments:
+            columns: [deal_ref, invoice_number, month_start, product_code]
+    columns:
+      - name: deal_ref
+        data_tests: [not_null]
+      - name: invoice_number
+        data_tests: [not_null]
+      - name: month_start
+        data_tests: [not_null]
+      - name: product_code
+        data_tests: [not_null]
+
+  - name: int_match_uninvoiced
+    description: One row per won deal without a valid invoice.
+    columns:
+      - name: opportunity_id
+        data_tests: [unique, not_null]
+
+  - name: int_match_timing
+    description: Two rows per invoice of a won deal in another month than the closing.
+    data_tests:
+      - unique_combination:
+          arguments:
+            columns: [opportunity_id, invoice_number, month_start]
+    columns:
+      - name: opportunity_id
+        data_tests: [not_null]
+      - name: invoice_number
+        data_tests: [not_null]
+      - name: month_start
+        data_tests: [not_null]
+
+  - name: int_match_difference
+    description: The parts of the difference between a won deal and its valid invoices.
+    data_tests:
+      - unique_combination:
+          arguments:
+            columns: [opportunity_id, reason_code]
+    columns:
+      - name: opportunity_id
+        data_tests: [not_null]
+      - name: reason_code
+        data_tests: [not_null]
+
+  - name: int_match_no_deal
+    description: One row per valid invoice with an amount that no won deal stands behind.
+    data_tests:
+      - unique_combination:
+          arguments:
+            columns: [invoice_number, month_start]
+    columns:
+      - name: invoice_number
+        data_tests: [not_null]
+      - name: month_start
+        data_tests: [not_null]
+
   - name: int_customer_review
     description: Tax IDs that several accounts share, and accounts without a tax ID.
     data_tests:
