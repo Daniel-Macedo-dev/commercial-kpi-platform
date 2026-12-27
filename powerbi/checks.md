@@ -4,6 +4,193 @@ Run `powerbi/checks.dax` in Power BI Desktop, save the result as CSV and run
 `python -m tests.powerbi.sql_checks report --dax <csv> --dataset <worked_example or simulated>`.
 See [docs/power-bi.md](../docs/power-bi.md).
 
+## Dataset `worked_example`: 0 difference(s) (no what-if workbook)
+
+| case | term | DAX | SQL | expected | ok |
+|---|---|---|---|---|---|
+| probe_target_rule | target | 2100.00 | 2100.00 |  | yes |
+| probe_target_rule | net_sales_with_target | 1918.80 | 1918.80 |  | yes |
+| probe_target_rule | net_sales_without_target | 1152.10 | 1152.10 |  | yes |
+| probe_target_rule | achievement | 0.9137 | 0.9137 |  | yes |
+| probe_target_rule | gap_to_target | -181.20 | -181.20 |  | yes |
+| probe_month_label | selected_month | 2026-03-01 | 2026-03-01 |  | yes |
+| probe_month_label | year_to_date | 2656.80 | 2656.80 |  | yes |
+| probe_month_label | same_month_last_year |  |  |  | yes |
+| probe_month_label | growth |  |  |  | yes |
+| probe_month_label | net_sales | 2656.80 | 2656.80 |  | yes |
+| probe_chart | chart_net_sales_with_target 2025-04 |  |  |  | yes |
+| probe_chart | chart_net_sales_with_target 2025-05 |  |  |  | yes |
+| probe_chart | chart_net_sales_with_target 2025-06 |  |  |  | yes |
+| probe_chart | chart_net_sales_with_target 2025-07 |  |  |  | yes |
+| probe_chart | chart_net_sales_with_target 2025-08 |  |  |  | yes |
+| probe_chart | chart_net_sales_with_target 2025-09 |  |  |  | yes |
+| probe_chart | chart_net_sales_with_target 2025-10 |  |  |  | yes |
+| probe_chart | chart_net_sales_with_target 2025-11 |  |  |  | yes |
+| probe_chart | chart_net_sales_with_target 2025-12 |  |  |  | yes |
+| probe_chart | chart_net_sales_with_target 2026-01 |  |  |  | yes |
+| probe_chart | chart_net_sales_with_target 2026-02 |  |  |  | yes |
+| probe_chart | chart_net_sales_with_target 2026-03 | 1918.80 | 1918.80 |  | yes |
+| probe_chart | chart_net_sales_without_target 2025-04 |  |  |  | yes |
+| probe_chart | chart_net_sales_without_target 2025-05 |  |  |  | yes |
+| probe_chart | chart_net_sales_without_target 2025-06 |  |  |  | yes |
+| probe_chart | chart_net_sales_without_target 2025-07 |  |  |  | yes |
+| probe_chart | chart_net_sales_without_target 2025-08 |  |  |  | yes |
+| probe_chart | chart_net_sales_without_target 2025-09 |  |  |  | yes |
+| probe_chart | chart_net_sales_without_target 2025-10 |  |  |  | yes |
+| probe_chart | chart_net_sales_without_target 2025-11 |  |  |  | yes |
+| probe_chart | chart_net_sales_without_target 2025-12 |  |  |  | yes |
+| probe_chart | chart_net_sales_without_target 2026-01 |  |  |  | yes |
+| probe_chart | chart_net_sales_without_target 2026-02 |  |  |  | yes |
+| probe_chart | chart_net_sales_without_target 2026-03 | 738.00 | 738.00 |  | yes |
+| probe_chart | chart_target 2025-04 |  |  |  | yes |
+| probe_chart | chart_target 2025-05 |  |  |  | yes |
+| probe_chart | chart_target 2025-06 |  |  |  | yes |
+| probe_chart | chart_target 2025-07 |  |  |  | yes |
+| probe_chart | chart_target 2025-08 |  |  |  | yes |
+| probe_chart | chart_target 2025-09 |  |  |  | yes |
+| probe_chart | chart_target 2025-10 |  |  |  | yes |
+| probe_chart | chart_target 2025-11 |  |  |  | yes |
+| probe_chart | chart_target 2025-12 |  |  |  | yes |
+| probe_chart | chart_target 2026-01 |  |  |  | yes |
+| probe_chart | chart_target 2026-02 |  |  |  | yes |
+| probe_chart | chart_target 2026-03 | 2100.00 | 2100.00 |  | yes |
+| probe_chart | chart_months_outside_window | 0.00 | 0.00 |  | yes |
+| probe_blank_months | blank_crm_months | 0.00 | 0.00 |  | yes |
+| probe_blank_months | blank_month_labels | 0.00 | 0.00 |  | yes |
+| probe_close | net_sales_at_close_rep_filter |  |  |  | yes |
+| probe_close | net_sales_at_close | 2673.20 | 2673.20 |  | yes |
+| probe_close | net_sales_at_close_two_months |  |  |  | yes |
+| march_total | gross_sales | 3700.00 | 3700.00 | 3700.00 | yes |
+| march_total | discounts | 170.00 | 170.00 | 170.00 | yes |
+| march_total | taxes | 635.40 | 635.40 | 635.40 | yes |
+| march_total | returns | 237.80 | 237.80 | 237.80 | yes |
+| march_total | net_sales | 2656.80 | 2656.80 | 2656.80 | yes |
+| march_total | invoiced_amount | 3530.00 | 3530.00 | 3530.00 | yes |
+| march_total | valid_invoices | 4.00 | 4.00 | 4.00 | yes |
+| march_total | units | 22.00 | 22.00 | 22.00 | yes |
+| march_total | average_order_value | 882.50 | 882.50 | 882.50 | yes |
+| march_total | average_price_per_unit | 160.45 | 160.45 | 160.45 | yes |
+| march_total | discount_rate | 0.0459 | 0.0459 | 0.0459 | yes |
+| march_total | target | 2100.00 | 2100.00 | 2100.00 | yes |
+| march_total | net_sales_with_target | 1918.80 | 1918.80 | 1918.80 | yes |
+| march_total | net_sales_without_target | 738.00 | 738.00 | 738.00 | yes |
+| march_total | achievement | 0.9137 | 0.9137 | 0.9137 | yes |
+| march_total | gap_to_target | -181.20 | -181.20 | -181.20 | yes |
+| march_total | net_sales_at_close | 2673.20 | 2673.20 | 2673.20 | yes |
+| march_total | change_after_close | -16.40 | -16.40 | -16.40 | yes |
+| march_total | deals_won | 6.00 | 6.00 | 6.00 | yes |
+| march_total | deals_lost | 2.00 | 2.00 | 2.00 | yes |
+| march_total | win_rate | 0.7500 | 0.7500 | 0.7500 | yes |
+| march_total | crm_won_amount | 4575.00 | 4575.00 | 4575.00 | yes |
+| march_total | crm_minus_erp | 1045.00 | 1045.00 | 1045.00 | yes |
+| march_total | explained_difference | 1025.00 | 1025.00 | 1025.00 | yes |
+| march_total | unexplained_difference | 20.00 | 20.00 | 20.00 | yes |
+| march_total | closes_on | 2026-04-10 | 2026-04-10 | 2026-04-10 | yes |
+| march_southeast | net_sales | 1918.80 | 1918.80 | 1918.80 | yes |
+| march_southeast | target | 2100.00 | 2100.00 | 2100.00 | yes |
+| march_southeast | achievement | 0.9137 | 0.9137 | 0.9137 | yes |
+| march_southeast | crm_won_amount | 3450.00 | 3450.00 | 3450.00 | yes |
+| march_southeast | invoiced_amount | 2630.00 | 2630.00 | 2630.00 | yes |
+| march_southeast | crm_minus_erp | 820.00 | 820.00 | 820.00 | yes |
+| march_medical_devices | net_sales | 951.20 | 951.20 | 951.20 | yes |
+| march_medical_devices | target | 1500.00 | 1500.00 | 1500.00 | yes |
+| march_medical_devices | achievement | 0.6341 | 0.6341 | 0.6341 | yes |
+| march_rep_without_target | sales_rep_code | R23 | R23 | R23 | yes |
+| march_rep_without_target | net_sales | 738.00 | 738.00 | 738.00 | yes |
+| march_rep_without_target | target |  |  |  | yes |
+| march_rep_without_target | achievement |  |  |  | yes |
+| april_total | gross_sales | 600.00 | 600.00 | 600.00 | yes |
+| april_total | discounts | 0.00 | 0.00 | 0.00 | yes |
+| april_total | taxes | 108.00 | 108.00 | 108.00 | yes |
+| april_total | returns | 77.90 | 77.90 | 77.90 | yes |
+| april_total | net_sales | 414.10 | 414.10 | 414.10 | yes |
+| april_total | invoiced_amount | 600.00 | 600.00 | 600.00 | yes |
+| april_total | crm_won_amount | 0.00 | 0.00 | 0.00 | yes |
+| april_total | crm_minus_erp | -600.00 | -600.00 | -600.00 | yes |
+| april_total | win_rate |  |  |  | yes |
+| time_2026_04 | year_to_date | 3070.90 | 3070.90 | 3070.90 | yes |
+| time_2026_04 | same_month_last_year |  |  |  | yes |
+| time_2026_04 | growth |  |  |  | yes |
+| time_2026_04 | net_sales | 414.10 | 414.10 |  | yes |
+| time_2026_09 | year_to_date |  |  |  | yes |
+| time_2026_09 | same_month_last_year |  |  |  | yes |
+| time_2026_09 | growth |  |  |  | yes |
+| time_2026_09 | net_sales |  |  |  | yes |
+| product_filter | target |  |  |  | yes |
+| product_filter | net_sales_with_target |  |  |  | yes |
+| product_filter | net_sales_without_target |  |  |  | yes |
+| product_filter | achievement |  |  |  | yes |
+| product_filter | gap_to_target |  |  |  | yes |
+| product_filter | what_if_target |  |  |  | yes |
+| product_filter | what_if_achievement |  |  |  | yes |
+| product_filter | deals_won |  |  |  | yes |
+| product_filter | deals_lost |  |  |  | yes |
+| product_filter | win_rate |  |  |  | yes |
+| product_filter | crm_won_amount |  |  |  | yes |
+| product_filter | crm_minus_erp |  |  |  | yes |
+| product_filter | explained_difference |  |  |  | yes |
+| product_filter | unexplained_difference |  |  |  | yes |
+| what_if | what_if_target 2026-01 |  |  |  | yes |
+| what_if | what_if_target 2026-02 |  |  |  | yes |
+| what_if | what_if_target 2026-03 |  |  |  | yes |
+| what_if | what_if_target 2026-04 |  |  |  | yes |
+| what_if | what_if_target 2026-05 |  |  |  | yes |
+| what_if | what_if_target 2026-06 |  |  |  | yes |
+| what_if | what_if_target 2026-07 |  |  |  | yes |
+| what_if | what_if_target 2026-08 |  |  |  | yes |
+| what_if | what_if_target 2026-09 |  |  |  | yes |
+| what_if | what_if_target 2026-10 |  |  |  | yes |
+| what_if | what_if_target 2026-11 |  |  |  | yes |
+| what_if | what_if_target 2026-12 |  |  |  | yes |
+| what_if | target 2026-01 |  |  |  | yes |
+| what_if | target 2026-02 |  |  |  | yes |
+| what_if | target 2026-03 | 2100.00 | 2100.00 |  | yes |
+| what_if | target 2026-04 |  |  |  | yes |
+| what_if | target 2026-05 |  |  |  | yes |
+| what_if | target 2026-06 |  |  |  | yes |
+| what_if | target 2026-07 |  |  |  | yes |
+| what_if | target 2026-08 |  |  |  | yes |
+| what_if | target 2026-09 |  |  |  | yes |
+| what_if | target 2026-10 |  |  |  | yes |
+| what_if | target 2026-11 |  |  |  | yes |
+| what_if | target 2026-12 |  |  |  | yes |
+| what_if | what_if_achievement 2026-01 |  |  |  | yes |
+| what_if | what_if_achievement 2026-02 |  |  |  | yes |
+| what_if | what_if_achievement 2026-03 |  |  |  | yes |
+| what_if | what_if_achievement 2026-04 |  |  |  | yes |
+| what_if | what_if_achievement 2026-05 |  |  |  | yes |
+| what_if | what_if_achievement 2026-06 |  |  |  | yes |
+| what_if | what_if_achievement 2026-07 |  |  |  | yes |
+| what_if | what_if_achievement 2026-08 |  |  |  | yes |
+| what_if | what_if_achievement 2026-09 |  |  |  | yes |
+| what_if | what_if_achievement 2026-10 |  |  |  | yes |
+| what_if | what_if_achievement 2026-11 |  |  |  | yes |
+| what_if | what_if_achievement 2026-12 |  |  |  | yes |
+| pages | selected_month 2026-03 | 2026-03-01 |  |  |  |
+| pages | month_state 2026-03 | fechado |  |  |  |
+| pages | rep_status 2026-03 | abaixo |  |  |  |
+| pages | closing_text 2026-03 | R$ 2.673,20 |  |  |  |
+| pages | result_message 2026-03 | Março ficou em 91,4% da meta: faltaram R$ 181,20. |  |  |  |
+| pages | crm_message 2026-03 | O CRM mostra R$ 1.045,00 a mais; R$ 20,00 seguem sem explicação. |  |  |  |
+| pages | trust_message 2026-03 | Mês fechado; mudou −R$ 16,40 depois do fechamento. 4 avisos abaixo. |  |  |  |
+| pages | all_checks 2026-03 | 8.00 | 8.00 |  | yes |
+| pages | failed_checks 2026-03 | 4.00 | 4.00 |  | yes |
+| pages | quarantined_rows 2026-03 | 0.00 | 0.00 |  | yes |
+| pages | missing_files 2026-03 | 0.00 | 0.00 |  | yes |
+| pages | replaced_files 2026-03 | 0.00 | 0.00 |  | yes |
+| pages | selected_month 2026-04 | 2026-04-01 |  |  |  |
+| pages | month_state 2026-04 | aberto |  |  |  |
+| pages | rep_status 2026-04 | sem meta |  |  |  |
+| pages | closing_text 2026-04 | mês aberto |  |  |  |
+| pages | result_message 2026-04 | Abril: não há meta. |  |  |  |
+| pages | crm_message 2026-04 | O CRM mostra R$ 600,00 a menos; R$ 0,00 seguem sem explicação. |  |  |  |
+| pages | trust_message 2026-04 | Mês aberto: os números ainda podem mudar. 4 avisos abaixo. |  |  |  |
+| pages | all_checks 2026-04 | 8.00 | 8.00 |  | yes |
+| pages | failed_checks 2026-04 | 4.00 | 4.00 |  | yes |
+| pages | quarantined_rows 2026-04 | 0.00 | 0.00 |  | yes |
+| pages | missing_files 2026-04 | 0.00 | 0.00 |  | yes |
+| pages | replaced_files 2026-04 | 0.00 | 0.00 |  | yes |
+
 ## Dataset `simulated`: 0 difference(s)
 
 | case | term | DAX | SQL | expected | ok |
