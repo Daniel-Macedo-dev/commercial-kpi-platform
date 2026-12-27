@@ -6,6 +6,7 @@ import pandas as pd
 import pytest
 
 from src.data_cleaning import clean
+from src.data_loader import load_default
 from src.kpi_calculator import (
     average_price_per_unit,
     best_channel,
@@ -116,6 +117,34 @@ def test_group_without_target_has_no_achievement() -> None:
     assert grouped.loc["Ana", "Achievement %"] == pytest.approx(0.8)
     assert pd.isna(grouped.loc["Bruno", ["Target", "Achievement %", "Gap to Target"]]).all()
     assert grouped.loc["Bruno", "Sales without Target"] == 50.0
+
+
+@pytest.mark.parametrize("column", ["Region", "Channel", "Product Line", "Sales Representative", "Month"])
+def test_grouped_row_matches_the_headline_figures_of_that_value(column: str) -> None:
+    raw = load_default()
+    # Every sample row has a target, so only the edit below takes targets away.
+    assert (raw["Target"] > 0).all()
+    raw.loc[raw["Region"] == "North", "Target"] = 0
+    frame = clean(raw)
+    headline = {
+        "Revenue": total_revenue,
+        "Target": total_target,
+        "Achievement %": target_achievement,
+        "Gap to Target": gap_to_target,
+        "Sales without Target": sales_without_target,
+    }
+
+    grouped = summarize_by(frame, column).set_index(column)
+
+    assert set(grouped.index) == set(frame[column])
+    for value, row in grouped.iterrows():
+        selection = frame[frame[column] == value]
+        for name, measure in headline.items():
+            expected = measure(selection)
+            if expected is None:
+                assert pd.isna(row[name]), (value, name)
+            else:
+                assert row[name] == pytest.approx(expected), (value, name)
 
 
 def test_conversion_rate_zero_opportunities() -> None:
@@ -262,12 +291,8 @@ def _example_frame() -> pd.DataFrame:
     """The worked example as the 12 columns of the dashboard."""
     data = json.loads((EXAMPLE_DIR / "inputs.json").read_text(encoding="utf-8"))
     reps = {rep["sales_rep_code"]: rep for rep in data["sales_reps"]}
-    tax_ids = {account["account_id"]: account["tax_id"] for account in data["accounts"]}
-    territory = {item["account_id"]: item["region_code"] for item in data["territory_assignments"]}
-    region_by_tax_id = {tax_ids[account]: region for account, region in territory.items()}
     cancelled = {item["invoice_number"] for item in _current(data["cancellations"])}
     lines = _current(data["invoice_lines"])
-    region_by_invoice = {line["invoice_number"]: region_by_tax_id[line["customer_tax_id"]] for line in lines}
 
     def row(date: str, rep: str, region: str, line: str, product: str, **values: float) -> dict:
         return {
@@ -284,9 +309,10 @@ def _example_frame() -> pd.DataFrame:
     for record in lines:
         if record["invoice_number"] in cancelled:
             continue
+        rep = record["sales_rep_code"]
         revenue, discount = amounts(record)
         rows.append(row(
-            record["invoice_date"], record["sales_rep_code"], region_by_invoice[record["invoice_number"]],
+            record["invoice_date"], rep, reps[rep]["region_code"],
             data["product_lines"][record["product_code"]], record["product_code"],
             **{"Revenue": float(revenue), "Discount": float(discount), "Units Sold": record["units"]},
         ))
@@ -295,8 +321,7 @@ def _example_frame() -> pd.DataFrame:
         rep = record["sales_rep_code"]
         revenue, discount = amounts(record)
         rows.append(row(
-            record["posted_on"], rep,
-            region_by_invoice.get(record["invoice_number"], reps[rep]["region_code"]),
+            record["posted_on"], rep, reps[rep]["region_code"],
             data["product_lines"][record["product_code"]], record["product_code"],
             Revenue=-float(revenue), Discount=float(discount),
         ))
@@ -313,8 +338,9 @@ def _example_frame() -> pd.DataFrame:
             continue
         closed = pd.Timestamp(deal["closed_at"]).tz_convert("America/Sao_Paulo")
         product = deal["items"][0]["product_code"]
+        rep = deal["sales_rep_code"]
         rows.append(row(
-            closed.strftime("%Y-%m-%d"), deal["sales_rep_code"], territory[deal["account_id"]],
+            closed.strftime("%Y-%m-%d"), rep, reps[rep]["region_code"],
             data["product_lines"][product], product,
             Opportunities=1, Conversions=int(deal["stage"] == "won"),
         ))

@@ -4,6 +4,8 @@ The target rule lives here and only here. A combination is (month, sales represe
 product line) within the current selection, and it has a target when its summed target is
 above zero. Achievement and gap compare the revenue of the combinations that have a target
 with the targets of those combinations. The other revenue is "sales without target".
+In a grouped table or chart the grouping column joins the combination, so that a row shows the
+same figures as a selection filtered to its value.
 
 A measure that cannot be computed is ``None``, never zero.
 """
@@ -22,7 +24,8 @@ def summarize_by(df: pd.DataFrame, column: str) -> pd.DataFrame:
 
     Target, Achievement % (a ratio) and Gap to Target are NaN for a group without a target.
     """
-    flag = has_target(df)
+    keys = TARGET_COMBINATION if column in TARGET_COMBINATION else [*TARGET_COMBINATION, column]
+    flag = df.groupby(keys, dropna=False)["Target"].transform("sum") > 0
     parts = df.assign(**{
         "Revenue with Target": df["Revenue"].where(flag, 0.0),
         "Sales without Target": df["Revenue"].where(~flag, 0.0),
