@@ -1,7 +1,7 @@
 # Warehouse
 
-The warehouse is a PostgreSQL database modelled with dbt. These documents define how the platform must behave; much
-of it is not built yet. All data is fictitious.
+The warehouse is a PostgreSQL database modelled with dbt. These documents define how the platform must behave; the
+`fct_quality_check` view is not built yet. All data is fictitious.
 
 This page describes these groups of tables: `raw` (what arrived), `ops` (what the runs did) and `marts` (what
 readers use), with the model layers between `raw` and `marts`.
