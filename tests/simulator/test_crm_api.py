@@ -173,6 +173,12 @@ def world_records(world, name):
     ]
 
 
+def assert_contract(name, row):
+    assert_record(CONTRACTS[name]["columns"], row)
+    for rule in CONTRACTS[name]["row_rules"]:
+        assert ROW_RULES[rule](row), f"{rule} fails for {row}"
+
+
 def assert_record(columns, record):
     assert list(record) == [column["name"] for column in columns]
     for column in columns:
@@ -255,9 +261,24 @@ def test_all_pages_give_every_record_once(world, plain, name):
 @every_endpoint
 def test_records_obey_their_contract(plain, faulty, name):
     for row in rows_of(plain[name]) + rows_of(faulty[name]):
-        assert_record(CONTRACTS[name]["columns"], row)
-        for rule in CONTRACTS[name]["row_rules"]:
-            assert ROW_RULES[rule](row), f"{rule} fails for {row}"
+        assert_contract(name, row)
+
+
+def test_records_with_f9_follow_the_contract():
+    day = date(2025, 2, 28)
+    client = client_for(build_world(42, day, ("F9",)), day, ("F9",))
+    records = {name: rows_of(read_pages(client, name)) for name in CONTRACTS}
+    tax_ids = {row["account_id"]: row["tax_id"] for row in records["accounts"]}
+    five = tax_ids["A005"]
+
+    assert tax_ids["A081"] == f"{five[:2]}.{five[2:5]}.{five[5:8]}/{five[8:12]}-{five[12:]}"
+    assert tax_ids["A012"] is None
+    for name, rows in records.items():
+        for row in rows:
+            if name == "accounts" and row["account_id"] == "A081":
+                # The contract is about the tax ID after cleaning, without its punctuation.
+                row = row | {"tax_id": re.sub(r"[./ -]", "", row["tax_id"])}
+            assert_contract(name, row)
 
 
 @every_endpoint
