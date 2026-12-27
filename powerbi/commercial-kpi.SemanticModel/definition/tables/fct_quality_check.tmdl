@@ -85,6 +85,38 @@ table fct_quality_check
 		summarizeBy: none
 		sourceColumn: is_latest_run
 
+	/// The result of a finding, as an icon and a word
+	column result_pt
+		dataType: string
+		lineageTag: a8c3f1d6-5e29-4b70-8d94-2f6a0c7e1b53
+		summarizeBy: none
+		sourceColumn: result_pt
+		sortByColumn: result_order
+
+	column result_order
+		dataType: int64
+		isHidden
+		formatString: 0
+		lineageTag: 41d9b7e0-c8a2-4f35-a617-9e0d3b5c8f72
+		summarizeBy: none
+		sourceColumn: result_order
+
+	/// The severity of the check, in Portuguese
+	column severity_pt
+		dataType: string
+		lineageTag: f62a0e94-7b1c-4d83-9f50-c4e8a2d613b9
+		summarizeBy: none
+		sourceColumn: severity_pt
+		sortByColumn: severity_order
+
+	column severity_order
+		dataType: int64
+		isHidden
+		formatString: 0
+		lineageTag: 9c07e5a3-1d6b-48f2-b4a9-7f2c8e0b5d41
+		summarizeBy: none
+		sourceColumn: severity_order
+
 	partition fct_quality_check = m
 		mode: import
 		source =
@@ -93,8 +125,14 @@ table fct_quality_check
 					Checks = Source{[Schema = "marts", Item = "fct_quality_check"]}[Data],
 					LastPublished = List.Max(Table.SelectRows(Checks, each [run_status] = "published")[run_id]),
 					Kept = Table.SelectRows(Checks, each [is_latest_run] = true or [run_id] = LastPublished),
-					Typed = Table.TransformColumnTypes(Kept, {{"expected", Currency.Type}, {"found", Currency.Type}})
+					Typed = Table.TransformColumnTypes(Kept, {{"expected", Currency.Type}, {"found", Currency.Type}}),
+					// "all" is the subject of a check with nothing to report.
+					Subjects = Table.ReplaceValue(Typed, "all", "—", Replacer.ReplaceValue, {"subject"}),
+					Result = Table.AddColumn(Subjects, "result_pt", each if [status] = "fail" then "✖ Falhou" else "✔ Passou", type text),
+					ResultOrder = Table.AddColumn(Result, "result_order", each if [status] = "fail" then 1 else 2, Int64.Type),
+					Severity = Table.AddColumn(ResultOrder, "severity_pt", each if [severity] = "block" then "Bloqueante" else "Aviso", type text),
+					SeverityOrder = Table.AddColumn(Severity, "severity_order", each if [severity] = "block" then 1 else 2, Int64.Type)
 				in
-					Typed
+					SeverityOrder
 
 	annotation PBI_ResultType = Table

@@ -61,6 +61,7 @@
         }
       ]
     },
+    "syncGroup": { "groupName": "month_label", "fieldChanges": true, "filterChanges": true },
     "visualContainerObjects": {
       "general": [
         { "properties": { "altText": { "expr": { "Literal": { "Value": "'Filtro de mês, um por vez'" } } } } }

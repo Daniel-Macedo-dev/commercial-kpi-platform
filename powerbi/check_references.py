@@ -17,7 +17,9 @@ from pathlib import Path
 from urllib.parse import urlsplit
 
 REPOSITORY = Path(__file__).resolve().parents[1]
-EXPECTED_PAGES = ["Resultado contra a meta"]
+EXPECTED_PAGES = ["Resultado contra a meta", "CRM contra ERP", "Posso confiar neste mês?"]  # in the report's order
+# The one .pbix that may be in Git: the report with its data, saved by hand in Power BI Desktop.
+DOWNLOAD = "powerbi/download/commercial-kpi.pbix"
 ALLOWED_SERVER = "127.0.0.1"
 # The files of the project that Power BI Desktop does not write.
 OWN_FILES = {"powerbi/check.py", "powerbi/check_references.py", "powerbi/model_rules.json"}
@@ -456,20 +458,43 @@ def check_report_json(data, tables, report):
 
 def check_pages(root, problems):
     missing = list(EXPECTED_PAGES)
+    titles, wrong = {}, False
     for folder in sorted(root.glob("powerbi/*.Report/definition/pages/*")):
         if not folder.is_dir():
             continue
         name = folder.relative_to(root).as_posix()
         try:
-            title = json.loads((folder / "page.json").read_text(encoding="utf-8-sig"))["displayName"]
+            page = json.loads((folder / "page.json").read_text(encoding="utf-8-sig"))
+            title = page["displayName"]
+            titles[page["name"]] = title
         except (OSError, ValueError, KeyError, TypeError):
             problems.append(f"{name}: unexpected page folder '{folder.name}' with no readable page.json")
+            wrong = True
             continue
         if title in missing:
             missing.remove(title)
         else:
             problems.append(f"{name}: unexpected page '{title}'")
+            wrong = True
     problems += [f"powerbi: missing page '{title}'" for title in missing]
+    # With the right pages there, their order and the page the report opens on.
+    if not (wrong or missing):
+        for path in sorted(root.glob("powerbi/*.Report/definition/pages")):
+            check_page_order(path / "pages.json", path.relative_to(root).as_posix(), titles, problems)
+
+
+def check_page_order(path, folder, titles, problems):
+    try:
+        data = json.loads(path.read_text(encoding="utf-8-sig"))
+        order = [titles[page] for page in data["pageOrder"]]
+        first, opening = data["pageOrder"][0], data["activePageName"]
+    except (OSError, ValueError, KeyError, TypeError, IndexError):
+        problems.append(f"{folder}/pages.json: the order of the pages cannot be read")
+        return
+    if order != EXPECTED_PAGES:
+        problems.append(f"{folder}/pages.json: the pages are not in the expected order: {', '.join(order)}")
+    elif opening != first:
+        problems.append(f"{folder}/pages.json: the report does not open on page 1")
 
 
 def listed_files(root):
@@ -749,6 +774,8 @@ def find_problems(root):
     check_pages(root, problems)
     for name in listed_files(root):
         path = root / name
+        if name == DOWNLOAD:  # binary: saved by Desktop, not read here
+            continue
         if path.suffix.lower() == ".pbix" or path.name.lower() in ("cache.abf", "localsettings.json"):
             problems.append(f"{name}: must not be in Git")
         elif name.startswith("powerbi/") and name not in OWN_FILES and path.suffix.lower() not in IMAGES:

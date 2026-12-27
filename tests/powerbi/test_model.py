@@ -41,8 +41,9 @@ COLUMNS = {
     "fct_month_close": dict(month_start=DAY, closes_on=DAY, is_closed=BOOL, net_sales_at_close=DEC,
                             net_sales_now=DEC, change_after_close=DEC),
     "fct_quality_check": dict(run_id=INT, check_code=STR, subject=STR, severity=STR, expected=DEC, found=DEC,
-                              status=STR, detail=STR, run_status=STR, as_of=DAY, started_at=DAY, is_latest_run=BOOL),
-    "dim_reason": dict(reason_code=STR, reason_pt=STR),
+                              status=STR, detail=STR, run_status=STR, as_of=DAY, started_at=DAY, is_latest_run=BOOL,
+                              result_pt=STR, result_order=INT, severity_pt=STR, severity_order=INT),
+    "dim_reason": dict(reason_code=STR, reason_pt=STR, reason_order=INT),
     "dim_check": dict(check_code=STR, check_pt=STR),
     "what_if_target": dict(month_start=DAY, sales_rep_code=STR, product_line_code=STR, target_amount=DEC),
 }
@@ -82,8 +83,10 @@ MEASURES = [
     "Chart Net Sales Without Target", "Chart Target", "Selected Month", "Month State", "Rep Status", "Closing Text",
     "Result Message", "CRM Message", "Trust Message", "All Checks", "Failed Checks", "Quarantined Rows",
     "Missing Files", "Replaced Files", "What-if Target", "What-if Achievement", "Page Subtitle", "Gap Signed",
-    "Last Year Text", "Growth Text", "Rep Status Color", "Without Target Text",
-    "Product Net Sales", "Chart Product Net Sales", "Product Sales Color",
+    "Last Year Text", "Growth Text", "Rep Status Color", "Product Net Sales", "Chart Product Net Sales",
+    "Rep Table Title", "Reason Difference", "Reason Color", "Deals Closed", "Closes On", "Change Text",
+    "Warning Checks", "Blocking Failures", "Files With Warning", "Check Expected", "Check Found",
+    "Check Status Color",
 ]  # fmt: skip
 
 
@@ -306,6 +309,71 @@ def test_the_trust_sentence_looks_for_data_of_the_whole_month():
     assert f"VAR CrmZero = CALCULATE( [CRM and ERP Zero], {month}, {everyone} )" in text
     # The amount changed after close keeps following the filters.
     assert f"VAR Change = CALCULATE([Change After Close], {month}) " in text
+
+
+def test_the_title_of_the_rep_table_says_what_orders_it():
+    assert on_one_line("Key Measures", "Rep Table Title") == (
+        'IF(ISCROSSFILTERED(dim_product), "Vendedores, vendas do produto", "Vendedores, maior falta primeiro")'
+    )
+
+
+def test_the_reasons_keep_the_order_they_are_typed_in_with_the_unexplained_one_last():
+    (reasons,) = [table for table in nodes("table") if table.name == "dim_reason"]
+    assert columns_of(reasons)["reason_pt"]["sortByColumn"] == "reason_order"
+    assert 'Ordered = Table.AddIndexColumn(Source, "reason_order", 1, 1, Int64.Type)' in on_one_line("dim_reason")
+    assert list(labels.REASONS)[-1] == "AMOUNT_DIFFERS"
+
+
+def test_rows_that_match_and_rows_of_zero_stay_out_of_the_reasons():
+    text = on_one_line("Key Measures", "Reason Difference")
+    assert 'KEEPFILTERS(fct_crm_erp_match[reason_code] <> "MATCHED")' in text
+    assert "NOT (ISCROSSFILTERED(dim_product) || ISCROSSFILTERED(dim_product_line)) && Difference <> 0," in text
+
+
+def test_the_colour_of_a_reason_is_never_red():
+    text = on_one_line("Key Measures", "Reason Color")
+    assert 'IF(SELECTEDVALUE(dim_reason[reason_code]) = "AMOUNT_DIFFERS", "neutral", "good")' in text
+    assert '"bad"' not in text
+
+
+def test_the_change_after_close_has_its_sign_and_a_dash_without_a_value():
+    text = on_one_line("Key Measures", "Change Text")
+    assert 'ISBLANK(Change), "—",' in text
+    assert 'IF(Change < 0, "−", IF(Change > 0, "+", "")) & "R$ " & FORMAT(ABS(Change), "#,##0.00", "pt-BR")' in text
+
+
+@pytest.mark.parametrize(
+    "measure", ["Warning Checks", "Blocking Failures", "Check Expected", "Check Found", "Check Status Color"]
+)
+def test_the_counts_and_values_of_checks_are_of_the_last_run(measure):
+    assert "KEEPFILTERS(fct_quality_check[is_latest_run] = TRUE())" in on_one_line("Key Measures", measure)
+
+
+@pytest.mark.parametrize(("measure", "severity"), [("Warning Checks", "warn"), ("Blocking Failures", "block")])
+def test_warnings_and_blocking_failures_are_failed_findings_of_one_severity(measure, severity):
+    text = on_one_line("Key Measures", measure)
+    assert 'KEEPFILTERS(fct_quality_check[status] = "fail")' in text
+    assert f'KEEPFILTERS(fct_quality_check[severity] = "{severity}")' in text
+
+
+def test_the_files_with_a_warning_are_the_missing_and_the_replaced_ones():
+    assert "[Missing Files] + [Replaced Files]" in on_one_line("Key Measures", "Files With Warning")
+
+
+def test_a_result_has_an_icon_a_word_a_colour_and_failures_and_blocking_come_first():
+    text = on_one_line("fct_quality_check")
+    # A check with nothing to report has a dash for its subject, not the English word of the warehouse.
+    assert 'Table.ReplaceValue(Typed, "all", "—", Replacer.ReplaceValue, {"subject"})' in text
+    assert 'if [status] = "fail" then "✖ Falhou" else "✔ Passou"' in text
+    assert 'if [status] = "fail" then 1 else 2' in text
+    assert 'if [severity] = "block" then "Bloqueante" else "Aviso"' in text
+    assert 'if [severity] = "block" then 1 else 2' in text
+    (checks,) = [table for table in nodes("table") if table.name == "fct_quality_check"]
+    assert columns_of(checks)["result_pt"]["sortByColumn"] == "result_order"
+    assert columns_of(checks)["severity_pt"]["sortByColumn"] == "severity_order"
+    colour = on_one_line("Key Measures", "Check Status Color")
+    assert 'CheckResult = "pass", "good",' in colour
+    assert 'CheckResult = "fail" && CheckSeverity = "block", "bad", CheckResult = "fail", "neutral"' in colour
 
 
 def test_a_filled_what_if_cell_of_a_month_outside_the_calendar_is_refused():

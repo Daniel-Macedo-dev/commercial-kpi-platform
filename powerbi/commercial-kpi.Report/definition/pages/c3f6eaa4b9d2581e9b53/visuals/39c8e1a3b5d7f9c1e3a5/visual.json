@@ -1,0 +1,106 @@
+{
+  "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/visualContainer/2.11.0/schema.json",
+  "name": "39c8e1a3b5d7f9c1e3a5",
+  "position": { "x": 32, "y": 400, "z": 5000, "height": 616, "width": 1856, "tabOrder": 5000 },
+  "visual": {
+    "visualType": "tableEx",
+    "query": {
+      "queryState": {
+        "Values": {
+          "projections": [
+            {
+              "field": { "Column": { "Expression": { "SourceRef": { "Entity": "fct_quality_check" } }, "Property": "result_pt" } },
+              "queryRef": "fct_quality_check.result_pt",
+              "nativeQueryRef": "result_pt",
+              "displayName": "Situação"
+            },
+            {
+              "field": { "Column": { "Expression": { "SourceRef": { "Entity": "dim_check" } }, "Property": "check_pt" } },
+              "queryRef": "dim_check.check_pt",
+              "nativeQueryRef": "check_pt",
+              "displayName": "Verificação"
+            },
+            {
+              "field": { "Column": { "Expression": { "SourceRef": { "Entity": "fct_quality_check" } }, "Property": "severity_pt" } },
+              "queryRef": "fct_quality_check.severity_pt",
+              "nativeQueryRef": "severity_pt",
+              "displayName": "Gravidade"
+            },
+            {
+              "field": { "Column": { "Expression": { "SourceRef": { "Entity": "fct_quality_check" } }, "Property": "subject" } },
+              "queryRef": "fct_quality_check.subject",
+              "nativeQueryRef": "subject",
+              "displayName": "Arquivo ou chave"
+            },
+            {
+              "field": { "Measure": { "Expression": { "SourceRef": { "Entity": "Key Measures" } }, "Property": "Check Expected" } },
+              "queryRef": "Key Measures.Check Expected",
+              "nativeQueryRef": "Check Expected",
+              "displayName": "Esperado"
+            },
+            {
+              "field": { "Measure": { "Expression": { "SourceRef": { "Entity": "Key Measures" } }, "Property": "Check Found" } },
+              "queryRef": "Key Measures.Check Found",
+              "nativeQueryRef": "Check Found",
+              "displayName": "Encontrado"
+            },
+            {
+              "field": { "Column": { "Expression": { "SourceRef": { "Entity": "fct_quality_check" } }, "Property": "detail" } },
+              "queryRef": "fct_quality_check.detail",
+              "nativeQueryRef": "detail",
+              "displayName": "Detalhe"
+            }
+          ]
+        }
+      },
+      "sortDefinition": {
+        "sort": [
+          {
+            "field": { "Column": { "Expression": { "SourceRef": { "Entity": "fct_quality_check" } }, "Property": "result_pt" } },
+            "direction": "Ascending"
+          },
+          {
+            "field": { "Column": { "Expression": { "SourceRef": { "Entity": "fct_quality_check" } }, "Property": "severity_pt" } },
+            "direction": "Ascending"
+          }
+        ]
+      }
+    },
+    "objects": {
+      "values": [
+        {
+          "properties": {
+            "fontColor": {
+              "solid": {
+                "color": {
+                  "expr": {
+                    "Measure": { "Expression": { "SourceRef": { "Entity": "Key Measures" } }, "Property": "Check Status Color" }
+                  }
+                }
+              }
+            }
+          },
+          "selector": { "data": [{ "dataViewWildcard": { "matchingOption": 1 } }], "metadata": "fct_quality_check.result_pt" }
+        }
+      ]
+    },
+    "visualContainerObjects": {
+      "title": [
+        {
+          "properties": {
+            "show": { "expr": { "Literal": { "Value": "true" } } },
+            "text": { "expr": { "Literal": { "Value": "'Todas as verificações da última execução, falhas primeiro'" } } }
+          }
+        }
+      ],
+      "general": [
+        {
+          "properties": {
+            "altText": { "expr": { "Literal": { "Value": "'Tabela das verificações da última execução: situação, verificação, gravidade, arquivo ou chave, esperado, encontrado e detalhe; falhas primeiro'" } } }
+          }
+        }
+      ]
+    },
+    "drillFilterOtherVisuals": true
+  }
+}

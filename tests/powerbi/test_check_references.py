@@ -197,6 +197,64 @@ def test_extra_page_folder_without_a_page_file(root, capsys):
     assert_fails(root, capsys, "stray")
 
 
+@pytest.mark.parametrize(
+    ("folder", "title"),
+    [("b2e5d9f3a8c1470d8a42", "CRM contra ERP"), ("c3f6eaa4b9d2581e9b53", "Posso confiar neste mês?")],
+)
+def test_each_of_the_other_pages_is_asked_for(root, capsys, folder, title):
+    shutil.rmtree(root / p.PAGES / folder)
+    assert_fails(root, capsys, "missing page", title)
+
+
+@pytest.mark.parametrize(
+    ("change", "words"),
+    [
+        (lambda data: data["pageOrder"].reverse(), "not in the expected order"),
+        (lambda data: data["pageOrder"].insert(0, data["pageOrder"].pop(1)), "not in the expected order"),
+        (lambda data: data.update(activePageName=data["pageOrder"][1]), "does not open on page 1"),
+        (lambda data: data.pop("activePageName"), "cannot be read"),
+        (lambda data: data["pageOrder"].append("ghost"), "cannot be read"),
+    ],
+    ids=["reversed", "page 2 first", "opens on page 2", "no opening page", "unknown page listed"],
+)
+def test_page_order_and_opening_page(root, capsys, change, words):
+    p.change_json(root, f"{p.PAGES}/pages.json", change)
+    assert_fails(root, capsys, "pages.json", words)
+
+
+DOWNLOAD = "powerbi/download/commercial-kpi.pbix"
+
+
+def binary(root, name):
+    path = root / name
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_bytes(b"PK\x03\x04\x00\x00\xff\xfe")
+
+
+@pytest.mark.parametrize("in_git", [False, True], ids=["without git", "in git"])
+def test_the_report_to_download_is_accepted(root, capsys, in_git):
+    binary(root, DOWNLOAD)
+    if in_git:
+        git(root, "init", "-q")
+        git(root, "add", "-f", DOWNLOAD)
+    assert_passes(root, capsys)
+
+
+@pytest.mark.parametrize(
+    "name",
+    [
+        "powerbi/commercial-kpi.pbix",
+        "powerbi/download/other.pbix",
+        "powerbi/download/Commercial-KPI.pbix",
+        "powerbi/download/commercial-kpi.PBIX",
+        "powerbi/download/old/commercial-kpi.pbix",
+    ],
+)
+def test_any_other_pbix_is_refused(root, capsys, name):
+    binary(root, name)
+    assert_fails(root, capsys, name)
+
+
 @pytest.mark.parametrize("path", [r"C:\data\a.csv", r"\\fileserver\share\a.csv", "/home/me/a.csv", "/Users/me/a.csv"])
 def test_local_path(root, capsys, path):
     p.write(root, p.EXPRESSIONS, p.read(root, p.EXPRESSIONS) + f'\nexpression File = "{path}"\n')

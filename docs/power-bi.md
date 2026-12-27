@@ -26,9 +26,9 @@ The first run downloads the tools from GitHub and npm; Tabular Editor is kept in
 | A model file that does not parse, a relationship to a column that does not exist, a model rule of severity 3 | Tabular Editor |
 | A visual, filter, sort or conditional format that uses a table, column, measure or hierarchy that does not exist | `check_references.py` |
 | A measure, calculated column, relationship or sort-by column that uses one that does not exist | `check_references.py` |
-| A missing or extra page | `check_references.py` |
+| A missing or extra page, pages out of order, a report that does not open on page 1 | `check_references.py` |
 | A local path, a server other than `127.0.0.1`, a password | `check_references.py` |
-| A `.pbix`, `cache.abf` or `localSettings.json` in Git | `check_references.py` |
+| A `.pbix` other than `powerbi/download/commercial-kpi.pbix`, `cache.abf` or `localSettings.json` in Git | `check_references.py` |
 
 ### Report validator
 
@@ -45,8 +45,12 @@ A rule of severity 3 stops the build; rules of severity 1 and 2 are only shown.
 
 ### check_references.py
 
-Python standard library only. The pages the report must have are listed by their displayed name in
-`EXPECTED_PAGES`, in the script: adding, renaming or removing a page means changing that list.
+Python standard library only. The pages the report must have are listed by their displayed name, in their order, in
+`EXPECTED_PAGES`, in the script: adding, renaming, moving or removing a page means changing that list.
+
+The one `.pbix` that Git may hold is `powerbi/download/commercial-kpi.pbix`, the report to download with its data (see
+[its README](../powerbi/download/README.md)). It is saved by hand in Power BI Desktop, and the script does not read
+inside it.
 
 A form the script does not understand is reported as a problem, never skipped. This includes report-level
 measures, visual calculations and TMDL objects with expressions it does not read. If Power BI Desktop starts
@@ -126,7 +130,9 @@ Sheet `WhatIf`, with the text headers `sales_rep_code`, `product_line_code` and 
 message for a cell that is neither empty nor a number of at least 0.01, an unknown rep or product line, a missing,
 repeated or unexpected column, or a repeated rep and product line. It also stops for a filled cell whose month is not
 in the calendar of the model (`dim_date`, which starts in November 2024 and ends with the year of the data); an empty
-cell of such a month is fine. The sample is written by `python tests/powerbi/make_what_if_workbook.py`.
+cell of such a month is fine. The sample is written by `python tests/powerbi/make_what_if_workbook.py`: every official
+2026 target of the simulated data, from the latest version of the target workbook, raised by 10%. A rep and product
+line without a target keeps its cells empty.
 
 The codes in a what-if workbook must exist in the loaded data. The sample workbook fits the simulated data. With
 other data an unknown code stops the refresh, so leave the parameter empty.
@@ -151,16 +157,27 @@ to tell several runs of one dataset apart.
 
 ## The report
 
-The report has one page, "Resultado contra a meta", 1920 x 1080. From the top: the page name with the month,
-"aberto" or "fechado" and the date of the data; the product and month slicers, with the month opening on the last
-closed one; one sentence with the result; one card visual with five numbers and their comparisons; sales and target by
-month, by region and by channel; a table of sales reps, ordered by the gap to target; and a note that the data is
-fictitious. Every number, sentence and state is a measure of the model. The text measures write percentages and
-amounts with two decimals, as the cards do.
+The report has three pages of 1920 x 1080 and opens on the first:
 
-The table has the columns Vendedor, Com meta, Sem meta, Do produto, Meta, Atingimento, Diferença and Situação; Do
-produto is filled only while a product is selected. Atingimento is Com meta divided by Meta, and Diferença is Com meta
-minus Meta.
+1. "Resultado contra a meta"
+2. "CRM contra ERP"
+3. "Posso confiar neste mês?"
+
+Each page has, from the top: the page name with the month, "aberto" or "fechado" and the date of the data; the month
+slicer; one sentence; one card visual; the body of the page; and a note that the data is fictitious. The month slicer
+is in the same place on the three pages, is synchronised between them and opens on the last closed month. Every number,
+sentence and state is a measure of the model. The text measures write percentages and amounts with two decimals, as
+the cards do.
+
+### Resultado contra a meta
+
+Beside the month there is a product slicer, for this page only. The cards hold five numbers and their comparisons.
+Below them are sales and target by month, by region and by channel, and a table of sales reps.
+
+The table has the columns Vendedor, Vendas, Com meta, Meta, Atingimento, Diferença and Situação. Vendas is all the net
+sales of the rep. Atingimento is Com meta divided by Meta, and Diferença is Com meta minus Meta. The largest shortfall
+comes first and the title says so; with a product selected there is no gap, and the title is "Vendedores, vendas do
+produto".
 
 A click on a region, a channel or a sales rep filters the card, the other charts and the table; it does not highlight
 them.
@@ -169,18 +186,54 @@ With one open month selected, the sentence says where the month stands up to the
 "Dezembro está em 63,78% da meta até 21/12/2026: faltam R$ 443.815,17.", or "já superou em" or "já bateu a meta".
 For a closed month or several months it says "ficou em", with "faltaram", "superou em" or "bateu a meta".
 
+### CRM contra ERP
+
+The sentence says by how much the CRM and the ERP differ and how much of it has no explanation. The cards show the
+amount won in the CRM, the amount invoiced in the ERP, the difference with its explained and unexplained parts, and the
+won deals as a share of the closed ones.
+
+Below them, a bar chart has the difference of each reason, with its name in Portuguese and its value. The unexplained
+difference is the last bar and is amber; the explained reasons are teal. A positive difference is not red. Rows that
+match, with a difference of 0.00, stay out. Beside the chart, a list shows the reason, deal, invoice, sales rep and
+amount of each row, the largest amount first.
+
+A click on a bar filters the list. No click on the chart or the list changes the cards or the sentence, so the page
+never shows two totals.
+
+### Posso confiar neste mês?
+
+The sentence says how far the month can be trusted. The cards show:
+
+- whether the month is open or closed, and the day it closes;
+- net sales now, at close and the change since then, with its sign; an open month shows "mês aberto" in place of the
+  value at close;
+- the warnings of the last run, out of how many results, and the blocking failures;
+- the rows in quarantine in the last run;
+- the files with a warning in the last run, missing and replaced.
+
+The last three are of the last run, not of the selected month, and their labels say so. A failed check that would block
+the publication never reaches a published run, so there the failures are warnings, and the page calls them "avisos".
+
+Below the cards, a table holds every result of the last run: the failed ones first, then blocking before warning. Each
+has an icon and a word, "✖ Falhou" or "✔ Passou". Passed is teal, a warning amber and a blocking failure red. A check
+with nothing to report shows a dash in place of the file or key. A click on the table changes neither the cards nor the
+sentence.
+
+### Colours
+
 The look comes from the Fluent 2 base theme and a small theme of the project,
 `commercial-kpi.Report/StaticResources/RegisteredResources/CommercialKpi-7c1e4a92.json`. It holds text sizes and the
-colours, and no visual sets either one, except the status word in the table, whose colour a measure gives.
+colours, and no visual sets either one, except where a measure gives a colour by rule: the status word of the rep
+table, the bars of the reasons and the result of a check.
 
 | Colour | Meaning |
 |---|---|
 | `#2563EB` blue | Net sales with a target |
-| `#60A5FA` light blue | Sales of the filtered product in the charts |
-| `#B45309` amber | Sales without a target; warning (`neutral`) |
+| `#0284C7` light blue | Sales of the filtered product in the charts |
+| `#B45309` amber | Sales without a target; unexplained difference; warning (`neutral`) |
 | `#64748B` grey | Target, last year |
-| `#0F766E` teal | On target (`good`) |
-| `#B91C1C` red | Below target (`bad`) |
+| `#0F766E` teal | On target, explained difference, passed check (`good`) |
+| `#B91C1C` red | Below target, blocking failure (`bad`) |
 
 ## Map of the model
 
@@ -218,12 +271,12 @@ relationships.
 |---|---|
 | Sales | Gross Sales, Discount, Discount Rate, Tax, Returns, Net Sales, Invoiced Amount, Valid Invoices, Units, Average Order Value, Average Price per Unit, Product Net Sales |
 | Targets | Target, Net Sales With Target, Achievement, Gap to Target, Gap Signed, Net Sales Without Target |
-| CRM and ERP | Deals Won, Deals Lost, Win Rate, CRM Won Amount, CRM Minus ERP, Explained Difference, Unexplained Difference |
+| CRM and ERP | Deals Won, Deals Lost, Deals Closed, Win Rate, CRM Won Amount, CRM Minus ERP, Explained Difference, Unexplained Difference, Reason Difference, Reason Color |
 | Time | Selected Month, Year to Date, Same Month Last Year, Last Year Text, Growth %, Growth Text |
-| Messages | Page Subtitle, Month State, Rep Status, Rep Status Color, Closing Text, Result Message, Without Target Text, Product Sales Color, CRM Message, Trust Message |
-| Quality | All Checks, Failed Checks, Quarantined Rows, Missing Files, Replaced Files |
+| Messages | Page Subtitle, Month State, Rep Status, Rep Status Color, Rep Table Title, Closing Text, Result Message, CRM Message, Trust Message |
+| Quality | All Checks, Failed Checks, Warning Checks, Blocking Failures, Quarantined Rows, Missing Files, Replaced Files, Files With Warning, Check Expected, Check Found, Check Status Color |
 | What if | What-if Target, What-if Achievement |
-| Month close | Net Sales at Close, Change After Close |
+| Month close | Net Sales at Close, Change After Close, Change Text, Closes On |
 | Monthly chart | Chart Net Sales With Target, Chart Net Sales Without Target, Chart Product Net Sales, Chart Target |
 | Run | As Of |
 

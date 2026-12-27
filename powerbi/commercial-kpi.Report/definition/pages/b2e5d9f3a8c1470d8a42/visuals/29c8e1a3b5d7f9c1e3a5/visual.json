@@ -1,0 +1,72 @@
+{
+  "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/visualContainer/2.11.0/schema.json",
+  "name": "29c8e1a3b5d7f9c1e3a5",
+  "position": { "x": 800, "y": 400, "z": 6000, "height": 616, "width": 1088, "tabOrder": 6000 },
+  "visual": {
+    "visualType": "tableEx",
+    "query": {
+      "queryState": {
+        "Values": {
+          "projections": [
+            {
+              "field": { "Column": { "Expression": { "SourceRef": { "Entity": "dim_reason" } }, "Property": "reason_pt" } },
+              "queryRef": "dim_reason.reason_pt",
+              "nativeQueryRef": "reason_pt",
+              "displayName": "Motivo"
+            },
+            {
+              "field": { "Column": { "Expression": { "SourceRef": { "Entity": "fct_crm_erp_match" } }, "Property": "opportunity_id" } },
+              "queryRef": "fct_crm_erp_match.opportunity_id",
+              "nativeQueryRef": "opportunity_id",
+              "displayName": "Negócio"
+            },
+            {
+              "field": { "Column": { "Expression": { "SourceRef": { "Entity": "fct_crm_erp_match" } }, "Property": "invoice_number" } },
+              "queryRef": "fct_crm_erp_match.invoice_number",
+              "nativeQueryRef": "invoice_number",
+              "displayName": "Nota"
+            },
+            {
+              "field": { "Column": { "Expression": { "SourceRef": { "Entity": "dim_sales_rep" } }, "Property": "name" } },
+              "queryRef": "dim_sales_rep.name",
+              "nativeQueryRef": "name",
+              "displayName": "Vendedor"
+            },
+            {
+              "field": { "Measure": { "Expression": { "SourceRef": { "Entity": "Key Measures" } }, "Property": "Reason Difference" } },
+              "queryRef": "Key Measures.Reason Difference",
+              "nativeQueryRef": "Reason Difference",
+              "displayName": "Valor"
+            }
+          ]
+        }
+      },
+      "sortDefinition": {
+        "sort": [
+          {
+            "field": { "Measure": { "Expression": { "SourceRef": { "Entity": "Key Measures" } }, "Property": "Reason Difference" } },
+            "direction": "Descending"
+          }
+        ]
+      }
+    },
+    "visualContainerObjects": {
+      "title": [
+        {
+          "properties": {
+            "show": { "expr": { "Literal": { "Value": "true" } } },
+            "text": { "expr": { "Literal": { "Value": "'Negócios e notas por trás da diferença'" } } }
+          }
+        }
+      ],
+      "general": [
+        {
+          "properties": {
+            "altText": { "expr": { "Literal": { "Value": "'Lista com motivo, negócio, nota, vendedor e valor de cada diferença, do maior valor para o menor'" } } }
+          }
+        }
+      ]
+    },
+    "drillFilterOtherVisuals": true
+  }
+}

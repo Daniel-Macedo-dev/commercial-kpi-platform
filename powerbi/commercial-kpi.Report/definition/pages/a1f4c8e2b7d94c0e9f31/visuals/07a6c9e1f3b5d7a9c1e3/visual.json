@@ -1,7 +1,7 @@
 {
   "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/visualContainer/2.11.0/schema.json",
   "name": "07a6c9e1f3b5d7a9c1e3",
-  "position": { "x": 32, "y": 720, "z": 7000, "height": 296, "width": 528, "tabOrder": 7000 },
+  "position": { "x": 32, "y": 720, "z": 7000, "height": 296, "width": 512, "tabOrder": 7000 },
   "visual": {
     "visualType": "lineStackedColumnComboChart",
     "query": {
