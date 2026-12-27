@@ -1,7 +1,9 @@
+import io
+
 import pandas as pd
 import streamlit as st
 
-from src import charts
+from src import charts, warehouse_source, warehouse_view
 from src import display_map as dm
 from src import kpi_calculator as kpi
 from src.data_cleaning import clean_with_report
@@ -562,16 +564,77 @@ def render_exports(filtered: pd.DataFrame, lang: str) -> None:
 
 # ── Main ──────────────────────────────────────────────────────────────────────
 
+_SOURCES = ["warehouse", "upload"]
+_UPLOAD_KEY = "excel_upload"
+# The name and bytes of the uploaded file: they outlive the uploader, which is not drawn with the other source.
+_KEPT_UPLOAD = "kept_upload"
+
+
+def _keep_upload() -> None:
+    """Runs only when the user picks or removes a file in the uploader."""
+    uploaded = st.session_state.get(_UPLOAD_KEY)
+    if uploaded is None:
+        _forget_upload()
+    else:
+        st.session_state[_KEPT_UPLOAD] = (uploaded.name, uploaded.getvalue())
+
+
+def _forget_upload() -> None:
+    st.session_state.pop(_KEPT_UPLOAD, None)
+
+
+def _sidebar_upload(lang: str) -> io.BytesIO | None:
+    widget = st.sidebar.file_uploader(t(lang, "upload_label"), type=["xlsx"], key=_UPLOAD_KEY, on_change=_keep_upload)
+    kept = st.session_state.get(_KEPT_UPLOAD)
+    if kept is None:
+        st.sidebar.info(t(lang, "using_sample"))
+        return None
+    name, content = kept
+    if widget is None:
+        # The uploader came back empty, so it has no button of its own to remove the file.
+        st.sidebar.success(t(lang, "kept_file", name=escape_markdown(name)))
+        st.sidebar.button(t(lang, "remove_file"), key="remove_upload", on_click=_forget_upload)
+    uploaded = io.BytesIO(content)
+    uploaded.name = name
+    return uploaded
+
+
 def main() -> None:
     lang = sidebar_lang()
+    warehouse_view.keep_filters()
 
     st.title(t(lang, "page_title"))
     st.markdown(t(lang, "subtitle"))
 
     st.sidebar.title(t(lang, "data_source"))
-    uploaded = st.sidebar.file_uploader(t(lang, "upload_label"), type=["xlsx"])
-    if uploaded is None:
-        st.sidebar.info(t(lang, "using_sample"))
+    # The option texts change with the language, and the browser holds the choice as its text: setting it again from
+    # here sends the choice back under the new text.
+    if "source_selector" in st.session_state:
+        st.session_state["source_selector"] = st.session_state["source_selector"]
+    source = st.sidebar.radio(
+        t(lang, "data_source"),
+        _SOURCES,
+        format_func=lambda name: t(lang, f"source_{name}"),
+        key="source_selector",
+        label_visibility="collapsed",
+    )
+    if source == "upload":
+        render_upload_screen(lang)
+        return
+    try:
+        warehouse_view.render(lang)
+    except warehouse_source.Unavailable as unavailable:
+        warehouse_view.render_unavailable(unavailable.state, lang)
+        render_upload_screen(lang, sample_only=True)
+
+
+def render_upload_screen(lang: str, *, sample_only: bool = False) -> None:
+    """The dashboard of the Excel file; with ``sample_only``, of the built-in example, without the uploader."""
+    if sample_only:
+        uploaded = None
+        st.sidebar.info(t(lang, "sample_only"))
+    else:
+        uploaded = _sidebar_upload(lang)
 
     try:
         df, quality = load_data(uploaded)
