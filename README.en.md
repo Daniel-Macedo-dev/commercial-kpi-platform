@@ -7,7 +7,8 @@ in a PostgreSQL data warehouse, shown in a dashboard, in Power BI and in an Exce
 **All data is fictitious:** the company, its customers, its sales representatives and its amounts are invented.
 
 **See first:**
-[Excel report (a file of the latest release)](https://github.com/Daniel-Macedo-dev/commercial-kpi-platform/releases/latest)
+[demonstration video (demo-en.mp4, in the latest release)](https://github.com/Daniel-Macedo-dev/commercial-kpi-platform/releases/latest)
+· [Excel report (a file of the latest release)](https://github.com/Daniel-Macedo-dev/commercial-kpi-platform/releases/latest)
 · [pictures of the Power BI report](#power-bi-report)
 
 ## The business question and its answer
@@ -129,7 +130,7 @@ streamlit run app.py
 With the database running and the warehouse loaded, open `powerbi/commercial-kpi.pbip` in Power BI Desktop (Windows)
 and refresh. [docs/power-bi.md](docs/power-bi.md) covers the database sign-in and the what-if target workbook.
 
-### Public page
+### Summary page, on your computer
 
 The page sums up the answer and offers the Excel report. To build it on your computer, after `python -m pipeline`:
 
