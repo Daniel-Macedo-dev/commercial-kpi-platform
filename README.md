@@ -1,89 +1,103 @@
-# Commercial KPI Platform
+<h1 align="center">Commercial KPI Platform</h1>
 
-[English version](README.en.md)
+<p align="center">
+  <b>Quanto a empresa vendeu de verdade contra a meta, e por que o CRM e o ERP mostram números diferentes?</b><br>
+  Pipeline de dados completo: da API e dos arquivos até o Power BI, com cada número conferido.
+</p>
 
-Uma plataforma que responde à pergunta de fechamento do mês de um gerente comercial, com dados de CRM, ERP e planilha
-de metas em um data warehouse PostgreSQL, mostrados em um dashboard, no Power BI e em um relatório Excel.
-**Todos os dados são fictícios:** a empresa, os clientes, os vendedores e os valores foram inventados.
+<p align="center">
+  <a href="https://github.com/Daniel-Macedo-dev/commercial-kpi-platform/actions/workflows/ci.yml"><img alt="CI" src="https://github.com/Daniel-Macedo-dev/commercial-kpi-platform/actions/workflows/ci.yml/badge.svg?branch=main"></a>
+  <a href="https://github.com/Daniel-Macedo-dev/commercial-kpi-platform/actions/workflows/weekly.yml"><img alt="Weekly run" src="https://github.com/Daniel-Macedo-dev/commercial-kpi-platform/actions/workflows/weekly.yml/badge.svg?branch=main"></a>
+  <br>
+  <img alt="Python 3.12" src="https://img.shields.io/badge/Python-3.12-3776AB?logo=python&logoColor=white">
+  <img alt="PostgreSQL 18" src="https://img.shields.io/badge/PostgreSQL-18-4169E1?logo=postgresql&logoColor=white">
+  <img alt="dbt 1.12" src="https://img.shields.io/badge/dbt-1.12-FF694B?logo=dbt&logoColor=white">
+  <img alt="Power BI DAX" src="https://img.shields.io/badge/Power_BI-DAX-D9A400">
+  <img alt="Streamlit 1.69" src="https://img.shields.io/badge/Streamlit-1.69-FF4B4B?logo=streamlit&logoColor=white">
+  <img alt="Docker Compose" src="https://img.shields.io/badge/Docker-Compose-2496ED?logo=docker&logoColor=white">
+</p>
 
-**Ver primeiro:**
-[vídeo de demonstração (demo-pt.mp4, na versão mais recente)](https://github.com/Daniel-Macedo-dev/commercial-kpi-platform/releases/latest)
-· [relatório Excel (arquivo da versão mais recente)](https://github.com/Daniel-Macedo-dev/commercial-kpi-platform/releases/latest)
-· [imagens do relatório do Power BI](#relatório-do-power-bi)
+<p align="center">
+  <a href="https://github.com/Daniel-Macedo-dev/commercial-kpi-platform/releases/latest">Vídeo e relatório Excel</a> ·
+  <a href="#power-bi">Power BI</a> ·
+  <a href="#como-funciona">Como funciona</a> ·
+  <a href="#como-executar">Como executar</a> ·
+  <a href="README.en.md">English</a>
+</p>
 
-## A pergunta de negócio e a resposta
+![Demonstração: o dashboard filtrado por região, a venda mês a mês contra a meta e a diferença entre CRM e ERP separada por motivo](assets/demo-pt.gif)
 
-No fechamento do mês: quanto vendemos de verdade contra a meta, por região, canal e vendedor, e por que o CRM e o ERP
-mostram números diferentes?
+<p align="center"><sub>Todos os dados são fictícios: a empresa, os clientes, os vendedores e os valores foram inventados.</sub></p>
 
-Março de 2026, no [exemplo de referência](docs/definitions.md) calculado à mão:
+## O problema
+
+No fechamento do mês, o CRM diz um valor, o ERP diz outro, e a meta está em uma planilha. O gerente comercial precisa de
+um número em que possa confiar.
+
+Esta plataforma junta as três fontes em um data warehouse, dá **um motivo para cada diferença** entre CRM e ERP e só
+publica os números quando as verificações passam. O que não tem explicação aparece na tela, em vez de ficar escondido.
+
+## Destaques
+
+- **Conciliação CRM × ERP:** nota cancelada, venda faturada em outro mês, faturamento parcial e outros motivos,
+  calculados em [SQL](warehouse/models/marts/fct_crm_erp_match.sql).
+- **Publicação segura:** 7 verificações bloqueantes. Se uma falha, os números já publicados continuam no ar; se todas
+  passam, as tabelas trocam em [uma transação](pipeline/publish.py).
+- **13 tipos de problema plantados de propósito:** arquivo atrasado, linha duplicada, vírgula decimal, API que
+  responde 429 e outros. Um gabarito à parte permite [testar se o processo acerta](docs/faults.md).
+- **DAX conferido contra SQL:** as principais medidas do Power BI são [comparadas com o warehouse](powerbi/checks.md), sem nenhuma diferença.
+- **Mais de 1.700 testes automatizados**, executados no GitHub Actions a cada pull request.
+- **Execução semanal automática**, que refaz o processo do zero e gera o relatório Excel.
+
+## Power BI
+
+![Power BI: resultado contra a meta, por mês, região, canal e vendedor](powerbi/screenshots/result-against-target.png)
+
+| CRM contra ERP | Posso confiar neste mês? |
+|---|---|
+| [![Power BI: diferença entre CRM e ERP por motivo](powerbi/screenshots/crm-against-erp.png)](powerbi/screenshots/crm-against-erp.png) | [![Power BI: estado das verificações do mês](powerbi/screenshots/month-trust.png)](powerbi/screenshots/month-trust.png) |
+
+## Como funciona
+
+```mermaid
+flowchart LR
+    api[API do CRM] --> raw
+    erp[Arquivos do ERP] --> raw
+    xlsx[Planilha de metas] --> raw
+    raw[Carga em Python<br>dados como chegaram] --> dbt[Modelos dbt<br>limpeza e regras]
+    dbt --> checks{Verificações}
+    checks -->|passam| marts[(Tabelas publicadas<br>PostgreSQL)]
+    checks -->|falham| kept[Nada muda]
+    marts --> pbi[Power BI]
+    marts --> dash[Dashboard]
+    marts --> report[Relatório Excel]
+```
+
+| Etapa | Tecnologia | Onde ver |
+|---|---|---|
+| Ingestão com novas tentativas e quarentena de linhas ruins | Python, API REST, CSV, Excel | [pipeline/](pipeline) |
+| Modelagem em camadas, com testes declarados | dbt, SQL, PostgreSQL | [warehouse/models](warehouse/models) |
+| Medidas e relatório | Power BI, DAX | [powerbi/](powerbi) |
+| Dashboard em português e inglês | Streamlit, Pandas, Plotly | [app.py](app.py) |
+| Integração contínua e execução semanal | GitHub Actions, Docker | [.github/workflows](.github/workflows) |
+
+A explicação de cada etapa está em [docs/architecture.md](docs/architecture.md).
+
+## Um exemplo conferido à mão
+
+Março de 2026, no [exemplo de referência](docs/definitions.md), pequeno de propósito para qualquer pessoa refazer a conta:
 
 | | Março de 2026 |
 |---|---|
 | Venda líquida (bruto − desconto − imposto − devoluções) | R$ 2.656,80 |
 | Meta | R$ 2.100,00 |
-| Atingimento (venda líquida com meta ÷ meta) | R$ 1.918,80 ÷ R$ 2.100,00 = 91,37% |
-| Diferença para a meta | −R$ 181,20 |
-| Venda líquida sem meta, mostrada à parte | R$ 738,00 |
+| Atingimento (só a venda que tem meta) | R$ 1.918,80 ÷ R$ 2.100,00 = 91,37% |
 | CRM menos ERP | R$ 1.045,00: R$ 1.025,00 explicados por motivo e R$ 20,00 sem explicação |
 
-O exemplo é pequeno para poder ser conferido à mão. As imagens abaixo mostram o conjunto simulado maior, com outros
-valores.
-
-## Dashboard
-
-![Dashboard sobre o data warehouse: situação dos dados e indicadores](assets/screenshot.png)
-
-## Relatório do Power BI
-
-![Power BI: resultado contra a meta](powerbi/screenshots/result-against-target.png)
-
-As outras duas páginas: [CRM contra ERP](powerbi/screenshots/crm-against-erp.png) e
-[posso confiar neste mês?](powerbi/screenshots/month-trust.png)
-
-## Fluxo dos dados
-
-```mermaid
-%%{init: {"flowchart": {"rankSpacing": 30, "nodeSpacing": 16, "padding": 8}}}%%
-flowchart TB
-    sim[Simulator]
-    sim --> api[CRM API]
-    sim --> erp[ERP files]
-    sim --> xlsx[Target<br>workbook]
-    sim -.-> truth[Truth file]
-
-    api --> load[Load<br>raw, ops]
-    erp --> load
-    xlsx --> load
-    load --> dbt[dbt<br>staging,<br>intermediate]
-    dbt --> build[marts_build]
-    build --> checks[Checks]
-    checks -->|swap| marts[marts]
-    checks -->|fail| kept[Published<br>marts stay]
-
-    marts --> dash[Dashboard]
-    marts --> report[Excel report]
-    marts --> page[Public page]
-    marts --> pbi[Power BI]
-
-    truth -.-> tests[Tests]
-    truth -.->|fault table| page
-```
-
-A explicação de cada etapa está em [docs/architecture.md](docs/architecture.md).
-
-## O que o projeto mostra
-
-- **SQL:** [conciliação CRM contra ERP com um motivo por diferença](warehouse/models/marts/fct_crm_erp_match.sql)
-- **Power BI:** [medidas DAX](powerbi/commercial-kpi.SemanticModel/definition/tables/Key%20Measures.tmdl),
-  [comparadas com SQL](powerbi/checks.md)
-- **dbt:** [modelo em camadas, com testes declarados](warehouse/models/marts/schema.yml)
-- **Python:** [publicação das tabelas em uma transação](pipeline/publish.py)
-- **Testes:** [resultados esperados do exemplo de referência](tests/fixtures/worked_example/expected.json)
-- **Automação:** [execução semanal](.github/workflows/weekly.yml) e
-  [verificação do Power BI em cada pull request](.github/workflows/powerbi.yml)
-
 ## Como executar
+
+<details>
+<summary><b>Passo a passo</b> (Git, Python 3.12 e Docker)</summary>
 
 É preciso ter Git, Python 3.12 e Docker com Docker Compose.
 
@@ -125,12 +139,17 @@ streamlit run app.py
 
 Os detalhes, as opções e como parar estão em [docs/running-locally.md](docs/running-locally.md).
 
-### Projeto do Power BI
+</details>
+
+<details>
+<summary><b>Power BI, página de resumo e planilha própria</b></summary>
+
+**Projeto do Power BI**
 
 Com o banco rodando e o warehouse carregado, abra `powerbi/commercial-kpi.pbip` no Power BI Desktop (Windows) e
 atualize os dados. O acesso ao banco e a planilha de simulação de metas estão em [docs/power-bi.md](docs/power-bi.md).
 
-### Página de resumo, no seu computador
+**Página de resumo, no seu computador**
 
 A página resume a resposta e oferece o relatório Excel. Para montá-la no seu computador, depois do `python -m pipeline`:
 
@@ -142,7 +161,7 @@ python -m public_page --truth simulation/truth/truth.json --output site --report
 Abra `site/index.html` no navegador (a versão em inglês é `site/en/index.html`). A
 [execução semanal](docs/weekly-run.md) também monta a página e a guarda como artefato da execução.
 
-### Enviar sua própria planilha Excel
+**Enviar sua própria planilha Excel**
 
 Na barra lateral do dashboard, escolha **Arquivo Excel** e envie um `.xlsx` com estas 12 colunas, com os nomes em
 inglês:
@@ -161,6 +180,8 @@ inglês:
 | `Conversions` | conversões |
 | `Units Sold` | unidades vendidas |
 | `Discount` | taxa de desconto, de 0 a 1 |
+
+</details>
 
 ## Documentos
 
