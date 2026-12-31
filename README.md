@@ -45,7 +45,7 @@ publica os números quando as verificações passam. O que não tem explicação
   passam, as tabelas trocam em [uma transação](pipeline/publish.py).
 - **13 tipos de problema plantados de propósito:** arquivo atrasado, linha duplicada, vírgula decimal, API que
   responde 429 e outros. Um gabarito à parte permite [testar se o processo acerta](docs/faults.md).
-- **DAX conferido contra SQL:** as medidas do Power BI são [comparadas com o warehouse](powerbi/checks.md), sem nenhuma diferença.
+- **DAX conferido contra SQL:** as principais medidas do Power BI são [comparadas com o warehouse](powerbi/checks.md), sem nenhuma diferença.
 - **Mais de 1.700 testes automatizados**, executados no GitHub Actions a cada pull request.
 - **Execução semanal automática**, que refaz o processo do zero e gera o relatório Excel.
 

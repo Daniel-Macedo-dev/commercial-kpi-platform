@@ -45,7 +45,7 @@ ERP, and publishes the numbers only when the checks pass. What has no explanatio
   tables are swapped in [one transaction](pipeline/publish.py).
 - **13 kinds of problem planted on purpose:** a late file, a duplicate line, a decimal comma, an API that answers 429
   and others. A separate answer key makes it possible to [test whether the process gets it right](docs/faults.md).
-- **DAX checked against SQL:** the Power BI measures are [compared with the warehouse](powerbi/checks.md), with no difference.
+- **DAX checked against SQL:** the main Power BI measures are [compared with the warehouse](powerbi/checks.md), with no difference.
 - **More than 1,700 automated tests**, run in GitHub Actions on every pull request.
 - **Automatic weekly run**, which does the whole process again from zero and writes the Excel report.
 
